@@ -49,7 +49,14 @@ $ git log --oneline -n 5
 
 - **Enter** runs the command.
 - **Esc** cancels and brings back the original text. Nothing runs.
-- **Any other key** edits the command as usual. Enter then handles the edited line from the start.
+- **Any other key** edits the command as usual. Enter then handles the edited line from the start. If it began as a suggestion from meant, it is checked for destructive commands again.
+
+A command that meant knows is destructive needs `y` instead, so pressing Enter twice out of habit cannot run it. See [Destructive commands](#destructive-commands).
+
+```text
+$ git reset --hard HEAD~3
+  DESTRUCTIVE: throws away commits and changes. Type y to run, Esc to cancel
+```
 
 | Flow | You type | What happens on Enter |
 | --- | --- | --- |
@@ -60,7 +67,7 @@ $ git log --oneline -n 5
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
 | First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note says which one answered. |
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
-| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a visible warning. |
+| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. |
 | Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
@@ -86,8 +93,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
-10. Show a visible warning on destructive commands such as `rm -rf`, `find -delete`, `dd`, `mkfs`, `git reset --hard`, and `git push --force`. Check the final command, after values are restored.
-11. Require a second Enter for every replaced line. No setting disables this. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
+10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Warn about destructive ones and require `y` to run them. See [Destructive commands](#destructive-commands).
+11. Require a second Enter, or `y` for a destructive command, for every replaced line. No setting disables this. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C cancels at any point. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
@@ -105,6 +112,30 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 2. bash and fish ports.
 3. A long-lived helper process, if per-call startup proves too slow.
 4. Explain mode: turn the command on the line into a sentence.
+
+## Destructive commands
+
+meant checks the text of every command it suggests, including typo fixes, before showing it:
+
+| Result | Examples | What the user sees |
+| --- | --- | --- |
+| Read-only | `ls`, `git log`, `grep`, `df` | Enter to run. |
+| Destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | A warning that says what it does. `y` to run. |
+| Not sure | `npm run clean`, `./deploy.sh`, anything not on either list | Enter to run, with a note such as "may change things". |
+
+Anything meant does not recognize is "not sure", never read-only. The check works like this:
+
+1. Split the command into parts with zsh's own parser, so both halves of `cd build && rm -rf *` are checked.
+2. Look inside wrappers such as `sudo`, `xargs`, `find -exec`, and `sh -c`.
+3. Check options as well as names. `git reset` is mild and `git reset --hard` is not. `sed` prints and `sed -i` changes files.
+4. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive.
+5. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
+
+The most serious result for any part decides the result for the whole command.
+
+This cannot catch everything. meant cannot see what a script, a `make` target, or an `npm` script does, and it cannot know every command that affects a remote system. The documentation must say so.
+
+The rules are measured on a blind set of destructive and harmless commands, counting both misses and false alarms. Too many false alarms would teach people to press `y` without reading.
 
 ## Providers
 
@@ -162,7 +193,7 @@ api_key_env = WORK_LLM_KEY
 - The file is read from this one location, never from the current folder. Otherwise a downloaded project could redirect requests.
 - `MEANT_PROVIDERS` overrides the list for one session.
 - A mistake in the file leaves the line in the prompt with a note saying what is wrong.
-- No setting turns off blocking, masking, or the second Enter.
+- No setting turns off blocking, masking, the destructive check, or the confirmation step.
 
 ## Privacy
 
@@ -224,6 +255,5 @@ Extra rules for `fm`:
 ## Open questions
 
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
-2. Should a destructive command need more than a second Enter?
-3. Should meant refuse to show destructive commands that come from `fm`?
-4. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
+2. Should meant refuse to show destructive commands that come from `fm`?
+3. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
