@@ -1,6 +1,6 @@
 # meant: product requirements
 
-Dec 15, 2026 · @Derek
+Dec 15, 2026, updated Dec 16, 2026 · @Derek
 
 ## Summary
 
@@ -8,7 +8,7 @@ meant is a zsh plugin that turns a typo or a plain-English request into the comm
 
 Warp offers this behavior, but only inside its own terminal. Existing shell plugins need a hotkey or a prefix, and they miss most ambiguous input. meant works at the shell layer, so it behaves the same in Ghostty, iTerm2, Terminal.app, or over SSH.
 
-The default model is Apple's on-device foundation model, reached through the `fm` command that ships with macOS 27. That means no API key, no network call, and shell history that stays on the machine. A hosted model is an opt-in second backend.
+Plain-English requests go to Claude through the Anthropic API, using the user's own API key. Before a request leaves the machine, meant blocks recognized credentials and replaces other sensitive-looking values with placeholders. Valid commands and simple typos are handled locally and never sent.
 
 The target user is a developer on macOS who uses zsh and picked their terminal on purpose.
 
@@ -22,7 +22,9 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - Accept valid shell, typos, and plain English on the same line, with no prefix or hotkey required.
 - Never run a command the user has not seen.
 - Add no perceptible delay to commands that are already valid.
-- Work offline, with no account and no API key, by default.
+- Keep API keys and other secrets from being sent to the model by accident.
+- Make destructive commands obvious before they run.
+- Keep valid commands and local typo fixes working offline and without an API key.
 
 **Non-goals for v1**
 
@@ -30,7 +32,9 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - An agent: no multi-step tasks, no file edits, no reading command output.
 - A chat interface or command explanations.
 - bash and fish support.
-- Linux and Windows support. The on-device backend is macOS only.
+- Linux and Windows support. v1 targets the tools and options that ship with macOS.
+- On-device or other local models. See [Why not an on-device model](#why-not-an-on-device-model).
+- A guarantee that every secret is caught. See [Privacy](#privacy).
 
 ## User experience
 
@@ -41,38 +45,46 @@ Every flow ends the same way: the corrected command sits in the prompt, and a se
 | Valid command | `git status` | Runs immediately. No visible difference from stock zsh. |
 | Typo | `gti status` | The line becomes `git status`, cursor at the end. Fixed locally, no model call. |
 | Plain English | `show the 10 largest files here` | A short "thinking" hint, then the line becomes the generated command. |
+| Contains a recognized credential | `list stripe customers with sk_live_...` | Nothing is sent. The line stays in the prompt with a note saying why. |
+| Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
+| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a visible warning. |
 | Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
-Three behaviors hold across all flows:
+Three behaviors hold whenever meant handles a line:
 
 - **Undo restores your text.** The standard zsh undo key brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows what the line was before.
-- **Failure is quiet.** If the model times out or returns nothing usable, the line runs as typed and zsh reports the error it always would have.
+- **Failure is quiet.** If the model times out or returns nothing usable, the line runs as typed and zsh reports the error it always would have. A line blocked for containing a credential is the exception: it stays in the prompt and does not run.
 
 ## Functional requirements
 
-P0 items are the v1 release bar. P1 items ship in v1 if the milestone order holds. P2 items are deferred.
+P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items are deferred.
 
 **P0**
 
 1. Wrap the `accept-line` widget and classify the line before it runs.
 2. Pass valid commands through using zsh built-ins only, with no process spawn.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
-4. Send anything else to the model and replace the line with exactly one command.
-5. Require a second Enter for every replaced line. No setting disables this.
-6. Support the `fm` on-device backend with no configuration.
-7. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-8. Time out after 3 seconds and fall back to running the line as typed.
+4. Send anything else to Claude through the Anthropic API and replace the line with exactly one command.
+5. Read the API key from `ANTHROPIC_API_KEY`. With no key set, valid commands and local typo fixes still work, and other lines run as typed.
+6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
+7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
+8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
+9. Apply the same blocking and masking to everything that is sent, not only the line itself.
+10. Show a visible warning on destructive commands such as `rm -rf`, `find -delete`, `dd`, `mkfs`, `git reset --hard`, and `git push --force`. Check the final command, after values are restored.
+11. Require a second Enter for every replaced line. No setting disables this.
+12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
+13. Time out after 3 seconds and fall back to running the line as typed.
+14. State during setup that plain-English requests are sent to Anthropic, and that masking does not catch every secret.
 
 **P1**
 
 1. After a failed command, offer a one-key fix on the next prompt through a `precmd` hook.
-2. A force key that sends the current line to the model regardless of classification.
-3. A visible warning on destructive commands such as `rm -rf`, `dd`, `mkfs`, and `git push --force`.
-4. An OpenAI-compatible hosted backend, off by default, configured in one file.
-5. Secret redaction before any request leaves the machine.
+2. A force key that sends the current line to the model regardless of classification. Blocking and masking still apply.
+3. Check that the tools and options in a generated command exist on this machine, and retry once with the error if they do not.
+4. Warn when a command changes files but the request only asked to see something.
 
 **P2**
 
@@ -80,3 +92,37 @@ P0 items are the v1 release bar. P1 items ship in v1 if the milestone order hold
 2. bash and fish ports.
 3. A long-lived helper process, if per-call startup proves too slow.
 4. Explain mode: turn the command on the line into a sentence.
+
+## Privacy
+
+Only lines that meant cannot handle locally are sent to Anthropic. Each one goes through two steps first:
+
+1. **Block.** If the line contains a credential in a recognized format, such as an Anthropic, AWS, GitHub, or Stripe key, nothing is sent.
+2. **Mask.** Any other value that looks sensitive becomes `VALUE_1`, `VALUE_2`, and so on. The real values stay on the machine and go back into the command after the model replies.
+
+Masking by default means a false alarm costs little. Hiding a git SHA or a branch name rarely affects the command, so the rules can be much stricter than if every match stopped the user.
+
+A prototype was tested on 100 lines with fake secrets and 100 harmless lines, written without sight of the rules:
+
+| Type of secret | Kept private |
+| --- | --- |
+| Vendor tokens | 35/35 |
+| Generic keys | 20/20 |
+| Connection strings, private keys, and similar | 10/10 |
+| Passwords | 24/35 |
+
+Nearly all of the missed passwords were ordinary words, as in `protect it with hazelnut`. No harmless line was blocked, and 95 of 100 kept every word the model would need. Of the 70 secret lines that were masked, 15 also lost a useful word, such as a file extension.
+
+## Why not an on-device model
+
+The first plan used Apple's on-device model through the `fm` command in macOS 27. Tests on an M4 Max ruled it out:
+
+- **Accuracy.** On 60 new requests it was right 22% of the time with a plain prompt and 65% with a cookbook of examples. A second checking pass and choosing the tool first did not help.
+- **Safety.** Wrong answers included `git reset --hard HEAD~3` for "squash the last 3 commits".
+- **Secret detection.** It caught 53 of 100 secrets in a blind test, with 10 false alarms on 100 harmless lines. It caught only 1 of the 11 passwords that masking missed.
+
+## Open questions
+
+1. Which Claude model should be the default? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
+2. Should a destructive command need more than a second Enter?
+3. Should a line still run as typed when the model fails? Running `show files > 1GB` creates a file named `1GB` even though `show` is not a command.
