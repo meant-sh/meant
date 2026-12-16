@@ -34,7 +34,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - A chat interface or command explanations.
 - bash and fish support.
 - Linux and Windows support. v1 targets the tools and options that ship with macOS.
-- A built-in on-device model. See [Why not an on-device model](#why-not-an-on-device-model). Users can point a provider at a local server, but v1 does not test or recommend any.
+- Reliable results from on-device or local models. Apple's `fm` is available as an [experimental provider](#experimental-fm), and users can point a provider at a local server, but v1 does not recommend either.
 - A guarantee that every secret is caught. See [Privacy](#privacy).
 
 ## User experience
@@ -111,6 +111,7 @@ meant already knows how to reach these providers:
 | --- | --- | --- | --- | --- |
 | `anthropic` | `anthropic` | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` | To be chosen by testing |
 | `together` | `openai` | `https://api.together.xyz/v1` (to be checked) | `TOGETHER_API_KEY` | To be chosen by testing |
+| `fm` (experimental) | `fm` | None, runs on this Mac | None | Apple's on-device model |
 
 The `[meant]` defaults are `providers = anthropic`, `timeout = 3` for each provider, and `total_timeout = 10` for the whole request, both in seconds.
 
@@ -131,7 +132,7 @@ model = some-model
 api_key_env = WORK_LLM_KEY
 ```
 
-`format` is the API style, either `anthropic` or `openai`. A provider that meant does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
+`format` is the API style, either `anthropic` or `openai`. Only the built-in `fm` provider uses `fm`. A provider that meant does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
 
 **Order.** meant tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section on its own does nothing until its name is in the list.
 
@@ -140,7 +141,7 @@ api_key_env = WORK_LLM_KEY
 | Timeout, no connection, server error, or rate limit | Try the next provider. |
 | Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. |
 | Reply is not a usable command | Try the next provider. |
-| The model declines the request | Stop. Leave the line in the prompt. |
+| The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
 | Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
 
 **Rules**
@@ -173,15 +174,35 @@ A prototype was tested on 100 lines with fake secrets and 100 harmless lines, wr
 
 Nearly all of the missed passwords were ordinary words, as in `protect it with hazelnut`. No harmless line was blocked, and 95 of 100 kept every word the model would need. Of the 70 secret lines that were masked, 15 also lost a useful word, such as a file extension.
 
-## Why not an on-device model
+## Experimental: fm
 
-The first plan used Apple's on-device model through the `fm` command in macOS 27. Tests on an M4 Max ruled it out:
+> **Warning:** `fm` support is experimental and can be dangerous. The model often returns wrong commands, and some of them are destructive: they can delete files or throw away work that cannot be recovered. Read every command carefully before running it. If that is not acceptable, do not use `fm`.
 
-- **Accuracy.** On 60 new requests it was right 22% of the time with a plain prompt and 65% with a cookbook of examples. A second checking pass and choosing the tool first did not help.
-- **Safety.** Wrong answers included `git reset --hard HEAD~3` for "squash the last 3 commits".
-- **Secret detection.** It caught 53 of 100 secrets in a blind test, with 10 false alarms on 100 harmless lines. It caught only 1 of the 11 passwords that masking missed.
+`fm` is the command for Apple's on-device model. It needs macOS 27 or later. It needs no API key, and requests stay on the Mac. It is never used unless the user adds it to the list:
+
+```ini
+[meant]
+providers = anthropic, fm
+```
+
+Tests on an M4 Max showed why it is not recommended:
+
+- **Accuracy.** On 60 new requests it was right 22% of the time with a plain prompt, and 65% with a cookbook of examples in the prompt. A second checking pass and choosing the tool first did not help.
+- **Destructive answers.** For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
+- **Other Macs may do worse.** The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
+
+Extra rules for `fm`:
+
+- Setup and the config documentation repeat the warning above.
+- Every command it returns is marked in the note, for example "from fm, experimental, check carefully".
+- Only the on-device model is used, never Apple's Private Cloud Compute.
+- Blocking, masking, validation, and destructive-command warnings apply as they do for every provider.
+
+`fm` is not used to detect secrets. In a blind test it caught 53 of 100 with 10 false alarms on 100 harmless lines, and it caught only 1 of the 11 passwords that masking missed.
 
 ## Open questions
 
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
 2. Should a destructive command need more than a second Enter?
+3. Should meant refuse to show destructive commands that come from `fm`?
+4. Should `fm` get a cookbook of examples in its prompt? It raised accuracy from 22% to 65%, but v1 would have to ship and maintain it.
