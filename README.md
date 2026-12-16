@@ -98,29 +98,42 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 ## Providers
 
-Providers are set in `~/.config/meant/config.ini`. The file is optional.
+Providers are set in `~/.config/meant/config.ini`. The file is optional, and every setting has a default. To use Together AI when Anthropic fails, this is the whole file:
 
 ```ini
 [meant]
 providers = anthropic, together
-timeout = 3
-total_timeout = 10
-
-[anthropic]
-format = anthropic
-model = claude-opus-5-5
-api_key_env = ANTHROPIC_API_KEY
-
-[together]
-format = openai
-base_url = https://api.together.xyz/v1
-model = your-chosen-model
-api_key_env = TOGETHER_API_KEY
 ```
 
-The models and the Together address are placeholders until they are checked and tested. `format` is the API style, either `anthropic` or `openai`, so most services can be added with a new section. v1 officially supports Anthropic and Together AI.
+meant already knows how to reach these providers:
 
-**Order.** meant tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section that is not listed is never used.
+| Provider | `format` | `base_url` | `api_key_env` | `model` |
+| --- | --- | --- | --- | --- |
+| `anthropic` | `anthropic` | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` | To be chosen by testing |
+| `together` | `openai` | `https://api.together.xyz/v1` (to be checked) | `TOGETHER_API_KEY` | To be chosen by testing |
+
+The `[meant]` defaults are `providers = anthropic`, `timeout = 3` for each provider, and `total_timeout = 10` for the whole request, both in seconds.
+
+A provider section is only needed to override a default or to add another service. Anything left out keeps its default:
+
+```ini
+[meant]
+providers = anthropic, together, work
+total_timeout = 15
+
+[together]
+model = another-model
+
+[work]
+format = openai
+base_url = https://llm.example.com/v1
+model = some-model
+api_key_env = WORK_LLM_KEY
+```
+
+`format` is the API style, either `anthropic` or `openai`. A provider that meant does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
+
+**Order.** meant tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section on its own does nothing until its name is in the list.
 
 | What happened | Next step |
 | --- | --- |
