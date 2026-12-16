@@ -47,6 +47,7 @@ Every flow ends the same way: the corrected command sits in the prompt, and a se
 | Plain English | `show the 10 largest files here` | A short "thinking" hint, then the line becomes the generated command. |
 | Contains a recognized credential | `list stripe customers with sk_live_...` | Nothing is sent. The line stays in the prompt with a note saying why. |
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
+| Claude fails or times out | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
 | Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a visible warning. |
 | Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
@@ -56,7 +57,7 @@ Three behaviors hold whenever meant handles a line:
 
 - **Undo restores your text.** The standard zsh undo key brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows what the line was before.
-- **Failure is quiet.** If the model times out or returns nothing usable, the line runs as typed and zsh reports the error it always would have. A line blocked for containing a credential is the exception: it stays in the prompt and does not run.
+- **Failure never runs anything by surprise.** If Claude fails, times out, or returns nothing usable, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
 
 ## Functional requirements
 
@@ -76,7 +77,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 10. Show a visible warning on destructive commands such as `rm -rf`, `find -delete`, `dd`, `mkfs`, `git reset --hard`, and `git push --force`. Check the final command, after values are restored.
 11. Require a second Enter for every replaced line. No setting disables this.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-13. Time out after 3 seconds and fall back to running the line as typed.
+13. Give up after 3 seconds. On a timeout, an error, or unusable output, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup that plain-English requests are sent to Anthropic, and that masking does not catch every secret.
 
 **P1**
@@ -125,4 +126,3 @@ The first plan used Apple's on-device model through the `fm` command in macOS 27
 
 1. Which Claude model should be the default? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
 2. Should a destructive command need more than a second Enter?
-3. Should a line still run as typed when the model fails? Running `show files > 1GB` creates a file named `1GB` even though `show` is not a command.
