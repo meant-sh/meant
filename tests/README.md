@@ -8,14 +8,15 @@ Everything here was used to choose the design in the main README. All credential
 python3 tests/masking/score.py
 ```
 
-This generates the blind masking set, runs `prototype/mask.py` on it, and prints the totals and every miss. Results can shift slightly between machines, because any command on your `PATH` counts as a known word.
+This generates the blind masking set, runs `lib/mask.pl` on it, and prints the totals and every miss. Results can shift slightly between machines, because any command on your `PATH` counts as a known word.
 
+- `masking/compare.py`: checks that `lib/mask.pl` still matches the Python prototype it was ported from.
 - `masking/generate_masking.py`: 100 lines with secrets and 100 harmless lines, plus the words a model needs to see in each.
-- `masking/generate_detection.py`: an earlier set of 200 lines. The prototype was built while looking at it, so it is not a fair score.
+- `masking/generate_detection.py`: an earlier set of 200 lines. The rules were written while looking at it, so it is not a fair score.
 
 The generated `.jsonl` files are ignored by git because they contain realistic fake tokens, which can trip secret scanners. The generators use fixed seeds, so the output is always the same.
 
-Both sets have now been seen. Write a new one before trusting the score of a changed prototype.
+Both sets have now been seen. Write a new one before trusting the score of changed rules.
 
 ## Commands
 
@@ -26,4 +27,4 @@ There is no automatic scoring for commands. The results in the main README were 
 
 ## Word list
 
-`prototype/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+`lib/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

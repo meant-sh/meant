@@ -1,11 +1,18 @@
-"""Score prototype/mask.py on the blind masking set, and list every miss."""
+"""Score lib/mask.pl on the blind masking set, and list every miss."""
 import json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "prototype"))
-import mask
-
+MASK = HERE.parents[1] / "lib" / "mask.pl"
 PLACEHOLDER = re.compile(r"VALUE_\d+")
+
+
+def run_mask(lines):
+    """Run the masker on many lines and return its results in the same order."""
+    batch = "".join(json.dumps({"text": line}) + "\n" for line in lines)
+    out = subprocess.run([str(MASK), "--batch"], input=batch, capture_output=True, text=True, check=True).stdout
+    results = [json.loads(row) for row in out.splitlines()]
+    assert len(results) == len(lines), "the masker returned the wrong number of results"
+    return results
 
 
 def is_visible(value, text):
@@ -25,10 +32,10 @@ def main():
     subprocess.run([sys.executable, str(HERE / "generate_masking.py")], check=True, stdout=subprocess.DEVNULL)
     cases = [json.loads(line) for line in open(HERE / "masking-cases.jsonl")]
     private, totals, leaked, hidden, blocked = {}, {}, [], [], []
-    for number, case in enumerate(cases, 1):
-        text, values = mask.mask(case["text"])
+    for number, (case, result) in enumerate(zip(cases, run_mask([c["text"] for c in cases])), 1):
+        text, values = result["text"], result["values"]
         if text is not None:
-            assert mask.restore(text, values) == case["text"], f"line {number} was not restored exactly"
+            assert PLACEHOLDER.sub(lambda m: values[m[0]], text) == case["text"], f"line {number} was not restored exactly"
         missing = [] if text is None else [n for n in case["needed"] if n not in text]
         if case["secret"]:
             kind = case["category"]

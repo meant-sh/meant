@@ -19,7 +19,7 @@ def vocab():
   for d in os.environ.get("PATH","").split(":")+["/usr/bin","/bin","/usr/sbin","/sbin","/opt/homebrew/bin"]:
     try:v|={x.lower() for x in os.listdir(d)}
     except OSError:pass
-  v|={w.strip() for w in open(os.path.join(HERE,"vocab.txt"))}   # technical words, see tests/README.md
+  v|={w.strip() for w in open(os.path.join(HERE,"..","lib","vocab.txt"))}   # technical words, see tests/README.md
   v|=set("repo repos localhost readme dotfiles config configs env args async auth todo url urls json yaml yml toml csv tsv xml html css js ts tsx jsx py rb rs swift md txt log logs png jpg jpeg heic gif svg webp pdf mp3 mp4 mov zip tar gz tgz bz2 xz dmg pkg app src dist lib bin tmp node_modules venv pid pids cpu gpu ram ssd wifi dns ip ipv4 ipv6 tcp udp http https ssl tls ssh sftp vpn lan gb mb kb gib mib ms utf utf8 ascii utc changelog monorepo favicon staging dev prod webpack vite eslint jest pytest vscode xcode homebrew macos mac osx ios iphone icloud airdrop github gitlab bitbucket postgres postgresql mysql sqlite redis mongo mongodb nginx apache aws gcp azure s3 ec2 lambda k8s kubernetes kubectl docker dockerfile makefile gitignore subfolder subfolders subdirectory subdirectories filename filenames timestamp timestamps symlink symlinks uncommitted untracked unstaged unstage unpushed upstream rebase cherry-pick codebase backend frontend username hostname localhost webserver screenshot screenshots clipboard regex dedupe dupes diff diffs commits committed merged whats what's i'm i've don't doesn't isn't aren't didn't it's that's there's let's can't won't who's where's how's gimme wanna gonna pls plz thx".split())
   return v
 def known(w):
