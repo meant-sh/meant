@@ -1,0 +1,29 @@
+# Tests
+
+Everything here was used to choose the design in the main README. All credentials are random or invented fakes.
+
+## Masking
+
+```sh
+python3 tests/masking/score.py
+```
+
+This generates the blind masking set, runs `prototype/mask.py` on it, and prints the totals and every miss. Results can shift slightly between machines, because any command on your `PATH` counts as a known word.
+
+- `masking/generate_masking.py`: 100 lines with secrets and 100 harmless lines, plus the words a model needs to see in each.
+- `masking/generate_detection.py`: an earlier set of 200 lines. The prototype was built while looking at it, so it is not a fair score.
+
+The generated `.jsonl` files are ignored by git because they contain realistic fake tokens, which can trip secret scanners. The generators use fixed seeds, so the output is always the same.
+
+Both sets have now been seen. Write a new one before trusting the score of a changed prototype.
+
+## Commands
+
+- `commands/requests.tsv`: 60 requests with a reference command each. Many have several correct answers, so judge what a command does, not whether it matches.
+- `commands/requests-seen.txt`: 90 earlier requests used during development, without references.
+
+There is no automatic scoring for commands. The results in the main README were graded by hand.
+
+## Word list
+
+`prototype/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

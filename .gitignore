@@ -1,0 +1,3 @@
+__pycache__/
+# Generated test sets hold realistic fake tokens that trip secret scanners
+tests/masking/*.jsonl

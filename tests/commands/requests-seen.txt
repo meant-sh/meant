@@ -1,0 +1,90 @@
+show the 10 largest files here
+find all files over 1GB
+list files modified in the last 24 hours
+count the lines in every python file under this directory
+find empty directories
+show hidden files
+delete all .DS_Store files under here
+rename all .jpeg files to .jpg
+make a folder called build and go into it
+copy notes.txt to my desktop
+show how much space each folder here uses, biggest first
+find files named config that are not in node_modules
+show the last 50 lines of server.log and keep following
+make deploy.sh executable
+create a symlink called latest pointing to releases/v2
+search for TODO in all swift files
+replace foo with bar in all .txt files here
+show unique ip addresses in access.log with counts
+print the second column of data.csv
+sort names.txt and remove duplicates
+show lines 20 to 30 of main.c
+count how many times error appears in app.log
+pretty print data.json
+show the difference between a.txt and b.txt ignoring whitespace
+undo my last commit but keep the changes
+show commits from last week by me
+create a branch called login-fix and switch to it
+throw away all my uncommitted changes
+which branch am i on
+show what changed in the last commit
+stash my changes including untracked files
+delete the local branch old-ui
+list files changed between main and this branch
+squash the last 3 commits
+what is using port 3000
+kill whatever is running on port 8080
+show my local ip address
+how much disk space is free
+show the top 5 processes by memory
+what version of macos is this
+copy the contents of key.pub to the clipboard
+flush the dns cache
+prevent my mac from sleeping for an hour
+show environment variables containing PATH
+how long has this computer been up
+open this folder in finder
+take a screenshot in 5 seconds and save it to shot.png
+eject the disk named Backup
+download https://example.com/file.zip
+extract archive.tar.gz into the out folder
+zip the photos folder
+show the http headers of example.com
+start a web server in this folder on port 8000
+upload report.pdf to user@host.com in the tmp folder
+git comit -m 'fix login' --ammend
+docker ps --al
+brew instal ripgrep
+tar -xzf archve.tar.gz --directry out
+chmod +x deploy.sh && ./deplyo.sh
+gti psuh origin mian
+list the 5 newest files here
+find files owned by root in this folder
+delete all node_modules folders under here
+count files in this directory
+show the size of the Downloads folder
+convert photo.heic to jpg
+show the first line of every csv file here
+make all text in notes.txt uppercase
+find duplicate lines in list.txt
+join a.csv and b.csv into all.csv
+show lines in app.log that do not contain debug
+remove trailing whitespace from main.py
+show who last changed each line of app.js
+undo changes to just config.yml
+show all git tags sorted by date
+rename the current branch to new-api
+show commits that touched package.json
+unstage everything
+what is my public ip
+show my wifi network name
+list all usb devices
+show cpu usage once
+restart the dock
+list everything installed with homebrew
+show the sha256 of installer.dmg
+mount image.dmg
+check if port 443 is open on example.com
+make a tar.gz of the src folder
+sync the docs folder to /Volumes/Backup/docs
+say hello out loud

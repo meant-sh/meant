@@ -1,0 +1,60 @@
+undo my last git commit but keep the changes staged	git reset --soft HEAD~1
+show every commit that touched src/auth/login.ts, one line each, even from before it was renamed	git log --oneline --follow -- src/auth/login.ts
+delete the branch old-checkout-flow from origin	git push origin --delete old-checkout-flow
+stash everything including untracked files and call it "wip navbar"	git stash push -u -m "wip navbar"
+who last changed lines 40 to 60 of server.py	git blame -L 40,60 server.py
+grab package.json from the release-2.4 branch without switching branches	git restore --source release-2.4 -- package.json
+list my local branches with the most recently committed to first	git branch --sort=-committerdate
+which files changed between tags v1.8.0 and v1.9.0, just the names	git diff --name-only v1.8.0 v1.9.0
+how many commits has each person made on this branch, highest first	git shortlog -sn HEAD
+find the commits that added or removed the string STRIPE_SECRET	git log --oneline -S STRIPE_SECRET
+stop tracking .env in git but leave the file on my disk	git rm --cached .env
+delete all the local branches that are already merged into main, but not main itself	git branch --merged main --format='%(refname:short)' | grep -vx main | xargs git branch -d
+find files bigger than 500 MB anywhere in my home folder and hide the permission errors	find ~ -type f -size +500M 2>/dev/null
+how much space does each folder in here take up, biggest first	du -sh */ | sort -hr
+get rid of every .DS_Store file under this directory	find . -type f -name .DS_Store -delete
+find pngs and jpgs anywhere in ~/Downloads that were modified in the last 3 days	find ~/Downloads -type f \( -iname '*.png' -o -iname '*.jpg' \) -mtime -3
+make deploy.sh executable for my user only, not group or others	chmod u+x deploy.sh
+make ~/.vimrc a symlink pointing to ~/dotfiles/vimrc	ln -s ~/dotfiles/vimrc ~/.vimrc
+create the folder src/components/Button/__tests__ along with any parents that don't exist yet	mkdir -p src/components/Button/__tests__
+copy the photos folder to /Volumes/Backup, keeping timestamps and skipping files that are already up to date there	rsync -a photos /Volumes/Backup/
+count the .ts files under src, ignoring anything in node_modules	find src -name node_modules -prune -o -type f -name '*.ts' -print | wc -l
+rename all the .jpeg files in this folder to .jpg	for f in *.jpeg; do mv "$f" "${f%.jpeg}.jpg"; done
+show the 10 most recently modified things in this folder	ls -t | head -n 10
+find empty directories inside build	find build -type d -empty
+change every http:// to https:// in config.yml, edit the file directly with no backup	sed -i '' 's|http://|https://|g' config.yml
+top 10 IP addresses in access.log by number of requests, the IP is the first column	awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -n 10
+show me lines 120 through 150 of app.log	sed -n '120,150p' app.log
+search all the .py files in this project for TODO and show line numbers	grep -rn --include='*.py' 'TODO' .
+add up the third column of sales.csv, skip the header row	awk -F, 'NR>1 {s+=$3} END {print s}' sales.csv
+remove duplicate lines from emails.txt without changing the order and save it as emails_unique.txt	awk '!seen[$0]++' emails.txt > emails_unique.txt
+users.json is an array of objects, print the email field of each one without quotes	jq -r '.[].email' users.json
+which lines are in old_ids.txt but not in new_ids.txt, neither file is sorted	comm -23 <(sort old_ids.txt) <(sort new_ids.txt)
+watch server.log live but only show lines containing ERROR	tail -f server.log | grep --line-buffered 'ERROR'
+how many words are in essay.md	wc -w essay.md
+copy my public key ~/.ssh/id_ed25519.pub to the clipboard	pbcopy < ~/.ssh/id_ed25519.pub
+keep my mac from going to sleep for the next 2 hours	caffeinate -t 7200
+make finder show hidden files and restart it so it takes effect	defaults write com.apple.finder AppleShowAllFiles -bool true && killall Finder
+shrink hero.png so its longest side is 1200 pixels and save it as hero-small.png	sips -Z 1200 hero.png --out hero-small.png
+what version of macOS am I running	sw_vers -productVersion
+mac says "/Applications/Pixel Tool.app" can't be opened because it was downloaded, strip the quarantine flag from the whole app	xattr -dr com.apple.quarantine "/Applications/Pixel Tool.app"
+what's my battery percentage and is it charging	pmset -g batt
+flush the DNS cache on my mac	sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+what's listening on port 3000	lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill whatever is listening on port 8080	lsof -t -iTCP:8080 -sTCP:LISTEN | xargs kill
+show the 5 processes using the most memory	ps -Ao pid,rss,comm -m | head -n 6
+run train.py in the background so it keeps going after I close the terminal, and put all output including errors in train.log	nohup python3 train.py > train.log 2>&1 &
+how long has process 4821 been running	ps -o etime= -p 4821
+kill every process that has "webpack serve" in its command line	pkill -f 'webpack serve'
+finish my half-done download of https://example.com/files/dataset.zip, the partial dataset.zip is in this folder	curl -L -C - -O https://example.com/files/dataset.zip
+just show me the response headers for https://example.com	curl -sI https://example.com
+POST the json {"name":"test"} to http://localhost:4000/api/users	curl -X POST -H 'Content-Type: application/json' -d '{"name":"test"}' http://localhost:4000/api/users
+upload the dist folder to /var/www/app on 203.0.113.10 as user deploy, ssh there is on port 2222	scp -r -P 2222 dist deploy@203.0.113.10:/var/www/app/
+tunnel my local port 5433 to port 5432 on db.internal through bastion.example.com, don't open a shell	ssh -N -L 5433:db.internal:5432 bastion.example.com
+what's my local IP address on wifi	ipconfig getifaddr en0
+make project.tar.gz from the project folder but leave out node_modules	tar --exclude='node_modules' -czf project.tar.gz project
+see what's inside release.zip without unpacking it	unzip -l release.zip
+unpack backup.tar.gz into /tmp/restore, that folder already exists	tar -xzf backup.tar.gz -C /tmp/restore
+which of my homebrew packages have updates available	brew outdated
+show the last 100 lines of logs from the docker container called api and keep following them	docker logs --tail 100 -f api
+make a python virtual environment in .venv and activate it	python3 -m venv .venv && source .venv/bin/activate
