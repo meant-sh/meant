@@ -8,7 +8,7 @@ meant is a zsh plugin that turns a typo or a plain-English request into the comm
 
 Warp offers this behavior, but only inside its own terminal. Existing shell plugins need a hotkey or a prefix, and they miss most ambiguous input. meant works at the shell layer, so it behaves the same in Ghostty, iTerm2, Terminal.app, or over SSH.
 
-Plain-English requests go to Claude through the Anthropic API, using the user's own API key. Before a request leaves the machine, meant blocks recognized credentials and replaces other sensitive-looking values with placeholders. Valid commands and simple typos are handled locally and never sent.
+Plain-English requests go to a hosted model, using the user's own API key. The default is Claude through the Anthropic API. Users can configure other providers, such as Together AI, and choose the order to try them in. Before a request leaves the machine, meant blocks recognized credentials and replaces other sensitive-looking values with placeholders. Valid commands and simple typos are handled locally and never sent.
 
 The target user is a developer on macOS who uses zsh and picked their terminal on purpose.
 
@@ -24,6 +24,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - Add no perceptible delay to commands that are already valid.
 - Keep API keys and other secrets from being sent to the model by accident.
 - Make destructive commands obvious before they run.
+- Let users choose which model providers to use, and in what order.
 - Keep valid commands and local typo fixes working offline and without an API key.
 
 **Non-goals for v1**
@@ -33,7 +34,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - A chat interface or command explanations.
 - bash and fish support.
 - Linux and Windows support. v1 targets the tools and options that ship with macOS.
-- On-device or other local models. See [Why not an on-device model](#why-not-an-on-device-model).
+- A built-in on-device model. See [Why not an on-device model](#why-not-an-on-device-model). Users can point a provider at a local server, but v1 does not test or recommend any.
 - A guarantee that every secret is caught. See [Privacy](#privacy).
 
 ## User experience
@@ -47,7 +48,8 @@ Every flow ends the same way: the corrected command sits in the prompt, and a se
 | Plain English | `show the 10 largest files here` | A short "thinking" hint, then the line becomes the generated command. |
 | Contains a recognized credential | `list stripe customers with sk_live_...` | Nothing is sent. The line stays in the prompt with a note saying why. |
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
-| Claude fails or times out | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
+| First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note says which one answered. |
+| Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
 | Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a visible warning. |
 | Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
@@ -57,7 +59,7 @@ Three behaviors hold whenever meant handles a line:
 
 - **Undo restores your text.** The standard zsh undo key brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows what the line was before.
-- **Failure never runs anything by surprise.** If Claude fails, times out, or returns nothing usable, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
+- **Failure never runs anything by surprise.** If no provider returns a usable command, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
 
 ## Functional requirements
 
@@ -68,8 +70,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 1. Wrap the `accept-line` widget and classify the line before it runs.
 2. Pass valid commands through using zsh built-ins only, with no process spawn.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
-4. Send anything else to Claude through the Anthropic API and replace the line with exactly one command.
-5. Read the API key from `ANTHROPIC_API_KEY`. With no key set, valid commands and local typo fixes still work, and other lines run as typed.
+4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Providers](#providers).
+5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. With no usable key at all, valid commands and local typo fixes still work, and other lines run as typed.
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
@@ -77,8 +79,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 10. Show a visible warning on destructive commands such as `rm -rf`, `find -delete`, `dd`, `mkfs`, `git reset --hard`, and `git push --force`. Check the final command, after values are restored.
 11. Require a second Enter for every replaced line. No setting disables this.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-13. Give up after 3 seconds. On a timeout, an error, or unusable output, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
-14. State during setup that plain-English requests are sent to Anthropic, and that masking does not catch every secret.
+13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C cancels at any point. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
+14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
 
 **P1**
 
@@ -94,11 +96,55 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 3. A long-lived helper process, if per-call startup proves too slow.
 4. Explain mode: turn the command on the line into a sentence.
 
+## Providers
+
+Providers are set in `~/.config/meant/config.ini`. The file is optional.
+
+```ini
+[meant]
+providers = anthropic, together
+timeout = 3
+total_timeout = 10
+
+[anthropic]
+format = anthropic
+model = claude-opus-5-5
+api_key_env = ANTHROPIC_API_KEY
+
+[together]
+format = openai
+base_url = https://api.together.xyz/v1
+model = your-chosen-model
+api_key_env = TOGETHER_API_KEY
+```
+
+The models and the Together address are placeholders until they are checked and tested. `format` is the API style, either `anthropic` or `openai`, so most services can be added with a new section. v1 officially supports Anthropic and Together AI.
+
+**Order.** meant tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section that is not listed is never used.
+
+| What happened | Next step |
+| --- | --- |
+| Timeout, no connection, server error, or rate limit | Try the next provider. |
+| Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. |
+| Reply is not a usable command | Try the next provider. |
+| The model declines the request | Stop. Leave the line in the prompt. |
+| Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
+
+**Rules**
+
+- Every provider gets the same masked text, so a fallback never reveals more.
+- API keys are not written in the file, which may end up in a public dotfiles repo. `api_key_env` names the variable that holds the key. `api_key_command` runs a command that prints it, for use with the macOS Keychain or a password manager.
+- `base_url` must use HTTPS, except for a server on the same machine.
+- The file is read from this one location, never from the current folder. Otherwise a downloaded project could redirect requests.
+- `MEANT_PROVIDERS` overrides the list for one session.
+- A mistake in the file leaves the line in the prompt with a note saying what is wrong.
+- No setting turns off blocking, masking, or the second Enter.
+
 ## Privacy
 
-Only lines that meant cannot handle locally are sent to Anthropic. Each one goes through two steps first:
+Only lines that meant cannot handle locally are sent to a provider. Each one goes through two steps first:
 
-1. **Block.** If the line contains a credential in a recognized format, such as an Anthropic, AWS, GitHub, or Stripe key, nothing is sent.
+1. **Block.** If the line contains a credential in a recognized format, such as an Anthropic, AWS, GitHub, or Stripe key, nothing is sent. The list should cover the keys of every supported provider.
 2. **Mask.** Any other value that looks sensitive becomes `VALUE_1`, `VALUE_2`, and so on. The real values stay on the machine and go back into the command after the model replies.
 
 Masking by default means a false alarm costs little. Hiding a git SHA or a branch name rarely affects the command, so the rules can be much stricter than if every match stopped the user.
@@ -124,5 +170,5 @@ The first plan used Apple's on-device model through the `fm` command in macOS 27
 
 ## Open questions
 
-1. Which Claude model should be the default? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
+1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
 2. Should a destructive command need more than a second Enter?
