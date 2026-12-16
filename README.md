@@ -146,7 +146,31 @@ destructive = confirm
 | `confirm` (default) | The command is shown with a warning. Enter does nothing, and `y` runs it. |
 | `allow` | The command is treated like any other: Enter runs it. The warning is still shown. |
 
-`allow` removes the extra step, not the confirmation. meant never runs a command the user has not seen. If the value is not one of these three, meant uses `confirm` and says so in the note.
+`allow` removes the extra step, not the confirmation. meant never runs a command the user has not seen.
+
+A provider section can set its own value, which wins over the one in `[meant]`:
+
+```ini
+[meant]
+destructive = confirm
+
+[anthropic]
+destructive = allow
+
+[fm]
+destructive = confirm
+```
+
+For each command, meant uses the first of these that is set:
+
+1. `destructive` in the section of the provider that wrote the command.
+2. The provider's built-in default. Only `fm` has one, and it is `block`.
+3. `destructive` in `[meant]`.
+4. `confirm`.
+
+So `destructive = allow` in `[meant]` does not loosen `fm`. Only the `[fm]` section can. After a fallback, the setting of the provider that answered applies. Typo fixes do not come from a provider, so they use the `[meant]` value.
+
+A value that is not one of the three is ignored, as if it were not set, and the note says so.
 
 None of these modes affects commands the user types themselves, or commands that are "not sure". `block` is not a guarantee, because the check can miss things.
 
@@ -263,14 +287,14 @@ The cookbook is only used for `fm`. Every entry is checked on stock macOS, since
 Extra rules for `fm`:
 
 - Setup and the config documentation repeat the warning above.
+- Destructive commands are blocked by default, whatever `[meant]` says. Only `destructive` in the `[fm]` section changes this.
 - Every command it returns is marked in the note, for example "from fm, experimental, check carefully".
 - Only the on-device model is used, never Apple's Private Cloud Compute.
-- Blocking, masking, validation, and destructive-command warnings apply as they do for every provider.
+- Blocking, masking, validation, and the destructive command check apply as they do for every provider.
 
 `fm` is not used to detect secrets. In a blind test it caught 53 of 100 with 10 false alarms on 100 harmless lines, and it caught only 1 of the 11 passwords that masking missed.
 
 ## Open questions
 
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
-2. Should `fm` always use `destructive = block`, whatever the main setting says?
-3. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
+2. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
