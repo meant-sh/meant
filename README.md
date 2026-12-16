@@ -185,11 +185,22 @@ Nearly all of the missed passwords were ordinary words, as in `protect it with h
 providers = anthropic, fm
 ```
 
-Tests on an M4 Max showed why it is not recommended:
+Tests on an M4 Max showed why it stays experimental:
 
-- **Accuracy.** On 60 new requests it was right 22% of the time with a plain prompt, and 65% with a cookbook of examples in the prompt. A second checking pass and choosing the tool first did not help.
+- **Accuracy.** On 60 new requests it was right 22% of the time with a plain prompt, and 65% with a cookbook of examples in the prompt. Even with the cookbook, about one command in three is wrong.
 - **Destructive answers.** For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
 - **Other Macs may do worse.** The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
+
+Because the model is weak, `fm` support is built for the highest accuracy we can reach:
+
+1. **Cookbook.** meant ships a set of plain-English requests with correct macOS commands. For each request, the closest examples go into the prompt. This is tested: 420 entries raised accuracy from 22% to 65%.
+2. **Larger cookbook.** Grow it to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
+3. **Direct answers.** When a request nearly matches an entry, use that command without asking the model.
+4. **Option check.** Check that the tools and options in the command exist on this Mac, and retry once with the error if they do not. This is P1 for other providers and required for `fm`.
+
+Steps 2 to 4 are not tested yet. Each one stays only if it raises the score on a new blind set. Two ideas were tested and dropped because they did not help: a second pass where `fm` checks its own answer, and choosing the tool before writing the command.
+
+The cookbook is only used for `fm`. Every entry is checked on stock macOS, since a wrong example leads to wrong commands.
 
 Extra rules for `fm`:
 
@@ -205,4 +216,4 @@ Extra rules for `fm`:
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
 2. Should a destructive command need more than a second Enter?
 3. Should meant refuse to show destructive commands that come from `fm`?
-4. Should `fm` get a cookbook of examples in its prompt? It raised accuracy from 22% to 65%, but v1 would have to ship and maintain it.
+4. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
