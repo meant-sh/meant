@@ -51,7 +51,7 @@ $ git log --oneline -n 5
 - **Esc** cancels and brings back the original text. Nothing runs.
 - **Any other key** edits the command as usual. Enter then handles the edited line from the start. If it began as a suggestion from meant, it is checked for destructive commands again.
 
-A command that meant knows is destructive needs `y` instead, so pressing Enter twice out of habit cannot run it. See [Destructive commands](#destructive-commands).
+By default, a command that meant knows is destructive needs `y` instead, so pressing Enter twice out of habit cannot run it. See [Destructive commands](#destructive-commands).
 
 ```text
 $ git reset --hard HEAD~3
@@ -67,7 +67,7 @@ $ git reset --hard HEAD~3
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
 | First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note says which one answered. |
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
-| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. |
+| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
 | Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
@@ -93,8 +93,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
-10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Warn about destructive ones and require `y` to run them. See [Destructive commands](#destructive-commands).
-11. Require a second Enter, or `y` for a destructive command, for every replaced line. No setting disables this. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
+10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](#destructive-commands).
+11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C cancels at any point. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
@@ -120,7 +120,7 @@ meant checks the text of every command it suggests, including typo fixes, before
 | Result | Examples | What the user sees |
 | --- | --- | --- |
 | Read-only | `ls`, `git log`, `grep`, `df` | Enter to run. |
-| Destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | A warning that says what it does. `y` to run. |
+| Destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | Depends on the `destructive` setting. By default, a warning that says what it does, and `y` to run. |
 | Not sure | `npm run clean`, `./deploy.sh`, anything not on either list | Enter to run, with a note such as "may change things". |
 
 Anything meant does not recognize is "not sure", never read-only. The check works like this:
@@ -132,6 +132,23 @@ Anything meant does not recognize is "not sure", never read-only. The check work
 5. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
 The most serious result for any part decides the result for the whole command.
+
+The `destructive` setting in the config file decides what happens to a command found to be destructive:
+
+```ini
+[meant]
+destructive = confirm
+```
+
+| Value | What happens |
+| --- | --- |
+| `block` | The command is not put in the prompt. The original line stays, with a note saying what was blocked and why. |
+| `confirm` (default) | The command is shown with a warning. Enter does nothing, and `y` runs it. |
+| `allow` | The command is treated like any other: Enter runs it. The warning is still shown. |
+
+`allow` removes the extra step, not the confirmation. meant never runs a command the user has not seen. If the value is not one of these three, meant uses `confirm` and says so in the note.
+
+None of these modes affects commands the user types themselves, or commands that are "not sure". `block` is not a guarantee, because the check can miss things.
 
 This cannot catch everything. meant cannot see what a script, a `make` target, or an `npm` script does, and it cannot know every command that affects a remote system. The documentation must say so.
 
@@ -154,7 +171,7 @@ meant already knows how to reach these providers:
 | `together` | `openai` | `https://api.together.xyz/v1` (to be checked) | `TOGETHER_API_KEY` | To be chosen by testing |
 | `fm` (experimental) | `fm` | None, runs on this Mac | None | Apple's on-device model |
 
-The `[meant]` defaults are `providers = anthropic`, `timeout = 3` for each provider, and `total_timeout = 10` for the whole request, both in seconds.
+The `[meant]` defaults are `providers = anthropic`, `timeout = 3` for each provider, `total_timeout = 10` for the whole request, and `destructive = confirm`. Both timeouts are in seconds. See [Destructive commands](#destructive-commands) for the last one.
 
 A provider section is only needed to override a default or to add another service. Anything left out keeps its default:
 
@@ -192,8 +209,8 @@ api_key_env = WORK_LLM_KEY
 - `base_url` must use HTTPS, except for a server on the same machine.
 - The file is read from this one location, never from the current folder. Otherwise a downloaded project could redirect requests.
 - `MEANT_PROVIDERS` overrides the list for one session.
-- A mistake in the file leaves the line in the prompt with a note saying what is wrong.
-- No setting turns off blocking, masking, the destructive check, or the confirmation step.
+- A mistake in the provider settings leaves the line in the prompt with a note saying what is wrong.
+- No setting turns off credential blocking, masking, or the second Enter.
 
 ## Privacy
 
@@ -255,5 +272,5 @@ Extra rules for `fm`:
 ## Open questions
 
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
-2. Should meant refuse to show destructive commands that come from `fm`?
+2. Should `fm` always use `destructive = block`, whatever the main setting says?
 3. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
