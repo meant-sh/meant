@@ -39,7 +39,17 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 
 ## User experience
 
-Every flow ends the same way: the corrected command sits in the prompt, and a second Enter runs it.
+Whenever meant changes a line, the new command sits in the prompt until the user confirms it:
+
+```text
+$ show me the last 5 commits          [Enter]
+$ git log --oneline -n 5
+  Enter to run, Esc to cancel. Was: show me the last 5 commits
+```
+
+- **Enter** runs the command.
+- **Esc** cancels and brings back the original text. Nothing runs.
+- **Any other key** edits the command as usual. Enter then handles the edited line from the start.
 
 | Flow | You type | What happens on Enter |
 | --- | --- | --- |
@@ -55,10 +65,10 @@ Every flow ends the same way: the corrected command sits in the prompt, and a se
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
-Three behaviors hold whenever meant handles a line:
+These behaviors hold whenever meant handles a line:
 
-- **Undo restores your text.** The standard zsh undo key brings back the original line after any replacement.
-- **Replacements are visible.** A dim one-line note under the prompt shows what the line was before.
+- **Undo restores your text.** The standard zsh undo key also brings back the original line after any replacement.
+- **Replacements are visible.** A dim one-line note under the prompt shows the keys and what the line was before.
 - **Failure never runs anything by surprise.** If no provider returns a usable command, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
 
 ## Functional requirements
@@ -77,7 +87,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
 10. Show a visible warning on destructive commands such as `rm -rf`, `find -delete`, `dd`, `mkfs`, `git reset --hard`, and `git push --force`. Check the final command, after values are restored.
-11. Require a second Enter for every replaced line. No setting disables this.
+11. Require a second Enter for every replaced line. No setting disables this. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C cancels at any point. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
