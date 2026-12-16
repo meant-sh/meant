@@ -251,7 +251,7 @@ Tests on an M4 Max showed why it stays experimental:
 
 Because the model is weak, `fm` support is built for the highest accuracy we can reach:
 
-1. **Cookbook.** meant ships a set of plain-English requests with correct macOS commands. For each request, the closest examples go into the prompt. This is tested: 420 entries raised accuracy from 22% to 65%.
+1. **Cookbook.** meant ships a set of plain-English requests with correct macOS commands. For each request, the closest examples go into the prompt. This is tested: 420 entries raised accuracy from 22% to 65%. Those entries are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
 2. **Larger cookbook.** Grow it to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
 3. **Direct answers.** When a request nearly matches an entry, use that command without asking the model.
 4. **Option check.** Check that the tools and options in the command exist on this Mac, and retry once with the error if they do not. This is P1 for other providers and required for `fm`.
