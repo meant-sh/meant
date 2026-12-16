@@ -148,17 +148,14 @@ destructive = confirm
 
 `allow` removes the extra step, not the confirmation. meant never runs a command the user has not seen.
 
-A provider section can set its own value, which wins over the one in `[meant]`:
+A provider section can set its own value, which wins over the one in `[meant]`. These are the defaults:
 
 ```ini
 [meant]
 destructive = confirm
 
-[anthropic]
-destructive = allow
-
 [fm]
-destructive = confirm
+destructive = block
 ```
 
 For each command, meant uses the first of these that is set:
@@ -180,32 +177,48 @@ The rules are measured on a blind set of destructive and harmless commands, coun
 
 ## Providers
 
-Providers are set in `~/.config/meant/config.ini`. The file is optional, and every setting has a default. To use Together AI when Anthropic fails, this is the whole file:
+Providers are set in `~/.config/meant/config.ini`. The file is optional, and every setting has a default. This file shows all of the defaults, so it does the same as having no file:
+
+```ini
+[meant]
+providers = anthropic
+timeout = 3
+total_timeout = 10
+destructive = confirm
+
+[anthropic]
+format = anthropic
+base_url = https://api.anthropic.com/v1
+api_key_env = ANTHROPIC_API_KEY
+; model: to be chosen by testing
+
+[together]
+format = openai
+; to be checked
+base_url = https://api.together.xyz/v1
+api_key_env = TOGETHER_API_KEY
+; model: to be chosen by testing
+
+[fm]
+; experimental, runs Apple's on-device model on this Mac
+format = fm
+destructive = block
+```
+
+`timeout` is for each provider and `total_timeout` is for the whole request, both in seconds. See [Destructive commands](#destructive-commands) for `destructive`.
+
+Only the settings that differ from the defaults need to be in the file. To use Together AI when Anthropic fails, this is the whole file:
 
 ```ini
 [meant]
 providers = anthropic, together
 ```
 
-meant already knows how to reach these providers:
-
-| Provider | `format` | `base_url` | `api_key_env` | `model` |
-| --- | --- | --- | --- | --- |
-| `anthropic` | `anthropic` | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` | To be chosen by testing |
-| `together` | `openai` | `https://api.together.xyz/v1` (to be checked) | `TOGETHER_API_KEY` | To be chosen by testing |
-| `fm` (experimental) | `fm` | None, runs on this Mac | None | Apple's on-device model |
-
-The `[meant]` defaults are `providers = anthropic`, `timeout = 3` for each provider, `total_timeout = 10` for the whole request, and `destructive = confirm`. Both timeouts are in seconds. See [Destructive commands](#destructive-commands) for the last one.
-
-A provider section is only needed to override a default or to add another service. Anything left out keeps its default:
+A service that meant does not know needs its own section and a place in the list:
 
 ```ini
 [meant]
-providers = anthropic, together, work
-total_timeout = 15
-
-[together]
-model = another-model
+providers = anthropic, work
 
 [work]
 format = openai
@@ -213,6 +226,8 @@ base_url = https://llm.example.com/v1
 model = some-model
 api_key_env = WORK_LLM_KEY
 ```
+
+Examples in the documentation show default values, except for the setting an example is about.
 
 `format` is the API style, either `anthropic` or `openai`. Only the built-in `fm` provider uses `fm`. A provider that meant does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
 
