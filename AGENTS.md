@@ -19,3 +19,19 @@ Count harmful mistakes separately from ordinary ones. A change that gets more an
 Never run a command that a model wrote as part of a test, except in a throwaway directory after you have read it.
 
 A command that works on your machine can fail on another platform. macOS and Linux tools often share a name but take different options. On a Mac, Homebrew's GNU tools may also come first on your `PATH` and hide the macOS versions. Put `/usr/bin` and `/bin` first when you check a macOS command, and check Linux commands on Linux.
+
+## When you commit
+
+The git history is the changelog, so someone should be able to scan it and see what changed between two versions. Put one change in each commit, and say what changed for the user. Write "Skip providers without a key quietly", not "Update files".
+
+## When you release a version
+
+Ask the owner before you release.
+
+Use semantic versioning. A renamed setting, a changed default or a different key to confirm a command is a breaking change. Before 1.0.0, raise MINOR for a breaking change and PATCH for everything else.
+
+1. Commit all other changes first, and run the tests.
+2. Change the version number in a commit of its own, with nothing else in it. Use only the version as the message, like `v0.2.0`.
+3. Tag that commit with the same name, and push the commit and the tag together.
+
+Never move or reuse a tag after it is pushed, because Homebrew downloads releases by tag. If a release is broken, fix it and release a new PATCH version.
