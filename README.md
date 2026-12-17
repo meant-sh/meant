@@ -89,7 +89,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
 4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Providers](#providers).
-5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. With no usable key at all, valid commands and local typo fixes still work, and other lines run as typed.
+5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [No API key](#no-api-key).
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](#restoring-hidden-values).
@@ -270,13 +270,25 @@ Examples in the documentation show default values, except for the setting an exa
 | What happened | Next step |
 | --- | --- |
 | Timeout, no connection, server error, or rate limit | Try the next provider. |
-| Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. |
+| Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. If no provider has a key, see [No API key](#no-api-key). |
 | Anthropic key needs a workspace ID | Try the next provider, and say in the note to set `workspace_id`. |
 | Reply is not a usable command | Try the next provider. |
 | The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
 | Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
 
-**Rules**
+### No API key
+
+A provider that needs an API key and has none is skipped. What happens next depends on the list:
+
+| Providers in the list | What happens |
+| --- | --- |
+| None has a key, and all need one | The line runs as typed, as if meant were not installed. |
+| None has a key, but `fm` is in the list | `fm` is used, with its usual warnings and rules. |
+| None has a key, but a server that needs no key is in the list | That server is used. |
+
+`fm` is never used just because a key is missing. The user has to add it to the list. A key that is set but rejected is a failure, not a missing key, so the next provider is tried and the line stays in the prompt if none works. The same is true if `fm` is in the list but cannot run.
+
+### Provider rules
 
 - Every provider gets the same masked text, so a fallback never reveals more.
 - API keys are not written in the file, which may end up in a public dotfiles repo. `api_key_env` names the variable that holds the key. `api_key_command` runs a command that prints it, for use with the macOS Keychain or a password manager.
