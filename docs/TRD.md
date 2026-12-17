@@ -13,6 +13,9 @@ macOS includes all of these tools. Linux distributions often leave some out, so 
 - zsh is usually not installed by default.
 - `curl` is missing from some minimal installs.
 - Perl is often installed without all of its core modules. `lib/mask.pl` needs `JSON::PP`, which some distributions put in a separate package.
+- The English word list at `/usr/share/dict/words` is usually an optional package. `lib/mask.pl` uses it to tell ordinary words from values it should hide.
+
+Use the system's word list. Don't ship one with meant.sh. If it's missing, send nothing to any provider, and name the package to install, such as `wamerican` on Debian and Ubuntu or `words` on Fedora. Valid commands and typo fixes must keep working.
 
 | Part | Tool |
 | --- | --- |
@@ -34,7 +37,7 @@ If Perl is missing, send nothing to any provider. Valid commands and typo fixes 
 
 These parts depend on the platform and have only been tried on macOS:
 
-- `lib/mask.pl` reads its English words from `/usr/share/dict/words`. Many Linux systems don't have that file, and the script stops with an error when it's missing. Ship a word list with meant.sh instead.
+- Masking depends on the system's word list, which differs between systems. A longer list hides less, because more words count as ordinary. Run the masking test with the list from each supported system, and don't assume the macOS score applies to the others.
 - The destructive check needs commands from both platforms, such as `diskutil eraseDisk` on macOS and `wipefs` on Linux. It also has to know that the same option can mean different things on each.
 - The request sent to the model has to name the right platform.
 
