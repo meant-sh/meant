@@ -237,6 +237,12 @@ _meant_is_valid_prefix() {
   [[ $1 == (/|)[[:alpha:]][[:alnum:]_-]# && $1 != (/|)meant ]]
 }
 
+# Set REPLY to the prefix to show in help: the user's own if it works, or meant.
+_meant_prefix_for_help() {
+  emulate -L zsh
+  _meant_own_prefix && ! _meant_is_prefix_taken "$REPLY" || REPLY=meant
+}
+
 # True if zsh already runs something by this name. The real command wins then,
 # so a prefix can't stop the user from running it.
 _meant_is_prefix_taken() {
@@ -313,10 +319,11 @@ meant() {
       print -ru2 -- 'meant.sh was updated or moved. Open a new terminal and try again.'
       return 1
     fi
+    _meant_remember_tip    # no need for the tip anymore
     source "$_meant_dir/lib/settings.zsh" && _meant_open_settings
   else
     local REPLY
-    _meant_own_prefix && ! _meant_is_prefix_taken "$REPLY" || REPLY=meant
+    _meant_prefix_for_help
     print -r -- "Type what you want after \"$REPLY\", then press Enter. For example:"
     print -r -- "  $REPLY show me the last 5 commits"
     print -r -- "To change how meant.sh works, run: $REPLY settings"
@@ -353,6 +360,31 @@ _meant_restore_history_expansion() {
   emulate -L zsh
   (( _meant_expansion_is_off )) || return 0
   histchars=$_meant_histchars _meant_expansion_is_off=0
+}
+
+# ---- The tip about settings ---------------------------------------------------
+
+# An empty file that exists once the user has seen the tip. It isn't next to the
+# config file, because that folder is often part of a dotfiles repo.
+_meant_tip_file() { REPLY=$HOME/.local/state/meant/settings-tip-shown }
+
+# Remember not to show the tip again. Fails if that can't be saved.
+_meant_remember_tip() {
+  emulate -L zsh
+  local REPLY
+  _meant_tip_file
+  [[ -e $REPLY ]] && return 0
+  { /bin/mkdir -p ${REPLY:h} && : >| $REPLY } 2>/dev/null
+}
+
+# Set REPLY to the tip the first time this is called on a computer. After that,
+# fail. Also fail if we can't remember it, or the tip would show every time.
+_meant_first_time_tip() {
+  emulate -L zsh
+  _meant_tip_file
+  [[ ! -e $REPLY ]] && _meant_remember_tip || return 1
+  _meant_prefix_for_help
+  REPLY="Tip: run \"$REPLY settings\" to change how meant.sh works"
 }
 
 # ---- Suggestions --------------------------------------------------------------
@@ -407,6 +439,10 @@ _meant_offer() {
   fi
   if (( _meant_needs_y )); then note+=(normal 'Type ' key y normal ' to run, '); else note+=(key Enter normal ' to run, '); fi
   note+=(key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")")
+  # Keep the tip away from warnings, so it can't distract from them.
+  if [[ $_meant_level != destructive ]] && (( ! _meant_needs_y && ! likely_deletes )) && _meant_first_time_tip; then
+    note+=(quiet $'\n  '"$(_meant_shorten "$REPLY")")
+  fi
   _meant_show_note "${note[@]}"
 }
 

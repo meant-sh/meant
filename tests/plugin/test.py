@@ -228,6 +228,24 @@ def main():
     s.enter("meant gti status"); check("the prefix fixes typos", s.wait("% git status"), s)
     s = Shell(); s.enter("meant"); check("meant alone explains itself", s.wait("Type what you want after"), s)
 
+    tip = 'Tip: run "meant settings" to change how meant.sh works'
+    marker = ".local/state/meant/settings-tip-shown"
+    s = Shell()
+    s.enter("ehco one"); s.wait("Enter to run"); check("the first suggestion has a tip about settings", tip in s.screen(), s)
+    s.key("Enter"); ran(s, "one"); s.enter("ehco two"); ok = s.wait("was: ehco two"); check("the second one does not", ok and "Tip:" not in s.screen(), s)
+    s.key("Enter"); s.enter("exec zsh"); time.sleep(0.5); s.enter("ehco three"); ok = s.wait("was: ehco three"); check("a new shell doesn't show the tip again", ok and "Tip:" not in s.screen(), s)
+    s = Shell()
+    s.enter("rmm -r precious"); ok = s.wait("Type y to run"); check("a warning has no tip", ok and "Tip:" not in s.screen() and not (s.home / marker).exists(), s)
+    s.key("Escape"); time.sleep(0.8); s.key("C-u"); s.enter("ehco one"); s.wait("Enter to run"); check("the tip waits for a suggestion without a warning", tip in s.screen(), s)
+    s = Shell(config="[meant]\nprefix = m\n")
+    s.enter("ehco one"); check("the tip uses your own prefix", s.wait('Tip: run "m settings"'), s)
+    s = Shell()
+    s.write(".local/state", "a file where the folder should be")
+    s.enter("ehco one"); ok = s.wait("Enter to run"); check("there is no tip if it can't be remembered", ok and "Tip:" not in s.screen() and "mkdir" not in s.screen(), s)
+    s = Shell()
+    s.enter("meant settings"); s.wait("Esc cancel"); s.key("Escape"); time.sleep(0.8)
+    s.enter("ehco one"); ok = s.wait("Enter to run"); check("opening the settings turns the tip off", ok and "Tip:" not in s.screen(), s)
+
     s = Shell(config="[meant]\nautomatic = off\n")
     s.enter("ehco hello"); check("automatic = off leaves typos alone", s.wait("command not found: ehco") and "Esc" not in s.screen(), s)
     s.enter("show me the commits"); check("automatic = off leaves English alone", s.wait("command not found: show"), s)

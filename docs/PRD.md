@@ -59,6 +59,14 @@ If the user has not accepted Apple's terms for `fm`, leave the line in the promp
 
 If something meant.sh needs is missing, such as Perl, say so when a line needs it.
 
+The first suggestion that isn't a warning has an extra line in its note:
+
+```text
+  Tip: run "meant settings" to change how meant.sh works
+```
+
+Show the tip once, not once per terminal. Skip it for people who have already opened the settings. Don't print anything when a shell starts.
+
 ## What it runs on
 
 Support macOS 27 and later on Macs where `fm` works. Users must not have to install anything besides meant.sh.

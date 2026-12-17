@@ -43,6 +43,10 @@ When you add a setting, add a row for it there. Read it the same way as the code
 
 Save by writing a copy and moving it into place. Follow links first, because the config file is often a link into a dotfiles repo.
 
+### Showing the settings tip once
+
+The empty file `~/.local/state/meant/settings-tip-shown` records that the user has seen [the tip about settings](PRD.md#first-use). Delete it to see the tip again. If the file can't be created, don't show the tip, or it would come back with every suggestion.
+
 ### Working with plugin managers
 
 Put `meant.plugin.zsh` in the root of the repo. Oh My Zsh needs the file name to match its folder name, and most other plugin managers look for a file that ends in `.plugin.zsh`.
