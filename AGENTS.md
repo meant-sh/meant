@@ -8,6 +8,15 @@ Use the most intelligent model you can for writing commands. Don't switch to a s
 
 It still has to feel quick enough to use at a prompt. Look for speed in places that don't affect the answer. If a better answer needs a longer timeout, suggest changing the timeout.
 
+## When you write code
+
+Write it for a person to read and understand first. People will want to check what a tool that handles their shell does, and zsh and Perl both get cryptic fast.
+
+- Choose the clear way over the short or clever way. Take the faster way only where speed matters to the user, such as on every Enter, and say so in a comment.
+- Give each function one job and a name that says what it does.
+- Explain any zsh expansion flags, glob qualifiers or long regular expressions in a comment, because few readers know them by heart.
+- Say why in comments when the reason isn't clear from the code.
+
 ## When you test a rule or a prompt
 
 Don't trust a score from test cases you wrote yourself. They miss the same things your rule misses, so the score comes out far too high. Have a separate agent write them without seeing the code, the prompt or earlier test sets.
