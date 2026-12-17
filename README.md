@@ -16,7 +16,7 @@ Press Enter as you always do. If the line isn't a valid command, meant.sh replac
 - There is no prefix to type and no hotkey to remember.
 - It works in any terminal app, on macOS, Linux and WSL.
 - Valid commands run as fast as they did before.
-- You bring your own API key, for Anthropic or Together AI.
+- You choose the AI provider and bring your own API key.
 
 > [!NOTE]
 > meant.sh is still being planned and isn't released yet. The steps below will work with the first version.
@@ -75,7 +75,7 @@ Last, set the API key for your provider in your `~/.zshrc` and open a new termin
 | Anthropic | `export ANTHROPIC_API_KEY=your-key` |
 | Together AI | `export TOGETHER_API_KEY=your-key` |
 
-You only need one. If you set both, meant.sh uses the second when the first fails. You can [change the order](docs/CONFIGURATION.md#choosing-providers).
+You only need one. If you set more than one, meant.sh tries the next when one fails. You can [change the order](docs/CONFIGURATION.md#choosing-providers) or add a provider of your own.
 
 ## Use
 

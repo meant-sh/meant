@@ -1,17 +1,17 @@
 # Configuring meant.sh
 
-You don't need a config file to use Anthropic or Together AI. Read this page when you want to change how meant.sh behaves.
+You don't need a config file to use a built-in provider. Read this page when you want to change how meant.sh behaves.
 
 ## Choosing providers
 
-A provider is a service that runs the AI model. meant.sh supports Anthropic and Together AI without a config file. Set the API key for the one you use:
+A provider is a service that runs the AI model. These are built in, so they work without a config file. Set the API key for the one you use:
 
 | Provider | Variable |
 | --- | --- |
 | Anthropic | `ANTHROPIC_API_KEY` |
 | Together AI | `TOGETHER_API_KEY` |
 
-If you set both, meant.sh asks Anthropic first and uses Together AI when Anthropic fails. A provider without a key is skipped.
+If you set more than one, meant.sh tries them in the order above and moves on when one fails. A provider without a key is skipped.
 
 To change the order or anything else, create `~/.config/meant/config.ini`. Only include the settings you want to change. For example, this asks Together AI first:
 

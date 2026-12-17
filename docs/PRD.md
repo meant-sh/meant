@@ -166,7 +166,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
 4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Choosing providers](CONFIGURATION.md#choosing-providers).
-5. Support Anthropic and Together AI with no config file. Use Anthropic first, then Together AI, and skip either one if its key is not set. The keys come from `ANTHROPIC_API_KEY` and `TOGETHER_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
+5. Support every built-in provider with no config file. Try them in the default order and skip any whose key is not set. v1 has Anthropic and Together AI. See [All settings and their defaults](CONFIGURATION.md#all-settings-and-their-defaults) for the order and the key variables. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](TRD.md#restoring-hidden-values).
@@ -192,11 +192,13 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 ## Treating providers equally
 
-Support Anthropic and Together AI equally. Give both the same features, testing and documentation. When a doc, message or example shows how to set up one, show the other next to it in the same way. Don't present either as the main choice or as an alternative to the other.
+Support every built-in provider equally, including ones added later. Give each the same features, testing and documentation. When a doc, message or example shows how to set one up, show all of them in the same way, such as one row each in a table. Don't present any of them as the main choice or as an alternative to another.
+
+Make adding a provider easy. It should need only its default settings, its API key format on the block list, and a test of its default model. If it needs more than that, look for a way to do it that works for every provider.
 
 One has to come first in the default order. That order is only a default, so always say that users can change it.
 
-`fm` is the exception, because it is experimental.
+An experimental provider, such as `fm`, is an exception. Mark it as experimental, and don't turn it on by default.
 
 ## When a provider fails
 
