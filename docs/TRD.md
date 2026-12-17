@@ -174,6 +174,14 @@ Models often get an option slightly wrong, such as `git log --maxcount=1` for `-
 
 This only catches options that don't exist. It can't tell whether a real option does what the user asked for.
 
+## Checking names
+
+The model sometimes copies a name from an example instead of using the one in the request, such as `app.sql` for `import.sql`. `lib/suggest.pl` collects the exact things a request mentions: files, paths, URLs, hosts, commits, names with an underscore, and numbers of two digits or more. If the command leaves one out, ask the model once more and say which. If it is still missing, show the command with a warning.
+
+Skip numbers that are times or sizes, because "24 hours" can be written as one day.
+
+On 160 requests used during development, this flagged none of the right answers and about one in nine of the others.
+
 ## Supporting fm
 
 `fm` is the command for Apple's on-device model. See [About fm](CONFIGURATION.md#about-fm) for the warning and what the user sees.
@@ -182,7 +190,7 @@ This only catches options that don't exist. It can't tell whether a real option 
 
 These are the results of tests on an M4 Max:
 
-- On 100 requests written by someone who had not seen the cookbook, it was right 68 times. Before the cookbook grew from 420 to about 1,700 entries, it was right 59 times on the same requests.
+- On 100 requests written by someone who had not seen the cookbook, it was right 68 times. Before the cookbook grew from 420 to about 1,700 entries, it was right 59 times on the same requests. On another 100 new requests it was right 73 times.
 - With a plain prompt and no cookbook, it was right 22% of the time on an earlier set of 60.
 - Some wrong answers were destructive. For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
 - Other Macs may do worse. The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
@@ -193,7 +201,7 @@ Build `fm` support for the highest accuracy we can reach:
 
 1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. The entries are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab.
 2. Check the options in the command. See [Checking options](#checking-options).
-3. Improve the lookup. This is not done yet. The right example is often in the cookbook but not found, because file names and numbers in the request match unrelated entries. For example, "lines 120 to 160 of server.log" finds entries about servers.
+3. Check that the command uses the exact names in the request. See [Checking names](#checking-names).
 
 Keep a change only if it raises the score on a new blind set.
 
@@ -202,6 +210,8 @@ These ideas were tested and dropped because they did not help:
 - A second pass where `fm` checks its own answer.
 - Choosing the tool before writing the command.
 - Apple's sentence embeddings for finding examples. Shared words did as well.
+- Smarter matching, which treated file names and numbers as types, knew words with the same meaning, and looked at pairs of words. On 100 new requests it got 74 right, against 73 without it, and it broke almost as many as it fixed.
+- More or fewer than 8 examples, or putting them in the message instead of the instructions.
 - Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
 
 Check every entry on stock macOS, since a wrong example leads to wrong commands. Most entries were run when they were written. Those for `gh`, cargo, PostgreSQL and commands that change settings or contact other computers were only checked against manuals or from knowledge.

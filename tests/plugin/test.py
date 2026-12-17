@@ -179,6 +179,9 @@ def main():
     s.enter("run the imaginary thing"); check("an option that does not exist is replaced", s.wait("% ls -l"), s)
 
     s = Shell()
+    s.enter("show me import.sql please"); check("a name copied from an example is corrected", s.wait("% cat import.sql"), s)
+
+    s = Shell()
     s.enter("run the flaky thing"); s.wait("Enter to run"); s.key("Enter"); ok = s.wait("That didn't work")
     check("a failed suggestion offers another try", ok, s)
     s.key("Enter"); check("Enter tries again with another command", s.wait("% echo second try") and "was: run the flaky thing" in s.screen(), s)

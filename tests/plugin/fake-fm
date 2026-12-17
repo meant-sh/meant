@@ -8,7 +8,9 @@ if [[ "$*" == *'Answer only YES or NO'* ]]; then
 fi
 case $request in
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
+  (*'the command must use import.sql'*) print 'cat import.sql' ;;
   (*'This command is wrong'*) print 'ls -l' ;;
+  (*import.sql*) print 'cat app.sql' ;;
   (*flaky*) print 'ls nosuchfile' ;;
   (*misspelled*) print 'git log --maxcount=1' ;;
   (*imaginary*) print 'ls --by-magic' ;;

@@ -257,7 +257,7 @@ sub restore {
 # ---- Checking options -------------------------------------------------------
 
 # Tools whose first argument picks a manual page, such as git-log for `git log`.
-my %HAS_SUBCOMMANDS = map { $_ => 1 } qw(git);
+my %HAS_SUBCOMMANDS = map { $_ => 1 } qw(git npm);
 
 # The long options in a command, as a list of [tool, option].
 sub long_options {
@@ -316,11 +316,40 @@ sub check_options {
             $command =~ s/(?<![\w-])\Q$option\E(?![\w-])/$same[0]/;
         }
         else {
-            (my $name = $tool) =~ s/\Agit-/git /;
+            (my $name = $tool) =~ s/\A(git|npm)-/$1 /;
             push @problems, "$name has no option $option";
         }
     }
     return ($command, @problems);
+}
+
+# ---- Checking names ---------------------------------------------------------
+
+# Endings that mark a word as a file name.
+my $FILE_TYPE = qr/js|ts|tsx|jsx|json|ya?ml|toml|csv|tsv|xml|html?|css|py|rb|rs|go|swift|java|c|h|cpp|sh|md|txt|log|conf|env|sql|db|png|jpe?g|heic|gif|svg|pdf|docx?|xlsx?|mp3|mp4|mov|wav|zip|tar|gz|tgz|7z|dmg|iso|app|pem|key|pub|ipynb|lock|plist|ini|bak/;
+
+# Exact things a request mentions: URLs, files, paths, hosts, commits, names with
+# an underscore, and numbers of two digits or more.
+sub exact_names {
+    my ($text) = @_;
+    my %names;
+    $names{$1} = 1 while $text =~ s{(https?://[^\s,"']+)}{ };
+    $names{$1} = 1 while $text =~ m{(?<![\w./~-])([~.]?[\w./-]*\w\.(?:$FILE_TYPE))\b(?![\w/])}g;
+    $names{$1} = 1 while $text =~ m{(?<![\w.])((?:~|\.)?/[\w./~-]*\w)}g;
+    $names{$1} = 1 while $text =~ m{\b([\w-]+(?:\.[\w-]+)+)\b}g;
+    $names{$1} = 1 while $text =~ m{\b((?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40})\b}g;
+    $names{$1} = 1 while $text =~ m{\b([A-Za-z0-9]+(?:_[A-Za-z0-9]+)+)\b}g;
+    # "24 hours" can be written as one day, so skip times and sizes.
+    $names{$1} = 1 while $text =~ m{(?<![\w.:-])(\d{2,})(?![\w.:-]|\s*(?:second|sec|minute|min|hour|day|week|month|year|gb|mb|kb|gig|meg))}gi;
+    return keys %names;
+}
+
+# Say which names from the request a command leaves out. The model sometimes
+# copies a name from an example instead.
+sub check_names {
+    my ($text, $command) = @_;
+    $command =~ tr/\\//d;    # sed and grep patterns write example.com as example\.com
+    return map { "the command must use $_" } grep { index($command, $_) < 0 } sort(exact_names($text));
 }
 
 # ---- Asking fm --------------------------------------------------------------
@@ -414,10 +443,12 @@ sub suggest {
     return "fail\t$reason" unless defined $command;
 
     ($command, my @problems) = check_options($command);
+    push @problems, check_names($text, $command);
     if (@problems) {
         my ($second) = ask_for_command(try_again($text, $command, @problems), $instructions);
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
+            push @remaining, check_names($text, $second);
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
@@ -425,7 +456,8 @@ sub suggest {
 
     $command = restore($command, $values) if %$values;
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
-    return join "\t", 'ok', scalar(keys %$values), $command, $problems[0] // '', $intent;
+    (my $warning = $problems[0] // '') =~ s/\Athe command must use /does not mention /;
+    return join "\t", 'ok', scalar(keys %$values), $command, $warning, $intent;
 }
 
 # Turn fm's answer about the request into deletes, keeps or unknown.

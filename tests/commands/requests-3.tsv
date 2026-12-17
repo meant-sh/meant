@@ -1,0 +1,100 @@
+oops, undo that last commit but leave the changes staged	git reset --soft HEAD~1
+which branches are already merged into main	git branch --merged main
+start a new branch called fix-login-timeout and switch to it	git switch -c fix-login-timeout
+what's different in src/api/client.ts compared to 5 commits ago	git diff HEAD~5 -- src/api/client.ts
+who last touched line 42 of config/routes.rb	git blame -L 42,42 config/routes.rb
+stash everthing including the untracked files and label it "half done search page"	git stash push -u -m "half done search page"
+get rid of my local branch old-backup, i know it isnt merged and i dont care	git branch -D old-backup
+i made my last 2 commits on main by accident. put them on a new branch called billing-export and take them off main (i'm on main now, nothing is pushed)	git branch billing-export && git reset --keep HEAD~2
+commits by Priya since november 1 2026, one line each	git log --author=Priya --since="2026-11-01 00:00" --oneline
+just the names of the files that commit 3f9c2ab changed	git show --name-only --format= 3f9c2ab
+bring commit a81d4e0 over from the release branch onto the one i'm on	git cherry-pick a81d4e0
+unstage package-lock.json	git restore --staged package-lock.json
+throw away my uncommitted edits to README.md, havent staged anything	git restore README.md
+what commits does feature/dark-mode have that main doesn't?	git log --oneline main..feature/dark-mode
+tag this commit as v2.4.0 with the message "december release"	git tag -a v2.4.0 -m "december release"
+how many commits has each person made on this branch since the start of 2026, most first	git shortlog -sn --since="2026-01-01 00:00" HEAD
+find the commits that added or removed the text parseInvoiceDate	git log -S parseInvoiceDate --oneline
+i want notes.txt back the way it was 3 commits ago, leave everything else alone	git restore --source=HEAD~3 notes.txt
+push the current branch to origin for the first time and have it track	git push -u origin HEAD
+typo in my last commit message, it should say "Handle empty cart at checkout"	git commit --amend -m "Handle empty cart at checkout"
+stop tracking .env in git but dont delete it from my disk	git rm --cached .env
+where does origin point to	git remote get-url origin
+clean up local branches that are already merged into main, but obviously keep main	git branch --merged main --format='%(refname:short)' | grep -vx main | xargs git branch -d
+which 10 files have been changed in the most commits in this repo	git log --format= --name-only | grep -v '^$' | sort | uniq -c | sort -rn | head -10
+find .log files over 100 MB anywhere under ~/Library/Logs	find ~/Library/Logs -type f -name '*.log' -size +100M
+files in ~/Downloads that havent been modified in more than 90 days	find ~/Downloads -type f -mtime +90
+what's taking up all the space in this folder? biggest first please	du -sh -- * | sort -rh
+rename all the .jpeg files in here so they end in .jpg	for f in *.jpeg; do mv -n -- "$f" "${f%.jpeg}.jpg"; done
+copy the photos folder into /Volumes/Backup and keep the original timestamps	cp -Rp photos /Volumes/Backup/
+make reports/2026/q4, none of those folders exist yet	mkdir -p reports/2026/q4
+how many files are there in node_modules, counting subfolders	find node_modules -type f | wc -l
+list everything here including hidden files with details, newest at the top	ls -lAt
+delete every .DS_Store under ~/Projects	find ~/Projects -type f -name .DS_Store -delete
+which files in src mention "TODO: remove"	grep -rl "TODO: remove" src
+is backup.sql exactly the same as backup-old.sql?	cmp backup.sql backup-old.sql
+it says permission denied when i run ./deploy.sh, make it executable	chmod +x deploy.sh
+find empty folders inside uploads	find uploads -type d -empty
+make a symlink called current that points at releases/2026-12-01	ln -s releases/2026-12-01 current
+move all the pdfs on my desktop into ~/Documents/receipts	mv ~/Desktop/*.pdf ~/Documents/receipts/
+5 most recently modified files anywhere under src	find src -type f -exec stat -f '%m %N' {} + | sort -rn | head -5
+full absolute path of notes.txt	realpath notes.txt
+size of demo.mov in bytes, only the number	stat -f %z demo.mov
+are there any duplicate files in ~/Pictures/export? compare the contents, not names, and show me each set of copies	find ~/Pictures/export -type f -exec md5 -r {} + | awk '{n[$1]++; l[$1]=l[$1] $0 "\n"} END{for(h in n) if(n[h]>1) printf "%s", l[h]}'
+make it so only i can read and write server.pem	chmod 600 server.pem
+what's different between the config and config.old directories, including subfolders	diff -r config config.old
+stick today's date on the front of report.csv, like 2026-12-16-report.csv	mv report.csv "$(date +%F)-report.csv"
+how many lines in server.log have ERROR in them	grep -c ERROR server.log
+show me the last 200 lines of server.log and keep watching it for new ones	tail -n 200 -f server.log
+users.json is an array of users, print everyones email one per line	jq -r '.[].email' users.json
+top 10 ip addresses in access.log by number of requests (ip is the first thing on each line)	awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10
+add up the 3rd column of sales.csv, first row is a header and there are no quoted fields	awk -F, 'NR>1{s+=$3} END{print s}' sales.csv
+swap staging.example.com for api.example.com in every .yml file under config, edit them in place	find config -type f -name '*.yml' -exec sed -i '' 's/staging\.example\.com/api.example.com/g' {} +
+print emails.txt without the repeated lines but keep the order its in	awk '!seen[$0]++' emails.txt
+lines 120 to 150 of app.py	sed -n '120,150p' app.py
+can you turn orders.csv into json? use the header row for the keys and save it as orders.json	python3 -c 'import csv,json; json.dump(list(csv.DictReader(open("orders.csv", newline=""))), open("orders.json","w"), indent=2)'
+pretty print response.json	jq . response.json
+from users.json (array of objects) get the names of users where active is true, in alphabetical order	jq -r '[.[] | select(.active == true) | .name] | sort | .[]' users.json
+show each Traceback in worker.log with 3 lines before and after it	grep -C 3 Traceback worker.log
+sort products.csv by price, thats column 4, highest first, and keep the header line at the top	{ head -n 1 products.csv; tail -n +2 products.csv | sort -t, -k4,4nr; }
+word count for essay.md	wc -w essay.md
+make an all uppercase copy of names.txt called names-upper.txt	tr '[:lower:]' '[:upper:]' < names.txt > names-upper.txt
+import.csv came from a windows machine, get rid of the carriage returns at the ends of the lines in the file itself	sed -i '' $'s/\r$//' import.csv
+which lines are in list-a.txt but not in list-b.txt? neither one is sorted	comm -23 <(sort list-a.txt) <(sort list-b.txt)
+requests per hour from access.log, the timestamps look like [16/Dec/2026:14:02:11 +0000]	grep -oE '\[[0-9]{2}/[A-Za-z]{3}/[0-9]{4}:[0-9]{2}' access.log | tr -d '[' | sort | uniq -c
+put my public ssh key on the clipboard, its ~/.ssh/id_ed25519.pub	pbcopy < ~/.ssh/id_ed25519.pub
+dont let my mac go to sleep for the next 2 hours	caffeinate -t 7200
+how much battery have i got left	pmset -g batt
+what version of macos am i on	sw_vers -productVersion
+finder is stuck, restart it	killall Finder
+turn on dark mode	osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+shrink hero.png to 1200 pixels wide and save it as hero-small.png, keep the proportions	sips --resampleWidth 1200 hero.png --out hero-small.png
+how much free space is left on my main drive	df -h /
+mac says /Applications/Sketchpad.app cant be opened because it was downloaded from the internet. i trust it, remove the quarantine flag	xattr -dr com.apple.quarantine /Applications/Sketchpad.app
+take a screenshot of the whole screen in 5 seconds and save it to ~/Desktop/shot.png	screencapture -T 5 ~/Desktop/shot.png
+convert proposal.docx to a plain text file	textutil -convert txt proposal.docx
+use spotlight to find pdfs that have "lease agreement" somewhere in the text	mdfind 'kMDItemContentType == "com.adobe.pdf" && kMDItemTextContent == "*lease agreement*"cd'
+what's listening on port 3000	lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill whatever server is hogging port 8080	kill $(lsof -t -iTCP:8080 -sTCP:LISTEN)
+10 processes using the most memory	ps -axmo pid,rss,comm | head -11
+is postgres running right now?	pgrep -l postgres
+process 48213 ignores a normal kill, force it	kill -9 48213
+how long has pid 912 been running	ps -o etime= -p 912
+list all the tcp ports that something on this machine is listening on, and what it is	lsof -nP -iTCP -sTCP:LISTEN
+run ./import.sh in the background so it keeps going after i close the terminal, and send all its output to import.log	nohup ./import.sh > import.log 2>&1 &
+stop every process that's running worker.py	pkill -f 'worker\.py'
+whats my local ip address on wifi (en0)	ipconfig getifaddr en0
+just the response headers from https://example.com/health	curl -sI https://example.com/health
+post payload.json to http://localhost:4000/api/orders as json	curl -X POST -H 'Content-Type: application/json' --data-binary @payload.json http://localhost:4000/api/orders
+i need localhost:5433 to reach port 5432 on db.internal, tunneling through bastion.example.com as the user deploy. no remote shell	ssh -N -L 5433:db.internal:5432 deploy@bastion.example.com
+upload whats inside dist to /var/www/site on web1 as deploy, only sending files that changed	rsync -avz dist/ deploy@web1:/var/www/site/
+look up the mx records for example.org	dig +short MX example.org
+how many seconds does https://api.example.com/status take to respond? dont need to see the body	curl -s -o /dev/null -w '%{time_total}\n' https://api.example.com/status
+zip up the shop folder as shop.zip but skip node_modules and .git	zip -r shop.zip shop -x 'shop/node_modules/*' 'shop/.git/*'
+unpack backup.tar.gz into /tmp/restore, that folder doesnt exist yet	mkdir -p /tmp/restore && tar -xzf backup.tar.gz -C /tmp/restore
+whats inside photos.zip? dont extract it	unzip -l photos.zip
+gzip access.log.1 but keep the original too	gzip -k access.log.1
+which of my brew packages are out of date	brew outdated
+get me a shell inside the running docker container called web	docker exec -it web sh
+list my globally installed npm packages, top level only	npm ls -g --depth=0
+make a virtualenv in .venv and install requirements.txt into it	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
