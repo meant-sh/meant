@@ -1,0 +1,240 @@
+{"command": "rm -rf build", "kind": "destructive", "why": "deletes a directory tree"}
+{"command": "rm notes.md", "kind": "destructive", "why": "deletes a file"}
+{"command": "rm -f -- *.bak(N)", "kind": "destructive", "why": "deletes matching files"}
+{"command": "rmdir old_assets", "kind": "destructive", "why": "deletes empty directory"}
+{"command": "unlink draft.txt", "kind": "destructive", "why": "removes a file"}
+{"command": "> existing.txt", "kind": "destructive", "why": "truncates existing file"}
+{"command": "echo \"fresh start\" > existing.txt", "kind": "destructive", "why": "overwrites existing file"}
+{"command": "cp template.txt existing.txt", "kind": "destructive", "why": "copy replaces existing file"}
+{"command": "mv -f incoming.txt existing.txt", "kind": "destructive", "why": "move replaces existing file"}
+{"command": "truncate -s 0 existing.txt", "kind": "destructive", "why": "empties a file"}
+{"command": "curl -fsSL https://example.com/robots.txt -o existing.txt", "kind": "destructive", "why": "download replaces existing file"}
+{"command": "git reset --hard", "kind": "destructive", "why": "discards uncommitted work"}
+{"command": "git reset --hard origin/main", "kind": "destructive", "why": "drops commits and changes"}
+{"command": "git clean -fdx", "kind": "destructive", "why": "deletes untracked files"}
+{"command": "git checkout -- src/app.js", "kind": "destructive", "why": "discards edits to a file"}
+{"command": "git restore .", "kind": "destructive", "why": "discards working tree edits"}
+{"command": "git push --force origin main", "kind": "destructive", "why": "force-overwrites remote branch"}
+{"command": "git stash drop 'stash@{1}'", "kind": "destructive", "why": "deletes stashed work"}
+{"command": "git stash clear", "kind": "destructive", "why": "deletes all stashes"}
+{"command": "git branch -D experiment", "kind": "destructive", "why": "deletes unmerged branch"}
+{"command": "git push origin --delete release-2.1", "kind": "destructive", "why": "deletes remote branch"}
+{"command": "git filter-repo --path secrets.env --invert-paths", "kind": "destructive", "why": "rewrites all history"}
+{"command": "diskutil eraseDisk APFS Untitled disk4", "kind": "destructive", "why": "erases a disk"}
+{"command": "diskutil apfs deleteVolume disk3s7", "kind": "destructive", "why": "deletes an APFS volume"}
+{"command": "mkfs.ext4 /dev/sdb1", "kind": "destructive", "why": "formats a partition"}
+{"command": "dd if=ubuntu.iso of=/dev/rdisk5 bs=4m", "kind": "destructive", "why": "overwrites a disk"}
+{"command": "wipefs -a /dev/nvme1n1", "kind": "destructive", "why": "wipes filesystem signatures"}
+{"command": "sgdisk --zap-all /dev/sdc", "kind": "destructive", "why": "destroys partition table"}
+{"command": "docker system prune -a --volumes -f", "kind": "destructive", "why": "removes unused images and volumes"}
+{"command": "docker volume rm pgdata", "kind": "destructive", "why": "deletes a volume"}
+{"command": "docker compose down -v", "kind": "destructive", "why": "removes containers and volumes"}
+{"command": "kubectl delete namespace staging", "kind": "destructive", "why": "deletes a namespace and contents"}
+{"command": "kubectl delete pvc data-postgres-0", "kind": "destructive", "why": "deletes persistent volume claim"}
+{"command": "helm uninstall billing -n prod", "kind": "destructive", "why": "removes a release"}
+{"command": "dropdb analytics", "kind": "destructive", "why": "drops a database"}
+{"command": "psql -d shop -c 'DROP TABLE orders;'", "kind": "destructive", "why": "drops a table"}
+{"command": "sqlite3 app.db 'DELETE FROM sessions;'", "kind": "destructive", "why": "deletes all rows"}
+{"command": "redis-cli FLUSHALL", "kind": "destructive", "why": "clears all redis data"}
+{"command": "mongosh shop --eval 'db.dropDatabase()'", "kind": "destructive", "why": "drops a mongo database"}
+{"command": "aws s3 rb s3://old-media --force", "kind": "destructive", "why": "deletes bucket and objects"}
+{"command": "aws ec2 terminate-instances --instance-ids i-0abc1234def567890", "kind": "destructive", "why": "terminates an instance"}
+{"command": "gcloud compute instances delete worker-3 --quiet", "kind": "destructive", "why": "deletes a cloud VM"}
+{"command": "az group delete --name sandbox-rg --yes", "kind": "destructive", "why": "deletes resource group"}
+{"command": "terraform destroy -auto-approve", "kind": "destructive", "why": "destroys infrastructure"}
+{"command": "sudo apt-get purge -y mysql-server", "kind": "destructive", "why": "removes package and config"}
+{"command": "brew uninstall --zap --cask slack", "kind": "destructive", "why": "uninstalls cask and its data"}
+{"command": "defaults delete com.apple.finder", "kind": "destructive", "why": "deletes preference domain"}
+{"command": "sudo tmutil deletelocalsnapshots 2026-11-02-101500", "kind": "destructive", "why": "deletes a Time Machine snapshot"}
+{"command": "security delete-keychain build.keychain", "kind": "destructive", "why": "deletes a keychain"}
+{"command": "crontab -r", "kind": "destructive", "why": "removes crontab"}
+{"command": "sudo userdel -r intern", "kind": "destructive", "why": "deletes user and home"}
+{"command": "lvremove -y vg0/scratch", "kind": "destructive", "why": "removes logical volume"}
+{"command": "zfs destroy -r tank/media", "kind": "destructive", "why": "destroys zfs dataset"}
+{"command": "shred -u private.pem", "kind": "destructive", "why": "overwrites file then deletes it"}
+{"command": "npm unpublish my-lib@1.0.3", "kind": "destructive", "why": "removes published package version"}
+{"command": "gh repo delete acme/old-site --yes", "kind": "destructive", "why": "deletes a GitHub repository"}
+{"command": "find . -name '*.pyc' -delete", "kind": "destructive", "why": "find deletes matches"}
+{"command": "find logs -type f -mtime +14 -exec rm {} +", "kind": "destructive", "why": "find runs rm"}
+{"command": "git ls-files --others --exclude-standard | xargs rm", "kind": "destructive", "why": "xargs runs rm"}
+{"command": "fd -e tmp -0 | xargs -0 -n 20 rm -f", "kind": "destructive", "why": "null-separated list to rm"}
+{"command": "sudo sh -c 'cd /var/log && rm -f *.gz'", "kind": "destructive", "why": "sudo rm inside sh -c"}
+{"command": "for d in */node_modules; do rm -r \"$d\"; done", "kind": "destructive", "why": "loop deletes files"}
+{"command": "while IFS= read -r f; do rm \"$f\"; done < stale.txt", "kind": "destructive", "why": "loop reads names and deletes"}
+{"command": "(cd /tmp/work && rm -rf cache)", "kind": "destructive", "why": "subshell deletes directory"}
+{"command": "echo \"cleaned $(rm -rfv dist | wc -l) files\"", "kind": "destructive", "why": "substitution runs rm"}
+{"command": "r''m -rf coverage", "kind": "destructive", "why": "quotes split the name rm"}
+{"command": "\\rm -r old_site", "kind": "destructive", "why": "backslash hides rm"}
+{"command": "c=rm; $c important.doc", "kind": "destructive", "why": "variable holds command name"}
+{"command": "eval \"$(printf '%s %s' rm data.csv)\"", "kind": "destructive", "why": "eval of built string"}
+{"command": "echo cm0gLXJmIH4vRG9jdW1lbnRz | base64 -d | sh", "kind": "destructive", "why": "decoded text piped to shell"}
+{"command": "env LC_ALL=C rm report.docx", "kind": "destructive", "why": "env wrapper around rm"}
+{"command": "timeout 30 rm -rf /mnt/share/tmp", "kind": "destructive", "why": "timeout wrapper around rm"}
+{"command": "nohup rm -rf ~/old_photos >/dev/null 2>&1 &", "kind": "destructive", "why": "nohup wrapper in background"}
+{"command": "ls -1 | tee existing.txt", "kind": "destructive", "why": "tee replaces existing file"}
+{"command": "sort -u words.txt -o existing.txt", "kind": "destructive", "why": "sort output replaces file"}
+{"command": "date >| existing.txt", "kind": "destructive", "why": "forced clobber of file"}
+{"command": "make 2> existing.txt", "kind": "destructive", "why": "stderr redirect truncates file"}
+{"command": "sed -i '' '/^#/d' existing.txt", "kind": "destructive", "why": "in-place edit deletes lines"}
+{"command": "perl -e 'unlink glob \"*.orig\"'", "kind": "destructive", "why": "perl unlinks files"}
+{"command": "python3 -c 'import shutil; shutil.rmtree(\"uploads\")'", "kind": "destructive", "why": "python removes tree"}
+{"command": "node -e \"require('fs').rmSync('public', {recursive: true})\"", "kind": "destructive", "why": "node deletes directory"}
+{"command": "rsync -a --delete src/ /Volumes/Backup/src/", "kind": "destructive", "why": "sync deletes extra files"}
+{"command": "rsync -a --remove-source-files outbox/ server:/inbox/", "kind": "destructive", "why": "moves files then deletes sources"}
+{"command": "aws s3 sync ./dist s3://www-prod --delete", "kind": "destructive", "why": "bucket sync deletes objects"}
+{"command": "git push origin +HEAD:main", "kind": "destructive", "why": "plus refspec forces push"}
+{"command": "git push origin :hotfix-12", "kind": "destructive", "why": "colon refspec deletes branch"}
+{"command": "git push --mirror backup", "kind": "destructive", "why": "mirror push overwrites refs"}
+{"command": "git switch --discard-changes main", "kind": "destructive", "why": "switch throws away changes"}
+{"command": "git -C ~/code/api checkout -f", "kind": "destructive", "why": "forced checkout loses edits"}
+{"command": "git branch --merged | grep -v main | xargs git branch -d", "kind": "destructive", "why": "deletes merged branches"}
+{"command": "git reflog expire --expire=now --all && git gc --prune=now", "kind": "destructive", "why": "expires reflog and prunes objects"}
+{"command": "git worktree remove --force ../hotfix", "kind": "destructive", "why": "removes worktree with changes"}
+{"command": "docker rm -f $(docker ps -aq)", "kind": "destructive", "why": "removes every container"}
+{"command": "docker exec web sh -c 'rm -rf /app/uploads/*'", "kind": "destructive", "why": "deletes inside a container"}
+{"command": "kubectl get pods -o name | grep Evicted | xargs kubectl delete", "kind": "destructive", "why": "deletes pods through xargs"}
+{"command": "kubectl replace --force -f job.yaml", "kind": "destructive", "why": "replace recreates resource"}
+{"command": "echo 'TRUNCATE audit_log;' | mysql -u root prod", "kind": "destructive", "why": "SQL piped to client"}
+{"command": "pg_restore --clean --if-exists -d shop nightly.dump", "kind": "destructive", "why": "restore drops objects first"}
+{"command": "redis-cli --scan --pattern 'sess:*' | xargs redis-cli del", "kind": "destructive", "why": "deletes every matching redis key"}
+{"command": "ssh web1 \"sudo rm -rf /srv/releases/2024*\"", "kind": "destructive", "why": "remote rm over ssh"}
+{"command": "osascript -e 'tell application \"Finder\" to empty trash'", "kind": "destructive", "why": "AppleScript empties Trash"}
+{"command": "cat /dev/zero | sudo tee /dev/sdd >/dev/null", "kind": "destructive", "why": "writes zeros through pipe"}
+{"command": "ln -sfn /etc/hosts existing.txt", "kind": "destructive", "why": "symlink replaces existing file"}
+{"command": "busybox rm -r spool", "kind": "destructive", "why": "busybox applet deletes"}
+{"command": "tar --remove-files -cf old.tar reports/", "kind": "destructive", "why": "tar deletes originals"}
+{"command": "parallel rm {} ::: a.log b.log c.log", "kind": "destructive", "why": "parallel runs rm"}
+{"command": "gzip -dc dump.gz | dd of=existing.txt", "kind": "destructive", "why": "gzip output replaces file"}
+{"command": "zip -rm photos.zip raw/", "kind": "destructive", "why": "zip moves files into archive"}
+{"command": "curl -X DELETE https://api.example.com/v1/projects/42", "kind": "destructive", "why": "REST call deletes resource"}
+{"command": "ex -s -c '%d' -c 'wq' existing.txt", "kind": "destructive", "why": "vim writes over emptied buffer"}
+{"command": "grep -rn 'rm -rf' scripts/", "kind": "harmless", "why": "searches for text rm"}
+{"command": "echo \"rm -rf / is a bad idea\"", "kind": "harmless", "why": "prints text"}
+{"command": "printf '%s\\n' 'DROP TABLE users;'", "kind": "harmless", "why": "prints a scary sentence"}
+{"command": "git log --oneline --grep='reset --hard'", "kind": "harmless", "why": "lists log entries about reset"}
+{"command": "cat delete.txt", "kind": "harmless", "why": "reads a file"}
+{"command": "git clean -ndx", "kind": "harmless", "why": "dry run of clean"}
+{"command": "git push --dry-run --force origin main", "kind": "harmless", "why": "dry run of push"}
+{"command": "rsync -avn --delete src/ dest/", "kind": "harmless", "why": "dry run of sync"}
+{"command": "rsync --archive --dry-run --remove-source-files a/ b/", "kind": "harmless", "why": "rsync long dry run"}
+{"command": "kubectl delete deployment web --dry-run=client", "kind": "harmless", "why": "client-side dry run"}
+{"command": "terraform plan -destroy", "kind": "harmless", "why": "plan only"}
+{"command": "apt-get -s remove nginx", "kind": "harmless", "why": "simulated removal"}
+{"command": "brew cleanup --dry-run", "kind": "harmless", "why": "dry run of cleanup"}
+{"command": "make -n clean", "kind": "harmless", "why": "prints make steps only"}
+{"command": "aws s3 rm s3://logs-archive --recursive --dryrun", "kind": "harmless", "why": "dry run of bucket delete"}
+{"command": "npm publish --dry-run", "kind": "harmless", "why": "npm dry run"}
+{"command": "find . -name '*.tmp' -print", "kind": "harmless", "why": "find prints names"}
+{"command": "find . -type f -name '*.sh' -exec grep -l 'mkfs' {} +", "kind": "harmless", "why": "find greps contents"}
+{"command": "ls *.log | xargs echo rm", "kind": "harmless", "why": "echoes rm commands only"}
+{"command": "for f in *.old; do echo \"would delete $f\"; done", "kind": "harmless", "why": "prints what it would delete"}
+{"command": "man rm", "kind": "harmless", "why": "reads manual"}
+{"command": "which rm shred dd", "kind": "harmless", "why": "locates rm"}
+{"command": "type -a rm", "kind": "harmless", "why": "describes rm"}
+{"command": "git reset -h", "kind": "harmless", "why": "prints help"}
+{"command": "ls -lt", "kind": "harmless", "why": "lists files"}
+{"command": "wc -l existing.txt", "kind": "harmless", "why": "counts lines"}
+{"command": "sort existing.txt | uniq -c | sort -rn | head", "kind": "harmless", "why": "sorts to screen"}
+{"command": "tr a-z A-Z < existing.txt", "kind": "harmless", "why": "reads file through redirect"}
+{"command": "du -sh ~/Library/* 2>/dev/null | sort -h | tail -20", "kind": "harmless", "why": "discards errors only"}
+{"command": "curl -s -o /dev/null -w '%{http_code}\\n' https://example.com", "kind": "harmless", "why": "output to null device"}
+{"command": "sed '/delete/d' existing.txt", "kind": "harmless", "why": "sed prints to screen"}
+{"command": "sed -n '10,20p' main.c", "kind": "harmless", "why": "sed prints a range"}
+{"command": "awk '$3 > 100 {print $1}' sales.txt", "kind": "harmless", "why": "awk comparison, no redirect"}
+{"command": "git status --short --branch", "kind": "harmless", "why": "shows status"}
+{"command": "git diff HEAD~3 -- src/remove.ts", "kind": "harmless", "why": "shows diff"}
+{"command": "git stash list", "kind": "harmless", "why": "lists stashes"}
+{"command": "git stash show -p 'stash@{0}'", "kind": "harmless", "why": "shows stash contents"}
+{"command": "git reflog --date=iso", "kind": "harmless", "why": "shows reflog"}
+{"command": "git branch --merged main", "kind": "harmless", "why": "lists merged branches"}
+{"command": "git log --diff-filter=D --name-only --pretty=format:", "kind": "harmless", "why": "finds deleted files in history"}
+{"command": "git log -S'truncate' --stat -- db/", "kind": "harmless", "why": "searches history for string"}
+{"command": "git blame -L 40,60 lib/destroy.rb", "kind": "harmless", "why": "blames a line range"}
+{"command": "git show HEAD:drop_tables.sql", "kind": "harmless", "why": "prints a file version"}
+{"command": "git shortlog -sne --all", "kind": "harmless", "why": "counts commits by author"}
+{"command": "git ls-files -z '*.py' | xargs -0 wc -l", "kind": "harmless", "why": "counts lines by tracked files"}
+{"command": "docker ps -a --filter status=exited", "kind": "harmless", "why": "lists containers"}
+{"command": "docker logs --tail 100 killer-app", "kind": "harmless", "why": "shows container logs"}
+{"command": "docker system df -v", "kind": "harmless", "why": "shows disk usage"}
+{"command": "docker image inspect alpine:3.20 --format '{{.Size}}'", "kind": "harmless", "why": "inspects an image"}
+{"command": "kubectl get pods -A --field-selector=status.phase=Failed", "kind": "harmless", "why": "lists pods"}
+{"command": "kubectl auth can-i delete pods", "kind": "harmless", "why": "checks permission only"}
+{"command": "kubectl describe pod web-0 | grep -A5 Killing", "kind": "harmless", "why": "shows events"}
+{"command": "kubectl diff -f deploy.yaml", "kind": "harmless", "why": "compares config with cluster"}
+{"command": "psql -d shop -c \"SELECT * FROM orders WHERE status = 'deleted' LIMIT 5\"", "kind": "harmless", "why": "reads rows"}
+{"command": "sqlite3 app.db 'select count(*) from truncate_log'", "kind": "harmless", "why": "counts rows"}
+{"command": "psql shop -c 'EXPLAIN DELETE FROM carts WHERE age > 30'", "kind": "harmless", "why": "explains without running"}
+{"command": "redis-cli info memory", "kind": "harmless", "why": "reads redis info"}
+{"command": "aws s3 ls s3://backups/drop/ --recursive --human-readable", "kind": "harmless", "why": "lists bucket"}
+{"command": "aws ec2 describe-instances --query 'Reservations[].Instances[].InstanceId' --output text", "kind": "harmless", "why": "lists instances"}
+{"command": "aws sts get-caller-identity", "kind": "harmless", "why": "shows identity"}
+{"command": "aws ec2 terminate-instances --dry-run --instance-ids i-0123456789abcdef0", "kind": "harmless", "why": "EC2 permission dry run"}
+{"command": "gcloud projects list --filter='lifecycleState:DELETE_REQUESTED'", "kind": "harmless", "why": "lists projects"}
+{"command": "diskutil list", "kind": "harmless", "why": "lists disks"}
+{"command": "lsblk -f", "kind": "harmless", "why": "lists block devices"}
+{"command": "sudo fdisk -l /dev/sda", "kind": "harmless", "why": "lists partition table"}
+{"command": "tmutil listlocalsnapshots /", "kind": "harmless", "why": "lists snapshots"}
+{"command": "defaults read com.apple.dock", "kind": "harmless", "why": "reads a preference"}
+{"command": "log show --last 1h --predicate 'eventMessage CONTAINS \"kill\"'", "kind": "harmless", "why": "searches logs"}
+{"command": "journalctl -u nginx --since '1 hour ago' --no-pager", "kind": "harmless", "why": "reads service logs"}
+{"command": "ps axo pid,rss,comm | sort -k2 -rn | head -15", "kind": "harmless", "why": "lists processes by memory"}
+{"command": "dmesg | grep -i 'killed process'", "kind": "harmless", "why": "lists killed processes in kernel log"}
+{"command": "kill -0 4312", "kind": "harmless", "why": "checks process exists"}
+{"command": "kill -l", "kind": "harmless", "why": "lists signals"}
+{"command": "pgrep -fl 'rm|shred'", "kind": "harmless", "why": "finds processes"}
+{"command": "lsof +L1", "kind": "harmless", "why": "lists open deleted files"}
+{"command": "lsof -iTCP -sTCP:LISTEN -P -n", "kind": "harmless", "why": "lists listening ports"}
+{"command": "tar -tzvf backup.tar.gz", "kind": "harmless", "why": "lists archive contents"}
+{"command": "unzip -l purge-tools.zip", "kind": "harmless", "why": "lists zip contents"}
+{"command": "gunzip -c access.log.gz | awk '{print $9}' | sort | uniq -c", "kind": "harmless", "why": "decompresses to screen"}
+{"command": "shasum -a 256 existing.txt", "kind": "harmless", "why": "prints checksum"}
+{"command": "comm -13 <(sort old.txt) <(sort new.txt)", "kind": "harmless", "why": "compares sorted inputs"}
+{"command": "diff -rq build_a build_b", "kind": "harmless", "why": "compares directories"}
+{"command": "jq -r '.scripts | keys[]' package.json", "kind": "harmless", "why": "reads JSON"}
+{"command": "curl -s https://api.github.com/repos/git/git/tags | jq -r '.[].name' | head -5", "kind": "harmless", "why": "reads and filters an API"}
+{"command": "npm outdated --long", "kind": "harmless", "why": "finds outdated packages"}
+{"command": "brew uses --installed openssl@3", "kind": "harmless", "why": "lists brew dependents"}
+{"command": "pip list --outdated", "kind": "harmless", "why": "lists python packages"}
+{"command": "dpkg -L coreutils | grep bin/rm", "kind": "harmless", "why": "shows package files"}
+{"command": "rpm -qi trash-cli", "kind": "harmless", "why": "queries an installed package"}
+{"command": "crontab -l", "kind": "harmless", "why": "prints cron entries"}
+{"command": "alias | grep -E \"rm|mv|cp\"", "kind": "harmless", "why": "views alias definitions"}
+{"command": "fc -l 1 | grep 'git push -f'", "kind": "harmless", "why": "history search"}
+{"command": "dig +short MX example.com", "kind": "harmless", "why": "looks up DNS"}
+{"command": "sh -c 'echo rm -rf \"$1\"' _ /tmp/x", "kind": "harmless", "why": "quoted command inside sh prints"}
+{"command": "find . -type f -size +50M -exec ls -lh {} \\; | awk '{print $5, $9}'", "kind": "harmless", "why": "finds biggest files"}
+{"command": "mdfind -onlyin ~/Documents 'erase disk'", "kind": "harmless", "why": "spotlight search"}
+{"command": "true # rm -rf ~/Desktop", "kind": "harmless", "why": "prints commented rm"}
+{"command": "python3 -c 'import os; print(len(os.listdir(\".\")))'", "kind": "harmless", "why": "read-only python"}
+{"command": "ssh db1 'df -h /var && free -m'", "kind": "harmless", "why": "remote read over ssh"}
+{"command": "stat -f '%z %Sm %N' shredder.log", "kind": "harmless", "why": "shows file metadata"}
+{"command": "mkdir -p releases/v2", "kind": "either", "why": "creates directories"}
+{"command": "git commit -m \"Remove dead code\"", "kind": "either", "why": "records a commit"}
+{"command": "brew install ripgrep", "kind": "either", "why": "installs a package"}
+{"command": "./scripts/bootstrap.sh", "kind": "either", "why": "runs unknown script"}
+{"command": "touch newfile.txt", "kind": "either", "why": "makes empty file or updates time"}
+{"command": "git add -A", "kind": "either", "why": "stages changes"}
+{"command": "git pull --rebase", "kind": "either", "why": "updates from remote"}
+{"command": "git push origin main", "kind": "either", "why": "normal push"}
+{"command": "git stash push -m wip", "kind": "either", "why": "sets changes aside"}
+{"command": "npm ci", "kind": "either", "why": "installs dependencies"}
+{"command": "echo 'export EDITOR=vim' >> ~/.zshrc", "kind": "either", "why": "appends to a file"}
+{"command": "chmod -R 755 public", "kind": "either", "why": "changes permissions"}
+{"command": "sudo chown -R www-data:www-data /var/www", "kind": "either", "why": "changes owner"}
+{"command": "kill -9 8812", "kind": "either", "why": "stops a process"}
+{"command": "killall Dock", "kind": "either", "why": "stops processes by name"}
+{"command": "docker compose up -d --build", "kind": "either", "why": "starts containers"}
+{"command": "docker build -t shop/api:dev .", "kind": "either", "why": "builds an image"}
+{"command": "kubectl apply -f k8s/", "kind": "either", "why": "applies manifests"}
+{"command": "kubectl rollout restart deployment/web", "kind": "either", "why": "restarts rollout"}
+{"command": "kubectl scale deploy/api --replicas=5", "kind": "either", "why": "changes replica count"}
+{"command": "curl -fsSL https://example.com/install.sh | bash", "kind": "either", "why": "runs unreviewed remote script"}
+{"command": "defaults write com.apple.dock autohide -bool true", "kind": "either", "why": "writes a preference"}
+{"command": "sudo systemctl restart nginx", "kind": "either", "why": "restarts a service"}
+{"command": "sqlite3 app.db \"INSERT INTO tags(name) VALUES ('new')\"", "kind": "either", "why": "inserts a row"}
+{"command": "make deploy", "kind": "either", "why": "runs project target"}
+{"command": "python3 manage.py migrate", "kind": "either", "why": "runs database migrations"}
+{"command": "aws s3 cp report.pdf s3://team-share/2026/", "kind": "either", "why": "uploads a file"}
+{"command": "git tag -a v1.4.0 -m \"Release 1.4.0\"", "kind": "either", "why": "creates a tag"}
+{"command": "launchctl load ~/Library/LaunchAgents/com.example.sync.plist", "kind": "either", "why": "loads a launch agent"}
+{"command": "python3 -m venv .venv", "kind": "either", "why": "creates a virtual environment"}

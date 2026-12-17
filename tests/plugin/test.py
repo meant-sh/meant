@@ -105,6 +105,7 @@ def main():
 
     s = Shell(config="[fm]\ndestructive = confirm\n")
     s.enter("please wipe everything"); ok = s.wait("Type y to run"); s.key("Enter", "Enter"); time.sleep(0.3)
+    check("the warning is not garbled", "Detected as destructive: deletes files. Type y to run, Esc to cancel" in s.screen(), s)
     check("Enter can't run a destructive command", ok and (s.home / "precious").exists() and "Type y" in s.screen(), s)
     s.type("y"); time.sleep(0.4); check("y runs it", not (s.home / "precious").exists(), s)
 
@@ -151,6 +152,7 @@ def main():
     s = Shell(allowed=False)
     s.enter("show me the commits"); ok = s.wait("Press y to allow"); s.key("Enter"); time.sleep(0.3)
     check("the first use asks and Enter is not enough", ok and "five commits" not in s.screen(), s)
+    check("the permission text is not garbled", "Press y to allow, Esc to cancel" in s.screen(), s)
     s.type("y"); check("y allows it", s.wait("% echo five commits"), s)
     s.key("Enter"); s.enter("show me the commits"); check("it does not ask again", s.wait("was: show me the commits") and "Press y to allow" not in s.screen().split("five commits")[-1], s)
     s = Shell(allowed=False)

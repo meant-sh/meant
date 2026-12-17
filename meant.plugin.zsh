@@ -52,7 +52,8 @@ _meant_precmd() { _meant_state=idle _meant_note='' _meant_note_styles=() }
 # ---- Notes --------------------------------------------------------------------
 
 # Show text after the line. Arguments come in pairs: a style, then its text.
-# Styles are normal, quiet, key, and danger.
+# Styles are normal, quiet, key, and danger. Only use emoji that are always two
+# columns wide, such as 🛑. Others, such as ⚠️, garble the text after them.
 _meant_show_note() {
   emulate -L zsh
   local -A colors=(normal default quiet fg=8 key fg=cyan danger fg=red,bold)
@@ -64,6 +65,13 @@ _meant_show_note() {
   done
   _meant_note_for=$BUFFER
   _meant_draw_note
+}
+
+# Print text cut to fit on one line of the terminal, after the note's indent.
+_meant_shorten() {
+  emulate -L zsh
+  local -i room=$(( COLUMNS - 4 ))
+  if (( $#1 > room )); then print -rn -- "${1[1,room-1]}…"; else print -rn -- "$1"; fi
 }
 
 _meant_hide_note() {
@@ -135,8 +143,8 @@ _meant_offer() {
 
   if [[ $_meant_level == destructive && $mode == block ]]; then
     _meant_reset
-    _meant_show_note danger $'\n  Blocked' normal ": $source suggested a command detected as destructive. It $_meant_reason." \
-      quiet $'\n  '"$command"
+    _meant_show_note danger $'\n  🛑 Blocked' normal ": $source suggested a command detected as destructive. It $_meant_reason." \
+      quiet $'\n  '"$(_meant_shorten "$command")"
     return
   fi
 
@@ -154,12 +162,12 @@ _meant_offer() {
 
   local -a note
   if [[ $_meant_level == destructive ]]; then
-    note=(danger $'\n  ⚠️  Detected as destructive' normal ": $_meant_reason. ")
+    note=(danger $'\n  🛑 Detected as destructive' normal ": $_meant_reason. ")
   else
     note=(normal $'\n  ')
   fi
   if (( _meant_needs_y )); then note+=(normal 'Type ' key y normal ' to run, '); else note+=(key Enter normal ' to run, '); fi
-  note+=(key Esc normal ' to cancel' quiet $'\n  '"${(j: · :)details}")
+  note+=(key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")")
   _meant_show_note "${note[@]}"
 }
 
@@ -196,7 +204,7 @@ _meant_ask_permission() {
   emulate -L zsh
   _meant_wait_for_key asking
   _meant_show_note normal $'\n  Plain English goes to ' key fm normal $', Apple\'s on-device model. Your text stays on this Mac.' \
-    danger $'\n  ⚠️  fm is experimental and can be dangerous.' \
+    danger $'\n  fm is experimental and can be dangerous.' \
     normal $' It often returns wrong commands, and some\n  of them can delete files. Read every command before you run it.\n  Press ' \
     key y normal ' to allow, ' key Esc normal ' to cancel'
 }

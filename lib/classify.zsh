@@ -57,7 +57,10 @@ _meant_is_english() {
   [[ $line == *[\'\"\\\`\$\|\&\;\<\>\(\)\{\}\*\?\[\]\=\#\~\!]* ]] && return 1
   local -a words=(${=line})
   (( $#words >= 3 )) || return 1
-  (( ${_meant_english_commands[(Ie)${(L)words[1]}]} )) || return 1
+  if (( ! ${_meant_english_commands[(Ie)${(L)words[1]}]} )); then
+    _meant_is_long_english "${words[@]}"
+    return
+  fi
   [[ $line == "who am i" ]] && return 1
   for word in $words[2,-1]; do [[ $word == -* || $word == . || $word == .. ]] && return 1; done
   # An existing file as the first argument means it is a command.
@@ -67,6 +70,22 @@ _meant_is_english() {
     (( ${_meant_english_words[(Ie)${(L)word}]} )) && [[ ! -e $word ]] && return 0
   done
   return 1
+}
+
+# For commands that are not on the list above, such as `touch` or `ping`. A long
+# line with several English words is not a real command, unless the command
+# takes ordinary text.
+_meant_is_long_english() {
+  emulate -L zsh
+  [[ $1 == (echo|print|printf|say|banner|logger|wall|mail|git|alias|export|for|if|while|case|select|repeat|function) ]] && return 1
+  (( $# >= 6 )) || return 1
+  local word
+  local -i found=0
+  for word in "${@[2,-1]}"; do
+    [[ $word == -* || $word == */* ]] && return 1
+    (( ${_meant_english_words[(Ie)${(L)word}]} )) && [[ ! -e $word ]] && (( found++ ))
+  done
+  (( found >= 2 ))
 }
 
 # True if a word is in the system word list, with or without a common ending.

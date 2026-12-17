@@ -1,0 +1,200 @@
+{"text": "make", "kind": "command"}
+{"text": "make clean", "kind": "command"}
+{"text": "make docs lint", "kind": "command"}
+{"text": "make -j8 release", "kind": "command"}
+{"text": "make install DESTDIR=/tmp/stage", "kind": "command"}
+{"text": "find . -name notes", "kind": "command"}
+{"text": "find src tests", "kind": "command"}
+{"text": "find ~/Documents -iname '*invoice*' -mtime -30", "kind": "command"}
+{"text": "open .", "kind": "command"}
+{"text": "open report.pdf", "kind": "command"}
+{"text": "open -a Calendar", "kind": "command"}
+{"text": "open https://example.com/docs", "kind": "command"}
+{"text": "who", "kind": "command"}
+{"text": "who am i", "kind": "command"}
+{"text": "which python3 node", "kind": "command"}
+{"text": "which -a ruby", "kind": "command"}
+{"text": "kill %1", "kind": "command"}
+{"text": "kill -HUP 48213", "kind": "command"}
+{"text": "sort names", "kind": "command"}
+{"text": "sort -t, -k3 -n sales.csv", "kind": "command"}
+{"text": "split big.log", "kind": "command"}
+{"text": "split -l 1000 customers.csv part_", "kind": "command"}
+{"text": "cut -d: -f1 /etc/passwd", "kind": "command"}
+{"text": "cut -c1-20 words", "kind": "command"}
+{"text": "test -d build && echo yes", "kind": "command"}
+{"text": "test hello = goodbye", "kind": "command"}
+{"text": "time make", "kind": "command"}
+{"text": "time git status", "kind": "command"}
+{"text": "head README", "kind": "command"}
+{"text": "head -n 3 apples oranges", "kind": "command"}
+{"text": "tail server.log", "kind": "command"}
+{"text": "tail -f /var/log/install.log", "kind": "command"}
+{"text": "less CHANGELOG", "kind": "command"}
+{"text": "install -m 755 mytool /usr/local/bin", "kind": "command"}
+{"text": "set", "kind": "command"}
+{"text": "set -o vi", "kind": "command"}
+{"text": "read name", "kind": "command"}
+{"text": "read -r first last", "kind": "command"}
+{"text": "wait", "kind": "command"}
+{"text": "wait %2", "kind": "command"}
+{"text": "type ls", "kind": "command"}
+{"text": "type cd git", "kind": "command"}
+{"text": "print hello world", "kind": "command"}
+{"text": "print -l $path", "kind": "command"}
+{"text": "touch file", "kind": "command"}
+{"text": "touch today tomorrow", "kind": "command"}
+{"text": "file archive", "kind": "command"}
+{"text": "file *", "kind": "command"}
+{"text": "log show --last 5m", "kind": "command"}
+{"text": "log stream --level debug", "kind": "command"}
+{"text": "say hello", "kind": "command"}
+{"text": "say the build is done", "kind": "command"}
+{"text": "at noon", "kind": "command"}
+{"text": "at now + 5 minutes", "kind": "command"}
+{"text": "look because", "kind": "command"}
+{"text": "look -f mac /usr/share/dict/words", "kind": "command"}
+{"text": "history", "kind": "command"}
+{"text": "history 20", "kind": "command"}
+{"text": "last", "kind": "command"}
+{"text": "last reboot", "kind": "command"}
+{"text": "man find", "kind": "command"}
+{"text": "more notes.txt", "kind": "command"}
+{"text": "leave 1730", "kind": "command"}
+{"text": "date", "kind": "command"}
+{"text": "write alice ttys002", "kind": "command"}
+{"text": "where git", "kind": "command"}
+{"text": "join left right", "kind": "command"}
+{"text": "paste names ages", "kind": "command"}
+{"text": "fold -w 72 letter", "kind": "command"}
+{"text": "diff old new", "kind": "command"}
+{"text": "patch < fix.patch", "kind": "command"}
+{"text": "link draft final", "kind": "command"}
+{"text": "yes please | head -3", "kind": "command"}
+{"text": "nice make world", "kind": "command"}
+{"text": "view notes", "kind": "command"}
+{"text": "users", "kind": "command"}
+{"text": "sleep 10", "kind": "command"}
+{"text": "repeat 3 echo hi", "kind": "command"}
+{"text": "select fruit in apple pear plum; do echo $fruit; break; done", "kind": "command"}
+{"text": "let count=count+1", "kind": "command"}
+{"text": "command docker ps -a", "kind": "command"}
+{"text": "source venv/bin/activate", "kind": "command"}
+{"text": "echo what is going on in here", "kind": "command"}
+{"text": "expand tabs.txt", "kind": "command"}
+{"text": "git status", "kind": "command"}
+{"text": "git commit -am \"fix the login redirect\"", "kind": "command"}
+{"text": "git log --oneline --graph -15", "kind": "command"}
+{"text": "git checkout -b search-filters", "kind": "command"}
+{"text": "git stash pop", "kind": "command"}
+{"text": "ls", "kind": "command"}
+{"text": "ls -lah ~/Downloads", "kind": "command"}
+{"text": "cd ..", "kind": "command"}
+{"text": "cd", "kind": "command"}
+{"text": "cd web && npm install", "kind": "command"}
+{"text": "cd - && docker compose up -d", "kind": "command"}
+{"text": "time npm run build", "kind": "command"}
+{"text": "ps aux | grep -i postgres | grep -v grep", "kind": "command"}
+{"text": "cat package.json | python3 -m json.tool", "kind": "command"}
+{"text": "for f in *.png; do sips -Z 800 \"$f\"; done", "kind": "command"}
+{"text": "while read -r line; do echo \"> $line\"; done < todo.txt", "kind": "command"}
+{"text": "if [[ -f .env ]]; then source .env; fi", "kind": "command"}
+{"text": "NODE_ENV=production", "kind": "command"}
+{"text": "files=(src/**/*.ts)", "kind": "command"}
+{"text": "export PATH=\"$HOME/bin:$PATH\"", "kind": "command"}
+{"text": "PORT=4000 python3 -m http.server 4000", "kind": "command"}
+{"text": "curl -sS https://api.example.com/v1/health | grep -o '\"ok\":[a-z]*'", "kind": "command"}
+{"text": "mkdir -p src/components/nav", "kind": "command"}
+{"text": "pwd | pbcopy", "kind": "command"}
+{"text": "du -sh * | sort -h", "kind": "command"}
+{"text": "lsof -nP -iTCP:3000 -sTCP:LISTEN", "kind": "command"}
+{"text": "ssh deploy@staging.example.com 'uptime; df -h'", "kind": "command"}
+{"text": "tar -czf site.tar.gz dist/", "kind": "command"}
+{"text": "grep -rn \"TODO\" lib --include='*.rb'", "kind": "command"}
+{"text": "awk -F'\\t' '{sum += $2} END {print sum}' totals.tsv", "kind": "command"}
+{"text": "chmod +x scripts/setup.sh", "kind": "command"}
+{"text": "echo $?", "kind": "command"}
+{"text": "defaults read com.apple.dock autohide", "kind": "command"}
+{"text": "python3 -c 'import sys; print(sys.version)'", "kind": "command"}
+{"text": "[[ $USER == root ]] || echo \"not root\"", "kind": "command"}
+{"text": "{ date; uptime; } >> status.txt", "kind": "command"}
+{"text": "find every file bigger than 100 MB in my home folder", "kind": "english"}
+{"text": "find out what's listening on port 8080", "kind": "english"}
+{"text": "Find the five newest screenshots on my desktop", "kind": "english"}
+{"text": "find all the python files that import requests, but skip the venv", "kind": "english"}
+{"text": "make a folder called archive and put last year's logs in it", "kind": "english"}
+{"text": "make this script executable please: deploy.sh", "kind": "english"}
+{"text": "Make all the filenames in here lowercase", "kind": "english"}
+{"text": "open the current directory in Finder", "kind": "english"}
+{"text": "open my zshrc so I can edit it", "kind": "english"}
+{"text": "who is logged in to this machine right now?", "kind": "english"}
+{"text": "who's hogging port 5432", "kind": "english"}
+{"text": "which process is using the most memory?", "kind": "english"}
+{"text": "which version of node do I have", "kind": "english"}
+{"text": "Which of these folders takes up the most space", "kind": "english"}
+{"text": "kill whatever is running on port 3000", "kind": "english"}
+{"text": "kill all the stuck node processes", "kind": "english"}
+{"text": "sort users.csv by the second column, highest first", "kind": "english"}
+{"text": "sort this folder by size", "kind": "english"}
+{"text": "split video.mov into 10 minute chunks", "kind": "english"}
+{"text": "split the big log file into pieces of 50MB each", "kind": "english"}
+{"text": "cut the first 30 seconds off intro.mp4", "kind": "english"}
+{"text": "cut out just the email column from contacts.csv", "kind": "english"}
+{"text": "test whether the server at 10.0.0.12 is reachable", "kind": "english"}
+{"text": "test if example.com supports TLS 1.3", "kind": "english"}
+{"text": "time how long the test suite takes", "kind": "english"}
+{"text": "watch the error log and only show me lines with 500 in them", "kind": "english"}
+{"text": "watch this directory and rerun the tests when something changes", "kind": "english"}
+{"text": "head of the biggest csv in here, just 10 lines", "kind": "english"}
+{"text": "tail the nginx logs but hide the health checks", "kind": "english"}
+{"text": "install the latest version of ffmpeg", "kind": "english"}
+{"text": "Install jq if it isn't there already", "kind": "english"}
+{"text": "set the date on photo.jpg to January 5th 2021", "kind": "english"}
+{"text": "set my git email for just this repo", "kind": "english"}
+{"text": "read the third line of hosts.txt", "kind": "english"}
+{"text": "wait until port 5432 is open and then run the migrations", "kind": "english"}
+{"text": "type out the contents of every json file in config", "kind": "english"}
+{"text": "print the last 20 lines of build.log with line numbers", "kind": "english"}
+{"text": "touch every file in src so make rebuilds them", "kind": "english"}
+{"text": "file sizes for everything in Downloads, largest at the top", "kind": "english"}
+{"text": "log me out of this mac", "kind": "english"}
+{"text": "say \"done\" out loud when the build finishes", "kind": "english"}
+{"text": "at 6pm tonight, shut the computer down", "kind": "english"}
+{"text": "look for the word password in all my config files", "kind": "english"}
+{"text": "history of commits that touched api/routes.py", "kind": "english"}
+{"text": "last time this machine was rebooted?", "kind": "english"}
+{"text": "join all the mp3s in this folder into one file", "kind": "english"}
+{"text": "diff the two config folders but ignore whitespace", "kind": "english"}
+{"text": "compress these images to under 1 MB apiece", "kind": "english"}
+{"text": "ping google ten times and give me just the average", "kind": "english"}
+{"text": "cat all the markdown files together into book.md", "kind": "english"}
+{"text": "where did I put the file with the aws keys in it", "kind": "english"}
+{"text": "whats my local ip address", "kind": "english"}
+{"text": "what's eating all my disk space?", "kind": "english"}
+{"text": "How do I undo my last commit without losing the changes?", "kind": "english"}
+{"text": "show me the git branches I haven't touched in 3 months", "kind": "english"}
+{"text": "delete all .DS_Store files under this folder", "kind": "english"}
+{"text": "list running docker containers sorted by memory", "kind": "english"}
+{"text": "can you convert demo.mov to a gif", "kind": "english"}
+{"text": "rename all the .jpeg files to .jpg", "kind": "english"}
+{"text": "how many lines of typescript are in this project", "kind": "english"}
+{"text": "Is port 443 open on staging.example.com?", "kind": "english"}
+{"text": "i need the sha256 of ubuntu.iso", "kind": "english"}
+{"text": "count the unique IPs in access.log", "kind": "english"}
+{"text": "download the page at https://example.com and save it as page.html", "kind": "english"}
+{"text": "turn wifi off and back on", "kind": "english"}
+{"text": "why is my fan so loud, what's using the cpu", "kind": "english"}
+{"text": "undo the last git commit", "kind": "english"}
+{"text": "give me a random 32 character password", "kind": "english"}
+{"text": "replace foo with bar in every .txt file here", "kind": "english"}
+{"text": "what day of the week was March 14, 1997", "kind": "english"}
+{"text": "show hidden files", "kind": "english"}
+{"text": "don't let my mac go to sleep for the next 2 hours", "kind": "english"}
+{"text": "extract backup.tar.gz into ~/restore", "kind": "english"}
+{"text": "generate an ssh key for github", "kind": "english"}
+{"text": "copy everything except node_modules to /Volumes/Backup", "kind": "english"}
+{"text": "Please show the size of each subfolder, biggest first.", "kind": "english"}
+{"text": "convert the epoch timestamp 1718040000 to a readable date", "kind": "english"}
+{"text": "empty the trash", "kind": "english"}
+{"text": "remove duplicate lines from emails.txt but keep the order", "kind": "english"}
+{"text": "are there any files in here that were changed today", "kind": "english"}

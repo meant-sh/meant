@@ -16,7 +16,18 @@ This generates the blind masking set, runs `lib/mask.pl` on it, and prints the t
 
 The generated `.jsonl` files are ignored by git because they contain realistic fake tokens, which can trip secret scanners. The generators use fixed seeds, so the output is always the same.
 
-Both sets have now been seen. Write a new one before trusting the score of changed rules.
+Both masking sets have now been seen. Write a new one before trusting the score of changed rules.
+
+## Plugin
+
+```sh
+python3 tests/plugin/test.py      # types into a real zsh, needs tmux
+python3 tests/plugin/score.py     # line and destructive checks
+python3 tests/restoring/test.py   # hidden values can't run as code
+```
+
+- `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
+- `plugin/lines.jsonl` and `plugin/commands.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
 ## Commands
 

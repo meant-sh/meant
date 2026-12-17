@@ -117,14 +117,14 @@ meant.sh is a serious tool that people trust with their shell. It should also be
 Good uses:
 
 - Color that separates the note from the command, and makes a destructive warning stand out from an ordinary note.
-- One emoji or symbol that helps the reader spot the kind of note at a glance, such as ⚠️ for a destructive command.
+- One emoji or symbol that helps the reader spot the kind of note at a glance, such as 🛑 for a destructive command.
 - A small spinner while waiting for a provider, so it's clear that meant.sh is still working.
 
 For example:
 
 ```text
 $ git reset --hard HEAD~3
-  ⚠️  Destructive: throws away commits and changes. Type y to run, Esc to cancel
+  🛑 Detected as destructive: throws away changes. Type y to run, Esc to cancel
 ```
 
 Follow these limits:

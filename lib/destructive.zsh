@@ -33,7 +33,6 @@ _meant_destroying_commands=(
   srm      'destroys files'
   truncate 'erases file contents'
   wipefs   'erases a disk'
-  fdisk    'changes disk partitions'
   parted   'changes disk partitions'
   dropdb   'deletes a database'
   userdel  'deletes a user'
@@ -41,6 +40,13 @@ _meant_destroying_commands=(
   reboot   'restarts the computer'
   halt     'turns off the computer'
 )
+
+# Words that mean "delete" in the options and subcommands of many tools, such as
+# `helm uninstall`, `terraform destroy` and `tar --remove-files`.
+typeset -g _meant_deleting_word='(|--|-)(delete|destroy|terminate|purge|uninstall|unpublish|drop|wipe|erase|flush|remove|zap)*|rm|rb|del'
+
+# The same idea in short programs given to perl, python, node and similar.
+typeset -g _meant_deleting_code='*(unlink|rmtree|rmdir|rmSync|remove|delete|truncate|drop|empty trash)*'
 
 _meant_check_command() {
   emulate -L zsh
@@ -201,6 +207,10 @@ _meant_check_simple() {
 
   local -a raw_args=("$@") args=("${(@Q)@}")
   if (( ${_meant_reading_commands[(Ie)$name]} )); then return; fi
+  if _meant_is_dry_run; then
+    _meant_raise unsure 'looks like a dry run'
+    return
+  fi
   if (( $+_meant_destroying_commands[$name] )); then
     _meant_raise destructive "$_meant_destroying_commands[$name]"
     return
@@ -219,21 +229,27 @@ _meant_check_simple() {
     (find|gfind) _meant_check_find ;;
     (git) _meant_check_git ;;
     (docker|podman) _meant_check_docker ;;
+    (fdisk) (( ${args[(I)(-l|--list)]} )) || _meant_raise destructive 'changes disk partitions' ;;
     (mkfs*|newfs*) _meant_raise destructive 'erases a disk' ;;
     (dd) if (( ${args[(I)of=*]} )); then _meant_raise destructive 'writes over a file or disk'; fi ;;
     (mv|cp) _meant_check_copy ;;
+    (ln) if (( ${args[(I)(-[[:alpha:]]#f*|--force)]} )); then _meant_check_overwrite "$args[-1]"; fi; _meant_raise unsure 'creates a link' ;;
     (tee)
       if (( ${args[(I)(-a|--append)]} )); then _meant_raise unsure 'writes to a file'
       else for word in ${args:#-*}; do _meant_check_overwrite "$word"; done; fi ;;
     (rsync) if (( ${args[(I)--(del*|remove-source*)]} )); then _meant_raise destructive 'deletes files'; else _meant_raise unsure 'may change files'; fi ;;
     (sed|gsed) if (( ${args[(I)(-[[:alpha:]]#i*|--in-place*)]} )); then _meant_raise unsure 'edits files in place'; fi ;;
     (awk|gawk|mawk) [[ ${(j: :)args} == *(system|\>|\|)* ]] && _meant_raise unsure 'may change files' ;;
-    (sort) (( ${args[(I)(-o*|--output*)]} )) && _meant_raise unsure 'writes to a file' ;;
+    (sort) _meant_check_output_option ;;
     (uniq) (( ${#args:#-*} > 1 )) && _meant_raise unsure 'writes to a file' ;;
     (date) (( ${args[(I)(-s*|--set*|[0-9]*)]} )) && _meant_raise unsure 'may change the clock' ;;
-    (tar) [[ $args[1] == (-|)[[:alpha:]]#t* ]] || _meant_raise unsure 'may change files' ;;
+    (tar) (( ${args[(I)--remove-files]} )) && _meant_raise destructive 'deletes files'
+      [[ $args[1] == (-|)[[:alpha:]]#t* ]] || _meant_raise unsure 'may change files' ;;
     (unzip) [[ $args[1] == -[[:alpha:]]#[lt]* ]] || _meant_raise unsure 'may change files' ;;
-    (curl) _meant_check_curl ;;
+    (curl) _meant_check_curl; _meant_check_output_option ;;
+    (perl|python|python3|ruby|node|osascript|php) _meant_check_program ;;
+    (parallel|busybox) _meant_check_wrapped '-j' "${raw_args[@]}"; _meant_raise unsure 'may change things' ;;
+    (mkdir|touch) _meant_raise unsure 'creates files or folders' ;;
     (kill|killall|pkill) _meant_raise unsure 'stops a running program' ;;
     (crontab) if (( ${args[(I)-*r*]} )); then _meant_raise destructive 'deletes your cron jobs'; elif [[ $args[1] != -l ]]; then _meant_raise unsure 'may change things'; fi ;;
     (diskutil)
@@ -253,18 +269,67 @@ _meant_check_simple() {
         (delete|drain) _meant_raise destructive 'deletes cluster resources' ;;
         (*) _meant_raise unsure 'may change a cluster' ;;
       esac ;;
-    (brew) [[ $args[1] == (list|ls|info|search|outdated|deps|leaves|config|doctor|--version|--prefix) ]] || _meant_raise unsure 'may change installed software' ;;
-    (npm|yarn|pnpm) [[ $args[1] == (ls|list|outdated|view|info|why) ]] || _meant_raise unsure 'may change things' ;;
+    (brew) [[ $args[1] == (uninstall|remove|rm) ]] && _meant_raise destructive 'removes installed software'
+      [[ $args[1] == (list|ls|info|search|outdated|deps|leaves|config|doctor|--version|--prefix) ]] || _meant_raise unsure 'may change installed software' ;;
+    (npm|yarn|pnpm) [[ $args[1] == unpublish ]] && _meant_raise destructive 'removes a published package'
+      [[ $args[1] == (ls|list|outdated|view|info|why) ]] || _meant_raise unsure 'may change things' ;;
     (systemctl) [[ $args[1] == (status|list-*|is-*|show|cat) ]] || _meant_raise unsure 'may change services' ;;
     (sqlite3|psql|mysql)
       if [[ ${(L)${(j: :)args}} == *(drop|delete|truncate)[[:space:]]* ]]; then _meant_raise destructive 'deletes data'
       else _meant_raise unsure 'may change data'; fi ;;
-    (*) _meant_raise unsure 'may change things' ;;
+    (*) _meant_check_unknown ;;
   esac
 }
 
 # ---- Helpers for single commands. They read args, raw_args and depth from
 # _meant_check_simple.
+
+# True for tools where a dry run is known to change nothing.
+_meant_is_dry_run() {
+  emulate -L zsh
+  setopt extended_glob
+  case $name in
+    (git) (( ${args[(I)--dry-run]} )) ;;
+    (kubectl|helm) (( ${args[(I)--dry-run(|=client|=server)]} )) ;;
+    (rsync) (( ${args[(I)(--dry-run|-[[:alpha:]]#n[[:alpha:]]#)]} )) ;;
+    (*) return 1 ;;
+  esac
+}
+
+# An option such as -o names a file to write, which may already exist.
+_meant_check_output_option() {
+  emulate -L zsh
+  local -i at=${args[(I)(-o|--output)]}
+  (( at )) && _meant_check_overwrite "$args[at+1]"
+}
+
+# A program passed as text, such as perl -e '...'.
+_meant_check_program() {
+  emulate -L zsh
+  setopt extended_glob
+  if [[ ${(j: :)args} == ${~_meant_deleting_code} ]] && (( ${args[(I)-[[:alpha:]]#[ce]]} )); then
+    _meant_raise destructive 'runs code that seems to delete something'
+  else
+    _meant_raise unsure 'runs a program'
+  fi
+}
+
+# For a tool we know nothing about, look for words that usually mean deleting.
+_meant_check_unknown() {
+  emulate -L zsh
+  local word
+  local -i position=0
+  for word in "${args[@]}"; do
+    # Subcommands come early. Later words are more likely to be names.
+    (( ++position <= 4 )) || [[ $word == --* ]] || continue
+    if [[ ${(L)word} == ${~_meant_deleting_word} ]]; then
+      _meant_raise destructive 'seems to delete something'
+      return
+    fi
+  done
+  _meant_check_output_option
+  _meant_raise unsure 'may change things'
+}
 
 # Check the command that a wrapper such as sudo runs. $1 lists the wrapper's
 # options that take a value. A last argument of "duration" means the first word
@@ -345,12 +410,27 @@ _meant_check_curl() {
 
 _meant_check_docker() {
   emulate -L zsh
-  local command=${(j: :)args}
-  case $command in
-    (ps*|images*|logs*|inspect*|stats*|version*|info*|top*|port*|search*|*' '(ls|list|inspect|logs|ps)(|' '*)) ;;
-    (rm*|*' 'rm(|' '*)|*prune*|compose*' down'*' '(-v|--volumes)*) _meant_raise destructive 'deletes containers, images or volumes' ;;
+  # Management commands come in pairs, such as `docker volume rm`.
+  local action=$args[1]
+  [[ $action == (container|image|volume|network|system|builder|compose|context) ]] && action=$args[2]
+  case $action in
+    (ps|ls|list|images|logs|inspect|stats|version|info|top|port|search|df|config) ;;
+    (exec) _meant_check_docker_exec; _meant_raise unsure 'runs inside a container' ;;
+    (rm|rmi|prune|remove) _meant_raise destructive 'deletes containers, images or volumes' ;;
+    (down) if (( ${args[(I)(-v|--volumes)]} )); then _meant_raise destructive 'deletes volumes'; else _meant_raise unsure 'may change containers'; fi ;;
     (*) _meant_raise unsure 'may change containers' ;;
   esac
+}
+
+# Check the command in `docker exec [options] container command`.
+_meant_check_docker_exec() {
+  emulate -L zsh
+  local -a rest=("${raw_args[@]:1}")
+  while [[ $rest[1] == -* ]]; do
+    [[ $rest[1] == (-u|-w|-e|--user|--workdir|--env) ]] && shift rest
+    (( $#rest )) && shift rest
+  done
+  (( $#rest > 1 )) && _meant_check_simple $(( depth + 1 )) "${(@)rest[2,-1]}"
 }
 
 _meant_check_git() {

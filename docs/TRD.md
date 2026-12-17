@@ -4,6 +4,12 @@ This document says how meant.sh works inside and why. See the [product requireme
 
 File paths are relative to the repo root.
 
+## What the prototype covers
+
+The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
+
+These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and the option check and direct cookbook answers for `fm`. The model is not yet asked whether its command changes anything.
+
 ## Tools used
 
 v1 is made of zsh and Perl scripts and calls `curl`. There is nothing to compile or sign, and the same code runs on macOS and Linux.
@@ -19,8 +25,8 @@ Use the system's word list. Don't ship one with meant.sh. If it's missing, send 
 
 | Part | Tool |
 | --- | --- |
-| Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, restoring values, the destructive check | zsh |
-| Blocking and masking, reading the config file, writing and reading JSON | Perl, with core modules only |
+| Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, the destructive check | zsh |
+| Blocking and masking, restoring values, looking up examples, writing and reading JSON | Perl, with core modules only |
 | Calling hosted providers | `curl` |
 | Calling Apple's on-device model (experimental, macOS only) | `fm respond` |
 | Development tests, not shipped to users | Python |
@@ -68,7 +74,9 @@ These parts of Oh My Zsh use the same keys or do the same job:
 
 Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. In an early test, the note disappeared after the user edited the line.
 
-The spinner shown while waiting for a provider also goes in `POSTDISPLAY`. Animating it while a request is running has not been tested yet. Check that Ctrl-C still works and that it doesn't slow the request down. See [While waiting for a provider](PRD.md#while-waiting-for-a-provider) for what it shows.
+The spinner shown while waiting for a provider also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
+
+Only use emoji that every terminal draws two columns wide, such as 🛑. zsh and the terminal disagree about the width of others, such as ⚠️, which garbles the text after them. See [While waiting for a provider](PRD.md#while-waiting-for-a-provider) for what it shows.
 
 ## Calling providers
 
@@ -92,6 +100,10 @@ Never put commands that take ordinary text on the list, such as `echo` and `say`
 
 When in doubt, run the line as typed. Delaying or sending a real command is the worse mistake. A line starting with `\` always runs as typed.
 
+For other commands, such as `touch` or `ping`, treat a line of six or more words as English if at least two are words like these and nothing looks like shell.
+
+On a blind set, the first version left all 120 real commands alone and recognized 72 of 80 English requests. `tests/plugin/score.py` runs that set.
+
 Measure the rule on a blind set of real commands and English requests. A blind set is written by someone who has not seen the rules. The target is no real command mistaken for English. Requests the rule misses run as typed, and the one-key fix on the next prompt (P1) covers them.
 
 ## Checking for destructive commands
@@ -109,6 +121,8 @@ Check the text of every command meant.sh suggests, including typo fixes, before 
 7. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
 The most serious result for any part decides the result for the whole command.
+
+On a blind set, the first version detected 70 of 110 destructive commands and called one of them read-only. It flagged 6 of 100 harmless ones. The rules have been improved since, so they need a new set for a fair score. `tests/plugin/score.py` runs the old one.
 
 Measure the rules on a blind set of destructive and harmless commands, counting both misses and false alarms. Too many false alarms would teach people to press `y` without reading.
 
@@ -139,8 +153,10 @@ See [Tests](../tests/README.md#masking) for how to run the test.
 
 Putting a real value back into a command is risky, because shell quoting depends on where the value lands. Take the hidden value `$(touch x)`, quoted the usual way. It is safe in `echo VALUE_1`. It runs the hidden code in `echo 'VALUE_1'`, `echo "VALUE_1"`, and `sh -c 'echo VALUE_1'`. `zsh -n` accepts all four, so it cannot catch this.
 
+The restoring code is in `lib/suggest.pl`. `tests/restoring/test.py` puts hostile values into many command shapes and checks that none of them run.
+
 1. Tell the model to write placeholders only as plain, unquoted text, such as `VALUE_1` or `~/VALUE_1.pub`. meant.sh adds the quoting.
-2. Reject a placeholder inside single quotes, double quotes, or backticks, as the name of a command, or in text that another program runs as code. Examples are `sh -c`, `eval`, `ssh`, and `sed`, `awk`, or `perl` programs.
+2. Treat a placeholder alone in quotes, such as `'VALUE_1'`, as if the quotes weren't there. Reject a placeholder anywhere else inside single quotes, double quotes, or backticks, as the name of a command, or in text that another program runs as code. Examples are `sh -c`, `eval`, `ssh`, and `sed`, `awk`, or `perl` programs.
 3. Make one exception. Allow a value made only of letters, digits, and underscores inside quotes and in those programs, because it has no special meaning there. This keeps requests such as "replace 'foo' with 'bar'" working.
 4. Reject a value that starts with `-` where a command could read it as an option.
 5. Match whole placeholders, so restoring `VALUE_1` does not damage `VALUE_10`. Reject a placeholder that was never sent.
@@ -163,7 +179,7 @@ These are the results of tests on an M4 Max:
 
 Because the model is weak, build `fm` support for the highest accuracy we can reach:
 
-1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. This is tested, and the results above show the gain. The 420 entries used are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
+1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. On the 60 requests in `tests/commands/requests.tsv`, this got 41 right, against 39 for an earlier version that also used Apple's sentence embeddings. So it needs no compiled tool. This is tested, and the results above show the gain. The 420 entries used are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
 2. Grow the cookbook to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
 3. When a request nearly matches an entry, use that command without asking the model.
 4. Check that the tools and options in the command exist on this Mac, and retry once with the error if they do not. This is P1 for other providers and required for `fm`.
@@ -181,7 +197,3 @@ Use only the on-device model, never Apple's Private Cloud Compute.
 Use only `fm respond`, never `fm serve`. Apple presents `fm respond` as the way to use the model in scripts.
 
 Don't use `fm` to detect secrets. In a blind test it caught 53 of 100, with 10 false alarms on 100 harmless lines. It caught only 1 of the 11 passwords that masking missed.
-
-## Open technical questions
-
-1. How should meant.sh find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
