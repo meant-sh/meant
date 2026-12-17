@@ -1,0 +1,425 @@
+# The screen that `meant settings` opens, and saving to the config file.
+#
+# meant.plugin.zsh loads this file only when someone opens the screen, so it
+# doesn't slow down new terminals.
+
+# ---- The settings -------------------------------------------------------------
+
+# Each row of the screen, in order. A row's name is "section key", which is also
+# where its value lives in the config file.
+typeset -ga _meant_rows
+_meant_rows=(
+  'meant automatic' 'meant prefix' 'meant project_context'
+  'fm destructive' 'meant destructive' 'fm timeout'
+)
+
+# The heading to show above a row.
+typeset -gA _meant_row_headings
+_meant_row_headings=(
+  'meant automatic' 'When to help'
+  'fm destructive'  'Commands detected as destructive'
+  'fm timeout'      'Model'
+)
+
+typeset -gA _meant_row_labels
+_meant_row_labels=(
+  'meant automatic'       'Check every line'
+  'meant prefix'          'Your own prefix'
+  'meant project_context' 'Use facts about your project'
+  'fm destructive'        'Written by the model'
+  'meant destructive'     'Fixed typos'
+  'fm timeout'            'Wait for an answer'
+)
+
+typeset -gA _meant_row_defaults
+_meant_row_defaults=(
+  'meant automatic'       on
+  'meant prefix'          ''
+  'meant project_context' on
+  'fm destructive'        block
+  'meant destructive'     confirm
+  'fm timeout'            10
+)
+
+# Set REPLY to the value a row has now. A missing or unusable value counts as
+# the default, the same as when meant.sh reads the setting to use it.
+_meant_current_value() {
+  emulate -L zsh
+  local row=$1
+  _meant_setting ${=row}    # = splits the name into its section and key
+  case $row in
+    ('meant automatic'|'meant project_context') [[ $REPLY == off ]] || REPLY=on ;;
+    ('meant prefix') _meant_is_valid_prefix "$REPLY" || REPLY='' ;;
+    (*' destructive') [[ $REPLY == (block|confirm|allow) ]] || REPLY=$_meant_row_defaults[$row] ;;
+    # One to four digits that don't start with 0, the same as lib/suggest.pl.
+    ('fm timeout') [[ $REPLY == [1-9]([0-9]|)([0-9]|)([0-9]|) ]] || REPLY=$_meant_row_defaults[$row] ;;
+  esac
+}
+
+# Set reply to the values a row can have. $2 is the value from the config file,
+# which stays on offer if it is a number of seconds that isn't on our list.
+_meant_row_choices() {
+  emulate -L zsh
+  case $1 in
+    ('meant automatic'|'meant project_context') reply=(on off) ;;
+    (*' destructive') reply=(block confirm allow) ;;
+    ('fm timeout') reply=(5 10 20 30 60 $2); reply=(${(nu)reply}) ;;    # n sorts by number, u drops repeats
+    (*) reply=() ;;
+  esac
+}
+
+# Set REPLY to the words that stand for a value on the screen.
+_meant_value_text() {
+  emulate -L zsh
+  case "$1=$2" in
+    ('fm destructive=block') REPLY='move to Trash or block' ;;
+    (*' destructive=confirm') REPLY='ask for y' ;;
+    (*' destructive=allow') REPLY='allow with Enter' ;;
+    ('fm timeout=1') REPLY='1 second' ;;
+    ('fm timeout='*) REPLY="$2 seconds" ;;
+    ('meant prefix=') REPLY='not set' ;;
+    (*) REPLY=$2 ;;
+  esac
+}
+
+# Set REPLY to a sentence or two about what a value does.
+_meant_value_help() {
+  emulate -L zsh
+  case "$1=$2" in
+    ('meant automatic=on') REPLY='meant.sh looks at every line you enter. Valid commands still run right away.' ;;
+    ('meant automatic=off') REPLY='meant.sh only acts on lines that start with "meant" or your own prefix. Everything else runs as typed, including typos.' ;;
+    ('meant prefix=') REPLY='Type a short word, such as m, to use in place of "meant". Then start a line with it to ask for a command.' ;;
+    ('meant prefix='*) REPLY="Start a line with it to ask for a command, such as \"$2 show me the last 5 commits\". \"meant\" keeps working too." ;;
+    ('meant project_context=on') REPLY='The model gets short facts, such as "uses pnpm" and the names of your scripts. It never gets the contents of your files.' ;;
+    ('meant project_context=off') REPLY='The model is told nothing about your project, so its commands may not fit the tools you use.' ;;
+    ('fm destructive=block') REPLY='A simple rm becomes a move to the Trash. Anything else detected as destructive is blocked.' ;;
+    ('meant destructive=block') REPLY='The fixed line is not put in the prompt. A note says what was blocked and why.' ;;
+    (*' destructive=confirm') REPLY='The command is shown with a warning, and only y runs it.' ;;
+    (*' destructive=allow') REPLY='The command is shown with a warning, and Enter runs it.' ;;
+    ('fm timeout='*) REPLY='How long to wait for the model before giving up. You can always press Ctrl-C to stop waiting.' ;;
+  esac
+}
+
+# If a prefix can't be used, set REPLY to the reason. Fails if it is fine.
+_meant_prefix_problem() {
+  emulate -L zsh
+  local prefix=$1
+  [[ -n $prefix ]] || return 1
+  if [[ $prefix == (/|)meant ]]; then REPLY="$prefix always works. Choose something else, or leave this empty."
+  elif ! _meant_is_valid_prefix "$prefix"; then REPLY='Start with a letter, then use only letters, numbers, - and _. You can put a / in front.'
+  elif ! _meant_is_prefix_taken "$prefix"; then return 1
+  # (V) makes control characters visible.
+  elif (( $+aliases[$prefix] )); then REPLY="$prefix is already an alias for ${(V)aliases[$prefix]}. Choose another prefix."
+  elif [[ $prefix == /* ]]; then REPLY="$prefix is already a file or folder. Choose another prefix."
+  else REPLY="$prefix is already a command. Choose another prefix."
+  fi
+}
+
+# ---- Saving -------------------------------------------------------------------
+
+# Change settings in the config file. Arguments come in pairs: a row, then its
+# new value. Everything else in the file stays as it is. If it can't be saved,
+# set REPLY to the reason and leave the file alone.
+_meant_save_settings() {
+  emulate -L zsh
+  local file row value line
+  _meant_config_file; file=$REPLY
+  # The file is often a link into a dotfiles repo. :A follows links, so the real
+  # file changes and the link stays.
+  local target=${file:A}
+
+  local -a lines=()
+  if [[ -e $file ]]; then
+    if [[ ! -f $file ]]; then REPLY="$file is not a file"; return 1; fi
+    if [[ ! -r $file ]]; then REPLY="$file can't be read"; return 1; fi
+    if [[ ! -w $file ]]; then REPLY="$file is read-only"; return 1; fi
+    while IFS= read -r line || [[ -n $line ]]; do lines+=("$line"); done < $file
+  elif [[ -L $file ]]; then
+    REPLY="$file is a link to a file that doesn't exist"; return 1
+  elif ! /bin/mkdir -p ${file:h} 2>/dev/null; then
+    REPLY="${file:h} can't be created"; return 1
+  fi
+
+  for row value in "$@"; do _meant_change_lines ${=row} "$value"; done
+
+  # Write a copy and move it into place, so that a full disk can't leave half a
+  # file. cp -p gives the copy the same permissions.
+  local copy=$target.meant-$$
+  {
+    if { [[ ! -e $target ]] || /bin/cp -p $target $copy } 2>/dev/null &&
+       { (( ! $#lines )) || print -rl -- "${lines[@]}" } 2>/dev/null >| $copy &&
+       /bin/mv -f $copy $target 2>/dev/null; then
+      return 0
+    fi
+    REPLY="$file can't be written"
+    return 1
+  } always {
+    /bin/rm -f $copy
+  }
+}
+
+# Change one setting in the `lines` array of the function above. An empty value
+# removes the setting. Reads lines the same way as _meant_setting.
+_meant_change_lines() {
+  emulate -L zsh
+  setopt extended_glob
+  local wanted_section=$1 wanted_key=$2 value=$3 section='' trimmed
+  local -a matches=()             # lines that hold this setting
+  local -i number last_in_section=0
+  for (( number = 1; number <= $#lines; number++ )); do
+    trimmed=${${lines[number]##[[:space:]]#}%%[[:space:]]#}
+    case $trimmed in
+      (''|';'*|'#'*) continue ;;
+      ('['*']') section=${trimmed[2,-2]} ;;
+      (*=*) [[ $section == $wanted_section && ${${trimmed%%=*}%%[[:space:]]#} == $wanted_key ]] && matches+=($number) ;;
+    esac
+    [[ $section == $wanted_section ]] && last_in_section=$number
+  done
+
+  if [[ -z $value ]]; then
+    # Go from the bottom up, so the numbers of earlier lines stay right.
+    for number in ${(Oa)matches}; do lines[number]=(); done
+  elif (( $#matches )); then
+    # If a setting is there twice, the last one counts.
+    lines[matches[-1]]="$wanted_key = $value"
+  elif (( last_in_section )); then
+    lines[last_in_section]=("${lines[last_in_section]}" "$wanted_key = $value")
+  else
+    (( $#lines )) && lines+=('')
+    lines+=("[$wanted_section]" "$wanted_key = $value")
+  fi
+}
+
+# ---- The screen ---------------------------------------------------------------
+
+# Show the screen and wait until the user saves or cancels. The functions below
+# it share its local variables.
+_meant_open_settings() {
+  emulate -L zsh
+  if [[ ! -t 0 || ! -t 1 || $TERM == (dumb|) ]]; then
+    print -ru2 -- 'meant settings needs a terminal. You can edit ~/.config/meant/config.ini instead.'
+    return 1
+  fi
+
+  local -A values originals       # what each row shows, and what was saved
+  local row REPLY
+  for row in "${_meant_rows[@]}"; do
+    _meant_current_value $row
+    values[$row]=$REPLY originals[$row]=$REPLY
+  done
+  local -i selected=1
+  local mode=choosing             # choosing, confirming, saved or canceled
+  local problem=''                # why the last attempt to save failed
+
+  local key old_terminal=$(/bin/stty -g)
+  {
+    # Don't show typed keys, and get Ctrl-C as a key. Then nothing can stop us
+    # before the terminal is back to normal.
+    /bin/stty -echo -icanon -isig
+    # Switch to a separate screen, hide the cursor, and cut long lines off.
+    print -n '\e[?1049h\e[?25l\e[?7l'
+    while [[ $mode == (choosing|confirming) ]]; do
+      _meant_draw_settings
+      _meant_read_key || { mode=canceled; break }
+      key=$REPLY
+      [[ $key == redraw ]] && continue
+      if [[ $mode == confirming ]]; then
+        mode=choosing
+        [[ $key == y ]] && _meant_try_to_save
+      else
+        _meant_handle_settings_key "$key"
+      fi
+    done
+  } always {
+    print -n '\e[?7h\e[?25h\e[?1049l'
+    /bin/stty $old_terminal
+  }
+
+  if [[ $mode == saved ]]; then
+    print -r -- 'Saved to ~/.config/meant/config.ini. Changes take effect the next time you press Enter.'
+  else
+    print -r -- 'Nothing was changed.'
+  fi
+}
+
+# Set REPLY to the key the user pressed: up, down, left, right, enter, escape,
+# delete, clear, redraw, or the character itself. Fails if the terminal is gone.
+_meant_read_key() {
+  emulate -L zsh
+  local key rest
+  local -i columns=$COLUMNS lines=$LINES
+  # Look for a new window size twice a second, because it needs a redraw. zsh
+  # only updates COLUMNS and LINES here after a subshell, so start an empty one.
+  while ! read -s -t 0.5 -k 1 key; do
+    (:)
+    [[ -t 0 ]] || return 1
+    if (( columns != COLUMNS || lines != LINES )); then REPLY=redraw; return 0; fi
+  done
+  case $key in
+    ($'\n'|$'\r') REPLY=enter ;;
+    ($'\C-c') REPLY=escape ;;
+    ($'\C-?'|$'\C-h') REPLY=delete ;;
+    ($'\C-u') REPLY=clear ;;
+    ($'\t') REPLY=down ;;
+    ($'\e')
+      # Arrow keys send Esc and then more characters. Esc itself sends no more.
+      REPLY=escape
+      read -s -t 0.05 -k 1 key || return 0
+      REPLY=other
+      [[ $key == ('['|O) ]] || return 0
+      while read -s -t 0.05 -k 1 key; do
+        rest+=$key
+        [[ $key == [A-Za-z~] ]] && break
+      done
+      case $rest in
+        (A) REPLY=up ;;
+        (B) REPLY=down ;;
+        (C) REPLY=right ;;
+        (D) REPLY=left ;;
+      esac ;;
+    (*) REPLY=$key ;;
+  esac
+}
+
+_meant_handle_settings_key() {
+  emulate -L zsh
+  local key=$1 row=$_meant_rows[selected]
+  problem=''
+  case $key in
+    (up) (( selected = selected > 1 ? selected - 1 : $#_meant_rows )) ;;
+    (down) (( selected = selected < $#_meant_rows ? selected + 1 : 1 )) ;;
+    (enter) _meant_start_saving ;;
+    (escape) mode=canceled ;;
+    (left|right) _meant_change_choice $row $key ;;
+    (*)
+      if [[ $row == 'meant prefix' ]]; then _meant_type_prefix "$key"
+      elif [[ $key == r ]]; then values[$row]=$_meant_row_defaults[$row]
+      fi ;;
+  esac
+}
+
+# Move a row to its next or previous value, going around at the ends.
+_meant_change_choice() {
+  emulate -L zsh
+  local row=$1 direction=$2
+  local -a reply
+  _meant_row_choices $row "$originals[$row]"
+  (( $#reply )) || return
+  local -i place=${reply[(Ie)$values[$row]]}
+  if [[ $direction == right ]]; then (( place = place < $#reply ? place + 1 : 1 ))
+  else (( place = place > 1 ? place - 1 : $#reply )); fi
+  values[$row]=$reply[place]
+}
+
+_meant_type_prefix() {
+  emulate -L zsh
+  local key=$1 row='meant prefix'
+  local prefix=$values[$row]
+  case $key in
+    (delete) prefix=${prefix%?} ;;
+    (clear) prefix='' ;;
+    # One visible character. Names such as "other" are keys we don't use here.
+    ([[:graph:]]) (( $#prefix < 20 )) && prefix+=$key ;;
+  esac
+  values[$row]=$prefix
+}
+
+# Check the new values, and ask first if one of them needs care.
+_meant_start_saving() {
+  emulate -L zsh
+  local row='meant prefix'
+  local prefix=$values[$row]
+  if [[ $prefix != $originals[$row] ]] && _meant_prefix_problem "$prefix"; then
+    selected=${_meant_rows[(Ie)$row]}    # the screen shows the reason there
+  elif row='fm destructive'; [[ $values[$row] == allow && $originals[$row] != allow ]]; then
+    mode=confirming
+  else
+    _meant_try_to_save
+  fi
+}
+
+_meant_try_to_save() {
+  emulate -L zsh
+  local row
+  local -a changes=()
+  for row in "${_meant_rows[@]}"; do
+    [[ $values[$row] != $originals[$row] ]] && changes+=("$row" "$values[$row]")
+  done
+  if (( ! $#changes )); then mode=canceled
+  elif _meant_save_settings "${changes[@]}"; then mode=saved
+  else problem="Not saved: $REPLY."
+  fi
+}
+
+# ---- Drawing ------------------------------------------------------------------
+
+_meant_draw_settings() {
+  emulate -L zsh
+  # The same styles as the notes in meant.plugin.zsh.
+  local bold=$'\e[1m' quiet=$'\e[90m' accent=$'\e[36m' danger=$'\e[1;31m' normal=$'\e[0m'
+  [[ -n $NO_COLOR ]] && bold='' quiet='' accent='' danger='' normal=''
+
+  # In a short window, leave out the headings and empty lines.
+  local -i roomy=$(( LINES >= 24 ))
+  local -a output=("  ${bold}meant.sh settings$normal")
+  local row heading value marker style changed REPLY
+  for row in "${_meant_rows[@]}"; do
+    heading=$_meant_row_headings[$row]
+    (( roomy )) && [[ -n $heading ]] && output+=('' "  $bold$heading$normal")
+
+    _meant_value_text $row "$values[$row]"
+    value="‹ $REPLY ›"
+    marker=' ' style='' changed=''
+    if [[ $row == $_meant_rows[selected] ]]; then
+      marker='❯' style=$accent
+      [[ $row == 'meant prefix' ]] && value="$values[$row]▏"
+    elif [[ $row == 'meant prefix' ]]; then
+      value=$REPLY
+    fi
+    [[ $values[$row] != $originals[$row] ]] && changed="  ${quiet}changed$normal"
+    # (r:32:) pads the label with spaces to 32 columns.
+    output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
+  done
+
+  row=$_meant_rows[selected]
+  local message keys
+  _meant_value_help $row "$values[$row]"; message=$REPLY style=''
+  if [[ $row == 'meant prefix' ]] && _meant_prefix_problem "$values[$row]"; then message=$REPLY style=$danger; fi
+  [[ $row == *' destructive' && $values[$row] == allow ]] && style=$danger
+  [[ -n $problem ]] && message=$problem style=$danger
+  keys='↑↓ choose   ←→ change   r reset to default   Enter save   Esc cancel'
+  [[ $row == 'meant prefix' ]] && keys='↑↓ choose   type to change   Ctrl-U clear   Enter save   Esc cancel'
+  if [[ $mode == confirming ]]; then
+    message='🛑 If you allow this, Enter runs commands from the model even if they are detected as destructive. The model makes mistakes, and deleted files may be gone for good.'
+    style=$danger keys='y save   any other key go back'
+  fi
+
+  output+=('')
+  local -a reply
+  _meant_wrap "${(V)message}" $(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
+  for value in "${reply[@]}"; do output+=("  $style$value$normal"); done
+  (( roomy )) && output+=('')
+  output+=("  $quiet$keys$normal")
+
+  # Draw over the old screen instead of clearing it first, which would flicker.
+  # \e[K clears the rest of a line and \e[J everything below.
+  local screen=$'\e[H' line
+  local -i number=0
+  for line in "${(@)output[1,LINES]}"; do
+    (( number++ )) && screen+=$'\n'
+    screen+="$line"$'\e[K'
+  done
+  print -rn -- "$screen"$'\e[J'
+}
+
+# Set reply to text split into lines of at most $2 characters.
+_meant_wrap() {
+  emulate -L zsh
+  local word line=''
+  reply=()
+  for word in ${=1}; do    # = splits at spaces
+    if [[ -n $line ]] && (( $#line + 1 + $#word > $2 )); then reply+=("$line"); line=''; fi
+    line+="${line:+ }$word"
+  done
+  reply+=("$line")
+}

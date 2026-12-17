@@ -79,6 +79,7 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | A simple `rm` is blocked | `delete the old log files` | The line becomes a command that moves the files to the Trash, with a note saying how many match. Only `y` runs it. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
 | Asked for by name | `meant show me the last 5 commits` | The rest of the line goes to the model, even if it looks like a real command. `/meant` works too, and so does [a prefix the user chose](CONFIGURATION.md#using-your-own-prefix). |
+| Settings | `meant settings` | A screen opens for changing [the settings](CONFIGURATION.md). Only this exact line opens it. `meant open settings` is a request like any other. |
 | Automatic help turned off | `show me the last 5 commits` | Runs as typed. With `automatic = off`, meant.sh only acts on lines that start with `meant` or the user's own prefix. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
@@ -154,6 +155,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 13. When a suggestion fails after the user runs it, offer to try another command. Enter asks the model again, with the command that failed and its exit status. Typing anything else skips it. Don't offer this when the user stopped the command, or when a tool such as `grep` only found nothing.
 14. Wait 10 seconds for `fm` by default. While waiting, show the spinner described in [While waiting for an answer](#while-waiting-for-an-answer). Ctrl-C cancels the request and leaves the line in the prompt unchanged. If `fm` does not return a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 15. Act on any line that starts with `meant`, `/meant` or the prefix the user chose. If the chosen prefix is also a real command, run the command and say so once per terminal. With `automatic = off`, act on nothing else, including typos.
+
+16. Open a screen for changing settings when the user enters `meant settings`. It has to offer every setting in the config file, and leave the rest of the file as it is. Ask for `y` before saving a setting that lets Enter run a destructive command from the model.
 
 **P1**
 

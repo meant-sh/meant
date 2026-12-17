@@ -1,6 +1,28 @@
 # Configuring meant.sh
 
-meant.sh works without a config file. To change something, create `~/.config/meant/config.ini` and include only the settings you want to change. Changes take effect the next time you press Enter.
+meant.sh works without a config file. To change something, run `meant settings`. It opens a screen where you can see and change every setting:
+
+```text
+  When to help
+  ❯ Check every line                 ‹ on ›
+    Your own prefix                  not set
+    Use facts about your project     ‹ on ›
+
+  Commands detected as destructive
+    Written by the model             ‹ move to Trash or block ›
+    Fixed typos                      ‹ ask for y ›
+
+  Model
+    Wait for an answer               ‹ 10 seconds ›
+
+  ↑↓ choose   ←→ change   r reset to default   Enter save   Esc cancel
+```
+
+The screen saves to `~/.config/meant/config.ini`. It only changes the settings you changed, so your comments and everything else in the file stay.
+
+You can also edit the file yourself. Create `~/.config/meant/config.ini` and include only the settings you want to change.
+
+Changes take effect the next time you press Enter.
 
 ## All settings and their defaults
 

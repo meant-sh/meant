@@ -52,6 +52,8 @@ If the model suggests a command detected as destructive, such as `git reset --ha
 
 If a suggestion fails, press Enter to ask for another one.
 
+To change how meant.sh works, run `meant settings`.
+
 To skip meant.sh for one line, start the line with `\`.
 
 If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command. You can also [choose a shorter word](docs/CONFIGURATION.md#using-your-own-prefix), such as `m`.

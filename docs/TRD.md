@@ -35,6 +35,14 @@ Start every zsh function with `emulate -L zsh`, so the user's options don't chan
 
 meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
+### Showing the settings screen
+
+`meant settings` is an ordinary command, not part of the prompt. `lib/settings.zsh` draws the screen and is only loaded when it opens, so new terminals don't get slower.
+
+When you add a setting, add a row for it there. Read it the same way as the code that uses it, so the screen never shows a value that isn't in effect.
+
+Save by writing a copy and moving it into place. Follow links first, because the config file is often a link into a dotfiles repo.
+
 ### Working with plugin managers
 
 Put `meant.plugin.zsh` in the root of the repo. Oh My Zsh needs the file name to match its folder name, and most other plugin managers look for a file that ends in `.plugin.zsh`.

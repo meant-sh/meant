@@ -6,6 +6,7 @@
 #   lib/classify.zsh     is this line a command, a typo, or plain English?
 #   lib/destructive.zsh  could this command delete something?
 #   lib/trash.zsh        move files to the Trash instead of deleting them
+#   lib/settings.zsh     the screen that `meant settings` opens
 #   lib/suggest.pl       ask the model for a command
 #   lib/context.pl       find facts about the current project, such as "uses pnpm"
 #   lib/mask.pl          hide secrets from models that don't run on this computer
@@ -180,11 +181,14 @@ _meant_draw_note() {
 
 # ---- Settings -----------------------------------------------------------------
 
+_meant_config_file() { REPLY=$HOME/.config/meant/config.ini }
+
 # Set REPLY to a setting from the config file, or to nothing.
 _meant_setting() {
   emulate -L zsh
   setopt extended_glob
-  local wanted_section=$1 wanted_key=$2 file=$HOME/.config/meant/config.ini section='' row
+  local wanted_section=$1 wanted_key=$2 file section='' row
+  _meant_config_file; file=$REPLY
   REPLY=''
   [[ -r $file ]] || return 1
   while IFS= read -r row || [[ -n $row ]]; do
@@ -261,12 +265,12 @@ _meant_split_prefix() {
 }
 
 # If a line asks for help, such as "meant show me the commits", set REPLY to the
-# request. `meant` alone and `meant --version` are not requests.
+# request. `meant`, `meant settings` and `meant --version` are not requests.
 _meant_without_prefix() {
   emulate -L zsh
   local -a reply
   _meant_split_prefix "$1" || return 1
-  [[ -n $reply[2] && $reply[2] != -* ]] || return 1
+  [[ -n $reply[2] && $reply[2] != -* && $reply[2] != settings ]] || return 1
   REPLY=$reply[2]
 }
 
@@ -303,11 +307,19 @@ meant() {
   _meant_take_back_name
   if [[ $1 == --version ]]; then
     print -r -- "meant.sh $MEANT_VERSION"
+  elif [[ $1 == settings ]]; then
+    # The folder is gone if Homebrew updated meant.sh after this shell started.
+    if [[ ! -r $_meant_dir/lib/settings.zsh ]]; then
+      print -ru2 -- 'meant.sh was updated or moved. Open a new terminal and try again.'
+      return 1
+    fi
+    source "$_meant_dir/lib/settings.zsh" && _meant_open_settings
   else
     local REPLY
     _meant_own_prefix && ! _meant_is_prefix_taken "$REPLY" || REPLY=meant
     print -r -- "Type what you want after \"$REPLY\", then press Enter. For example:"
     print -r -- "  $REPLY show me the last 5 commits"
+    print -r -- "To change how meant.sh works, run: $REPLY settings"
   fi
 }
 
