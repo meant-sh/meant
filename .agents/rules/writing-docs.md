@@ -1,6 +1,6 @@
 ---
 description: How to write documentation so it is easy for a human to follow and precise for agents. Use when writing or editing any Markdown file, including README.md, docs, rules, skills, AGENTS.md and CLAUDE.md
-globs: **/*.md
+globs: '**/*.md'
 alwaysApply: false
 paths:
   - '**/*.md'
