@@ -24,6 +24,7 @@ If a reader has to reread a sentence to work out what it means, rewrite it in pl
 - Lead with what to do. Give the reason after, in a sentence.
 - Explain project terms the first time they appear. For example, "masking" means replacing a sensitive value with a placeholder such as `VALUE_1` before a line is sent.
 - Keep the exact term the code and `README.md` use, like "provider", "masking" or `accept-line`. Don't swap it for another word like "backend" or "redaction". Readers and agents search for the exact term.
+- Call the project "meant.sh". Use plain `meant` only in code names, like `~/.config/meant/config.ini`, the `[meant]` section and `MEANT_PROVIDERS`.
 - Use the same word for the same thing all the way through.
 - Put one idea in each sentence. If a sentence needs a semicolon or an aside in parentheses to hold together, split it. A colon is fine before a list, an example or code.
 - Use short paragraphs. Use a list for options to choose from, separate rules a reader will scan, or steps in order. Number the steps. Don't break one line of reasoning into bullets.

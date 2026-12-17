@@ -1,6 +1,6 @@
-# meant: technical requirements
+# meant.sh: technical requirements
 
-This document says how meant works inside and why. See `README.md` for what meant does, its settings and the list of requirements.
+This document says how meant.sh works inside and why. See `README.md` for what meant.sh does, its settings and the list of requirements.
 
 File paths are relative to the repo root.
 
@@ -28,7 +28,7 @@ If Perl is missing, send nothing to any provider. Valid commands and typo fixes 
 
 Start every zsh function with `emulate -L zsh`, so the user's options don't change how it behaves.
 
-meant must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
+meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
 ## Calling providers
 
@@ -56,7 +56,7 @@ Measure the rule on a blind set of real commands and English requests. A blind s
 
 ## Checking for destructive commands
 
-Check the text of every command meant suggests, including typo fixes, before showing it. The result is read-only, destructive, or not sure. Anything meant does not recognize is "not sure", never read-only. See the Destructive commands section of `README.md` for what the user sees.
+Check the text of every command meant.sh suggests, including typo fixes, before showing it. The result is read-only, destructive, or not sure. Anything meant.sh does not recognize is "not sure", never read-only. See the Destructive commands section of `README.md` for what the user sees.
 
 1. Split the command into parts with zsh's own parser, so both halves of `cd build && rm -rf *` are checked.
 2. Remove quoting and expand aliases, so `"rm"` and an alias such as `g` for `git` are recognized.
@@ -97,7 +97,7 @@ See `tests/README.md` for how to run the test.
 
 Putting a real value back into a command is risky, because shell quoting depends on where the value lands. Take the hidden value `$(touch x)`, quoted the usual way. It is safe in `echo VALUE_1`. It runs the hidden code in `echo 'VALUE_1'`, `echo "VALUE_1"`, and `sh -c 'echo VALUE_1'`. `zsh -n` accepts all four, so it cannot catch this.
 
-1. Tell the model to write placeholders only as plain, unquoted text, such as `VALUE_1` or `~/VALUE_1.pub`. meant adds the quoting.
+1. Tell the model to write placeholders only as plain, unquoted text, such as `VALUE_1` or `~/VALUE_1.pub`. meant.sh adds the quoting.
 2. Reject a placeholder inside single quotes, double quotes, or backticks, as the name of a command, or in text that another program runs as code. Examples are `sh -c`, `eval`, `ssh`, and `sed`, `awk`, or `perl` programs.
 3. Make one exception. Allow a value made only of letters, digits, and underscores inside quotes and in those programs, because it has no special meaning there. This keeps requests such as "replace 'foo' with 'bar'" working.
 4. Reject a value that starts with `-` where a command could read it as an option.
@@ -138,10 +138,10 @@ Use only the on-device model, never Apple's Private Cloud Compute.
 
 Use only `fm respond`, never `fm serve`. Apple presents `fm respond` as the way to use the model in scripts.
 
-Apple's terms forbid programmatic use "except as expressly permitted" without defining it. Apple promotes `fm` for scripting, so this plan treats running it from a shell plugin as allowed. Apple has not clearly confirmed this for tools distributed to others, so ask Apple before selling meant.
+Apple's terms forbid programmatic use "except as expressly permitted" without defining it. Apple promotes `fm` for scripting, so this plan treats running it from a shell plugin as allowed. Apple has not clearly confirmed this for tools distributed to others, so ask Apple before selling meant.sh.
 
 Don't use `fm` to detect secrets. In a blind test it caught 53 of 100, with 10 false alarms on 100 harmless lines. It caught only 1 of the 11 passwords that masking missed.
 
 ## Open technical questions
 
-1. How should meant find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.
+1. How should meant.sh find the closest cookbook entries? The test combined keywords with Apple's sentence embeddings through a small compiled Swift tool, and v1 is meant to ship nothing compiled. Keywords alone need testing.

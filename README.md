@@ -1,16 +1,16 @@
-# meant: product requirements
+# meant.sh: product requirements
 
 Dec 15, 2026, updated Dec 16, 2026 · @Derek
 
 ## Summary
 
-meant is a zsh plugin that turns a typo or a plain-English request into the command you meant when you press Enter, in any terminal app.
+meant.sh is a zsh plugin that turns a typo or a plain-English request into the command you meant when you press Enter, in any terminal app.
 
-Warp offers this behavior, but only inside its own terminal. Existing shell plugins need a hotkey or a prefix, and they miss most ambiguous input. meant works at the shell layer, so it behaves the same in Ghostty, iTerm2, Terminal.app, or over SSH.
+Warp offers this behavior, but only inside its own terminal. Existing shell plugins need a hotkey or a prefix, and they miss most ambiguous input. meant.sh works at the shell layer, so it behaves the same in Ghostty, iTerm2, Terminal.app, or over SSH.
 
-Plain-English requests go to a hosted model, using the user's own API key. The default is Claude through the Anthropic API. Users can configure other providers, such as Together AI, and choose the order to try them in. Before a request leaves the machine, meant blocks recognized credentials and replaces other sensitive-looking values with placeholders. Valid commands and simple typos are handled locally and never sent.
+Plain-English requests go to a hosted model, using the user's own API key. The default is Claude through the Anthropic API. Users can configure other providers, such as Together AI, and choose the order to try them in. Before a request leaves the machine, meant.sh blocks recognized credentials and replaces other sensitive-looking values with placeholders. Valid commands and simple typos are handled locally and never sent.
 
-See `docs/TRD.md` for how meant works inside.
+See `docs/TRD.md` for how meant.sh works inside.
 
 The target user is a developer on macOS who uses zsh and picked their terminal on purpose.
 
@@ -41,7 +41,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 
 ## User experience
 
-Whenever meant changes a line, the new command sits in the prompt until the user confirms it:
+Whenever meant.sh changes a line, the new command sits in the prompt until the user confirms it:
 
 ```text
 $ show me the last 5 commits          [Enter]
@@ -51,9 +51,9 @@ $ git log --oneline -n 5
 
 - **Enter** runs the command.
 - **Esc** cancels and brings back the original text. Nothing runs.
-- **Any other key** edits the command as usual. Enter then handles the edited line from the start. If it began as a suggestion from meant, it is checked for destructive commands again.
+- **Any other key** edits the command as usual. Enter then handles the edited line from the start. If it began as a suggestion from meant.sh, it is checked for destructive commands again.
 
-By default, a command that meant knows is destructive needs `y` instead, so pressing Enter twice out of habit cannot run it. See [Destructive commands](#destructive-commands).
+By default, a command that meant.sh knows is destructive needs `y` instead, so pressing Enter twice out of habit cannot run it. See [Destructive commands](#destructive-commands).
 
 ```text
 $ git reset --hard HEAD~3
@@ -74,9 +74,9 @@ $ git reset --hard HEAD~3
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
-These behaviors hold whenever meant handles a line:
+These behaviors hold whenever meant.sh handles a line:
 
-- **Ctrl-C keeps your line.** Pressing it while meant is waiting for an answer stops the request and brings the prompt back with the text still there. Pressing it again clears the line, as in normal zsh.
+- **Ctrl-C keeps your line.** Pressing it while meant.sh is waiting for an answer stops the request and brings the prompt back with the text still there. Pressing it again clears the line, as in normal zsh.
 - **Undo restores your text.** The standard zsh undo key also brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows the keys and what the line was before.
 - **Failure never runs anything by surprise.** If no provider returns a usable command, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
@@ -96,7 +96,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](docs/TRD.md#restoring-hidden-values).
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
-10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](#destructive-commands).
+10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](#destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
@@ -117,7 +117,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 ## Destructive commands
 
-meant checks the text of every command it suggests, including typo fixes, before showing it:
+meant.sh checks the text of every command it suggests, including typo fixes, before showing it:
 
 | Result | Examples | What the user sees |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ meant checks the text of every command it suggests, including typo fixes, before
 | Destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | Depends on the `destructive` setting. By default, a warning that says what it does, and `y` to run. |
 | Not sure | `npm run clean`, `./deploy.sh`, anything not on either list | Enter to run, with a note such as "may change things". |
 
-Anything meant does not recognize is "not sure", never read-only. See [how the check works](docs/TRD.md#checking-for-destructive-commands).
+Anything meant.sh does not recognize is "not sure", never read-only. See [how the check works](docs/TRD.md#checking-for-destructive-commands).
 
 The `destructive` setting in the config file decides what happens to a command found to be destructive:
 
@@ -140,7 +140,7 @@ destructive = confirm
 | `confirm` (default) | The command is shown with a warning. Enter does nothing, and `y` runs it. |
 | `allow` | The command is treated like any other: Enter runs it. The warning is still shown. |
 
-`allow` removes the extra step, not the confirmation. meant never runs a command the user has not seen.
+`allow` removes the extra step, not the confirmation. meant.sh never runs a command the user has not seen.
 
 A provider section can set its own value, which wins over the one in `[meant]`. These are the defaults:
 
@@ -152,7 +152,7 @@ destructive = confirm
 destructive = block
 ```
 
-For each command, meant uses the first of these that is set:
+For each command, meant.sh uses the first of these that is set:
 
 1. `destructive` in the section of the provider that wrote the command.
 2. The provider's built-in default. Only `fm` has one, and it is `block`.
@@ -165,7 +165,7 @@ A value that is not one of the three is ignored, as if it were not set, and the 
 
 None of these modes affects commands the user types themselves, or commands that are "not sure". `block` is not a guarantee, because the check can miss things.
 
-This cannot catch everything. meant cannot see what a script, a `make` target, or an `npm` script does, and it cannot know every command that affects a remote system. The documentation must say so.
+This cannot catch everything. meant.sh cannot see what a script, a `make` target, or an `npm` script does, and it cannot know every command that affects a remote system. The documentation must say so.
 
 ## Providers
 
@@ -208,7 +208,7 @@ Only the settings that differ from the defaults need to be in the file. To use T
 providers = anthropic, together
 ```
 
-A service that meant does not know needs its own section and a place in the list:
+A service that meant.sh does not know needs its own section and a place in the list:
 
 ```ini
 [meant]
@@ -223,9 +223,9 @@ api_key_env = WORK_LLM_KEY
 
 Examples in the documentation show default values, except for the setting an example is about.
 
-`format` is the API style, either `anthropic` or `openai`. Only the built-in `fm` provider uses `fm`. A provider that meant does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
+`format` is the API style, either `anthropic` or `openai`. Only the built-in `fm` provider uses `fm`. A provider that meant.sh does not know needs `format`, `base_url`, and `model`. The key settings can be left out for a server that does not need one.
 
-**Order.** meant tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section on its own does nothing until its name is in the list.
+**Order.** meant.sh tries only the providers in `providers`, one at a time, in that order. Listing a provider is how the user agrees to send requests to it. A section on its own does nothing until its name is in the list.
 
 | What happened | Next step |
 | --- | --- |
@@ -242,7 +242,7 @@ A provider that needs an API key and has none is skipped. What happens next depe
 
 | Providers in the list | What happens |
 | --- | --- |
-| None has a key, and all need one | The line runs as typed, as if meant were not installed. |
+| None has a key, and all need one | The line runs as typed, as if meant.sh were not installed. |
 | None has a key, but `fm` is in the list | `fm` is used, with its usual warnings and rules. |
 | None has a key, but a server that needs no key is in the list | That server is used. |
 
@@ -260,7 +260,7 @@ A provider that needs an API key and has none is skipped. What happens next depe
 
 ## Privacy
 
-Only lines that meant cannot handle locally are sent to a provider. Each request contains:
+Only lines that meant.sh cannot handle locally are sent to a provider. Each request contains:
 
 - the line, after blocking and masking
 - the fact that the user is on macOS and uses zsh
@@ -296,7 +296,7 @@ Extra rules for `fm`:
 - Destructive commands are blocked by default, whatever `[meant]` says. Only `destructive` in the `[fm]` section changes this.
 - Every command it returns is marked in the note, for example "from fm, experimental, check carefully".
 - Only the on-device model is used, never Apple's Private Cloud Compute.
-- Users accept Apple's terms themselves by running `sudo fm license`. meant never does it for them. If it has not been done, the note says so and the next provider is tried.
+- Users accept Apple's terms themselves by running `sudo fm license`. meant.sh never does it for them. If it has not been done, the note says so and the next provider is tried.
 - Blocking, masking, validation, and the destructive command check apply as they do for every provider.
 
 ## Open questions
