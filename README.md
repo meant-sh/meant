@@ -16,7 +16,7 @@ It is a zsh plugin for macOS and Linux, and it works in any terminal app. On Win
 
 - zsh, `curl` and Perl
 - a system word list at `/usr/share/dict/words`
-- an API key for Anthropic or another [provider](#choosing-providers)
+- an API key for a [provider](#choosing-providers)
 
 macOS includes everything except the API key. On Linux you may have to install some of these. The word list is usually in a package called `wamerican` on Debian and Ubuntu, or `words` on Fedora.
 
