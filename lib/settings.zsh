@@ -17,17 +17,17 @@ _meant_rows=(
 typeset -gA _meant_row_headings
 _meant_row_headings=(
   'meant automatic' 'When to help'
-  'fm destructive'  'Commands detected as destructive'
+  'fm destructive'  'When a command is detected as destructive'
   'fm timeout'      'Model'
 )
 
 typeset -gA _meant_row_labels
 _meant_row_labels=(
-  'meant automatic'       'Check every line'
+  'meant automatic'       'Mode'
   'meant prefix'          'Your own prefix'
   'meant project_context' 'Use facts about your project'
-  'fm destructive'        'Written by the model'
-  'meant destructive'     'Fixed typos'
+  'fm destructive'        'If the model wrote it'
+  'meant destructive'     "If it's a fixed typo"
   'fm timeout'            'Wait for an answer'
 )
 
@@ -72,6 +72,8 @@ _meant_row_choices() {
 _meant_value_text() {
   emulate -L zsh
   case "$1=$2" in
+    ('meant automatic=on') REPLY='auto' ;;
+    ('meant automatic=off') REPLY='require prefix' ;;
     ('fm destructive=block') REPLY='move to Trash or block' ;;
     (*' destructive=confirm') REPLY='ask for y' ;;
     (*' destructive=allow') REPLY='allow with Enter' ;;
@@ -86,16 +88,17 @@ _meant_value_text() {
 _meant_value_help() {
   emulate -L zsh
   case "$1=$2" in
-    ('meant automatic=on') REPLY='meant.sh looks at every line you enter. Valid commands still run right away.' ;;
-    ('meant automatic=off') REPLY='meant.sh only acts on lines that start with "meant" or your own prefix. Everything else runs as typed, including typos.' ;;
+    ('meant automatic=on') REPLY='meant.sh helps by itself when a line is a typo or plain English. Valid commands still run right away.' ;;
+    ('meant automatic=off') REPLY='Start a line with "meant" or your own prefix to get help. Everything else runs as typed, including typos.' ;;
     ('meant prefix=') REPLY='Type a short word, such as m, to use in place of "meant". Then start a line with it to ask for a command.' ;;
     ('meant prefix='*) REPLY="Start a line with it to ask for a command, such as \"$2 show me the last 5 commits\". \"meant\" keeps working too." ;;
     ('meant project_context=on') REPLY='The model gets short facts, such as "uses pnpm" and the names of your scripts. It never gets the contents of your files.' ;;
     ('meant project_context=off') REPLY='The model is told nothing about your project, so its commands may not fit the tools you use.' ;;
     ('fm destructive=block') REPLY='A simple rm becomes a move to the Trash. Anything else detected as destructive is blocked.' ;;
-    ('meant destructive=block') REPLY='The fixed line is not put in the prompt. A note says what was blocked and why.' ;;
-    (*' destructive=confirm') REPLY='The command is shown with a warning, and only y runs it.' ;;
-    (*' destructive=allow') REPLY='The command is shown with a warning, and Enter runs it.' ;;
+    ('meant destructive=block') REPLY='A fixed typo detected as destructive, such as "git reset --hard", is blocked. Other fixed typos, such as "git log", run with Enter.' ;;
+    ('meant destructive=confirm') REPLY='Only y runs a fixed typo detected as destructive, such as "git reset --hard". Other fixed typos, such as "git log", run with Enter.' ;;
+    ('fm destructive=confirm') REPLY='Only y runs a command detected as destructive. Other commands from the model run with Enter.' ;;
+    (*' destructive=allow') REPLY='Enter runs every command, even one detected as destructive. Those still show a warning.' ;;
     ('fm timeout='*) REPLY='How long to wait for the model before giving up. You can always press Ctrl-C to stop waiting.' ;;
   esac
 }
@@ -359,13 +362,17 @@ _meant_draw_settings() {
   local bold=$'\e[1m' quiet=$'\e[90m' accent=$'\e[36m' danger=$'\e[1;31m' normal=$'\e[0m'
   [[ -n $NO_COLOR ]] && bold='' quiet='' accent='' danger='' normal=''
 
-  # In a short window, leave out the headings and empty lines.
+  # In a short window, leave out the empty lines and most headings. The rows about
+  # destructive commands make no sense without theirs.
   local -i roomy=$(( LINES >= 24 ))
   local -a output=("  ${bold}meant.sh settings$normal")
   local row heading value marker style changed REPLY
   for row in "${_meant_rows[@]}"; do
     heading=$_meant_row_headings[$row]
-    (( roomy )) && [[ -n $heading ]] && output+=('' "  $bold$heading$normal")
+    if [[ -n $heading ]]; then
+      (( roomy )) && output+=('')
+      (( roomy )) || [[ $row == 'fm destructive' ]] && output+=("  $bold$heading$normal")
+    fi
 
     _meant_value_text $row "$values[$row]"
     value="‹ $REPLY ›"

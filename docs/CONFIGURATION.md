@@ -4,13 +4,13 @@ meant.sh works without a config file. To change something, run `meant settings`.
 
 ```text
   When to help
-  ❯ Check every line                 ‹ on ›
+  ❯ Mode                             ‹ auto ›
     Your own prefix                  not set
     Use facts about your project     ‹ on ›
 
-  Commands detected as destructive
-    Written by the model             ‹ move to Trash or block ›
-    Fixed typos                      ‹ ask for y ›
+  When a command is detected as destructive
+    If the model wrote it            ‹ move to Trash or block ›
+    If it's a fixed typo             ‹ ask for y ›
 
   Model
     Wait for an answer               ‹ 10 seconds ›
@@ -51,7 +51,7 @@ destructive = block
 
 ## Asking for help only when you want it
 
-By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, turn that off:
+By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, set **Mode** to `require prefix` in `meant settings`, or turn `automatic` off in the config file:
 
 ```ini
 [meant]
