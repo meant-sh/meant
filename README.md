@@ -54,7 +54,7 @@ Most other zsh plugin managers can load `meant-sh/meant` directly.
 <details>
 <summary>What you need on Linux</summary>
 
-macOS 27 and later includes everything meant.sh uses. On Linux, install these first:
+Install these first:
 
 ```sh
 # Debian, Ubuntu, and Ubuntu in WSL
