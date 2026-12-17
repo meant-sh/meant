@@ -75,6 +75,4 @@ If the value isn't `block`, `confirm` or `allow`, meant.sh uses the default.
 
 Before you use meant.sh, run `sudo fm license` to read and accept Apple's terms. meant.sh never does this for you.
 
-Every command `fm` writes is marked in the note, for example "from fm, experimental, check carefully".
-
 See [how accurate it was in tests](TRD.md#how-accurate-it-is).

@@ -253,7 +253,6 @@ _meant_offer() {
   _meant_wait_for_key suggested
 
   local -a details=()
-  [[ $source == fm ]] && details+=('from fm, experimental, check carefully')
   [[ $_meant_level == unsure ]] && details+=("$_meant_reason")
   [[ -n $extra ]] && details+=("$extra")
   details+=("was: $_meant_line")

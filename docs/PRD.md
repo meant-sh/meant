@@ -58,7 +58,7 @@ Don't offer an install command that downloads a script and runs it, such as `cur
 
 There is no separate setup step. Never print anything when the shell starts, because some prompt themes show a warning when a plugin does.
 
-Don't ask before using `fm`. It runs on the user's own computer, and every suggestion from it is marked as experimental.
+Don't ask before using `fm`, because it runs on the user's own computer. Don't put a general warning on every suggestion either. People stop reading a warning they always see. Warn in the docs, and on suggestions that may be destructive.
 
 If the user has not accepted Apple's terms for `fm`, leave the line in the prompt and tell them to run `sudo fm license`. Never do it for them.
 

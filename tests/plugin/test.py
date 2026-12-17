@@ -76,7 +76,7 @@ def run_all(label="", **options):
     s.enter("echo plain"); check(say("a valid command runs right away"), ran(s, "plain") and "Esc" not in s.screen(), s)
     s.enter("ehco typo fixed"); ok = s.wait("Enter to run"); check(say("a typo is fixed and waits"), ok and "% echo typo fixed" in s.screen() and not ran(s, "typo fixed"), s)
     s.key("Enter"); check(say("Enter runs a fixed typo"), ran(s, "typo fixed"), s)
-    s.enter("show me the commits"); ok = s.wait("Enter to run"); check(say("plain English gets a suggestion"), ok and "experimental" in s.screen() and not ran(s, "five commits"), s)
+    s.enter("show me the commits"); ok = s.wait("Enter to run"); check(say("plain English gets a suggestion"), ok and "was: show me the commits" in s.screen() and not ran(s, "five commits"), s)
     s.key("Enter"); check(say("Enter runs a suggestion"), ran(s, "five commits"), s)
 
     s = Shell(**options)
