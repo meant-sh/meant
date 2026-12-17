@@ -999,9 +999,9 @@ sort sales.csv by column 4 highest first and keep the header	(head -n 1 sales.cs
 sort sales.csv by region then by amount, columns 2 and 4	(head -n 1 sales.csv; tail -n +2 sales.csv | sort -t, -k2,2 -k4,4n)
 drop the third column from sales.csv	cut -d, -f1,2,4- sales.csv
 combine all the csv files in exports into one with a single header	awk 'FNR==1 && NR!=1 {next} {print}' exports/*.csv > combined.csv
-convert sales.csv to tab separated	tr ',' '\t' < sales.csv > sales.tsv
+convert sales.csv to tab separated	ruby -rcsv -e 'CSV.foreach("sales.csv") { |r| puts r.to_csv(col_sep: "\t") }' > sales.tsv
 turn contacts.tsv into a csv	jq -rR 'split("\t") | @csv' contacts.tsv > contacts.csv
-convert sales.csv to json	jq -Rn '[inputs | split(",")] | .[0] as $h | .[1:] | map([$h, .] | transpose | map({(.[0]): .[1]}) | add)' sales.csv
+convert sales.csv to json	ruby -rcsv -rjson -e 'puts JSON.pretty_generate(CSV.read("sales.csv", headers: true).map(&:to_h))' > sales.json
 rows in customers.csv where the email in column 3 is missing	awk -F, 'NR>1 && $3 == ""' customers.csv
 find rows in customers.csv with the wrong number of columns	awk -F, 'NR==1 {n=NF} NF != n {print FNR ": " $0}' customers.csv
 which emails appear more than once in customers.csv, column 3	awk -F, 'NR>1 && $3 != "" {print $3}' customers.csv | sort | uniq -d
