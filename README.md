@@ -68,12 +68,13 @@ $ git reset --hard HEAD~3
 | First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note says which one answered. |
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
 | Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
-| Prose that starts with a real command | `find all files over 1GB` | Runs as typed and fails. The next prompt offers a one-key fix. |
+| Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [Plain English that looks like a command](#plain-english-that-looks-like-a-command). |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
 These behaviors hold whenever meant handles a line:
 
+- **Ctrl-C keeps your line.** Pressing it while meant is waiting for an answer stops the request and brings the prompt back with the text still there. Pressing it again clears the line, as in normal zsh.
 - **Undo restores your text.** The standard zsh undo key also brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows the keys and what the line was before.
 - **Failure never runs anything by surprise.** If no provider returns a usable command, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
@@ -85,7 +86,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 **P0**
 
 1. Wrap the `accept-line` widget and classify the line before it runs.
-2. Pass valid commands through using zsh built-ins only, with no process spawn.
+2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
 4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Providers](#providers).
 5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. With no usable key at all, valid commands and local typo fixes still work, and other lines run as typed.
@@ -96,7 +97,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](#destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C cancels at any point. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
+13. Give each provider 3 seconds and the whole request 10 seconds by default. Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
 
 **P1**
@@ -108,10 +109,21 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 **P2**
 
-1. Detect prose that begins with a real command before it runs, without the fail-then-fix round trip.
-2. bash and fish ports.
-3. A long-lived helper process, if per-call startup proves too slow.
-4. Explain mode: turn the command on the line into a sentence.
+1. bash and fish ports.
+2. A long-lived helper process, if per-call startup proves too slow.
+3. Explain mode: turn the command on the line into a sentence.
+
+## Plain English that looks like a command
+
+Many English requests start with the name of a real command: `make`, `find`, `open`, `who`, `what`, `which`, `kill`, `sort`, `split`, `write`. Running them as typed is at best an error and at worst does something unwanted. meant treats a line as plain English when all of these are true:
+
+1. The first word is on a short list of command names that are also common English words.
+2. At least two words follow it, and one is a word such as "a", "the", "all", "my", "in", or "called" that is not the name of a file in the current folder.
+3. Nothing looks like shell: no options, pipes, redirects, variables, globs, or quotes.
+
+Commands that take ordinary text, such as `echo` and `say`, are never on the list. When in doubt the line runs as typed, because delaying or sending a real command is the worse mistake. A line starting with `\` always runs as typed.
+
+The rule is measured on a blind set of real commands and English requests. The target is no real command mistaken for English. Requests it misses run as typed, and the one-key fix on the next prompt (P1) covers them.
 
 ## Destructive commands
 
@@ -126,10 +138,12 @@ meant checks the text of every command it suggests, including typo fixes, before
 Anything meant does not recognize is "not sure", never read-only. The check works like this:
 
 1. Split the command into parts with zsh's own parser, so both halves of `cd build && rm -rf *` are checked.
-2. Look inside wrappers such as `sudo`, `xargs`, `find -exec`, and `sh -c`.
-3. Check options as well as names. `git reset` is mild and `git reset --hard` is not. `sed` prints and `sed -i` changes files.
-4. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive.
-5. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
+2. Remove quoting and expand aliases, so `"rm"` and an alias such as `g` for `git` are recognized.
+3. Look inside everything that can hold another command, and check that command the same way. This covers `$(...)`, backticks, `<(...)`, `${x:-$(...)}`, wrappers such as `sudo`, `xargs`, and `find -exec`, and the text given to `sh -c`. The parser alone leaves these as single words.
+4. Check options as well as names. `git reset` is mild and `git reset --hard` is not. `sed` prints and `sed -i` changes files.
+5. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive.
+6. Answer "not sure" at best when the command cannot be known from its text. Examples are a variable as the command name (`$cmd file`), `eval`, shell functions, code in a glob such as `*(e:...:)`, and anything that does not parse or is nested too deeply.
+7. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
 The most serious result for any part decides the result for the whole command.
 
@@ -190,12 +204,12 @@ destructive = confirm
 format = anthropic
 base_url = https://api.anthropic.com/v1
 api_key_env = ANTHROPIC_API_KEY
+; workspace_id: not set, see below
 ; model: to be chosen by testing
 
 [together]
 format = openai
-; to be checked
-base_url = https://api.together.xyz/v1
+base_url = https://api.together.ai/v1
 api_key_env = TOGETHER_API_KEY
 ; model: to be chosen by testing
 
@@ -206,6 +220,8 @@ destructive = block
 ```
 
 `timeout` is for each provider and `total_timeout` is for the whole request, both in seconds. See [Destructive commands](#destructive-commands) for `destructive`.
+
+Anthropic keys that belong to a whole organization, not to one workspace, need `workspace_id` in the `[anthropic]` section. meant sends it in the `anthropic-workspace-id` header. Without it, Anthropic rejects requests made with these keys. The ID is not a secret, so it can be in the file.
 
 Only the settings that differ from the defaults need to be in the file. To use Together AI when Anthropic fails, this is the whole file:
 
@@ -237,6 +253,7 @@ Examples in the documentation show default values, except for the setting an exa
 | --- | --- |
 | Timeout, no connection, server error, or rate limit | Try the next provider. |
 | Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. |
+| Anthropic key needs a workspace ID | Try the next provider, and say in the note to set `workspace_id`. |
 | Reply is not a usable command | Try the next provider. |
 | The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
 | Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
