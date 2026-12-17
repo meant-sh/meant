@@ -30,6 +30,12 @@ Start every zsh function with `emulate -L zsh`, so the user's options don't chan
 
 meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
+### Showing notes with color
+
+Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. In an early test, the note disappeared after the user edited the line.
+
+Animating a note while a request is running has not been tested yet.
+
 ## Calling providers
 
 There is no official Anthropic SDK for zsh or Perl, so call the HTTP APIs directly. Send a fixed API version.

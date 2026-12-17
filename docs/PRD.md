@@ -25,6 +25,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - Keep API keys and other secrets from being sent to the model by accident.
 - Make destructive commands obvious before they run.
 - Let users choose which model providers to use, and in what order.
+- Be a serious tool that is also pleasant to use. See [Look and feel](#look-and-feel).
 - Keep valid commands and local typo fixes working offline and without an API key.
 
 **Non-goals for v1**
@@ -61,6 +62,32 @@ These behaviors hold whenever meant.sh handles a line:
 - **Undo restores your text.** The standard zsh undo key also brings back the original line after any replacement.
 - **Replacements are visible.** A dim one-line note under the prompt shows the keys and what the line was before.
 - **Failure never runs anything by surprise.** If no provider returns a usable command, the line stays in the prompt with a short note that offers to run it as typed. Pressing Enter again accepts the offer. Editing the line cancels it, and the new line is handled from the start. A line blocked for containing a credential also stays in the prompt, but without the offer.
+
+## Look and feel
+
+meant.sh is a serious tool that people trust with their shell. It should also be pleasant to use. Use color, emoji and animation where they make something easier to read or understand, and leave them out where they only decorate.
+
+Good uses:
+
+- Color that separates the note from the command, and makes a destructive warning stand out from an ordinary note.
+- One emoji or symbol that helps the reader spot the kind of note at a glance, such as ⚠️ for a destructive command.
+- A small animation while waiting for a provider, so it's clear that meant.sh is still working.
+
+For example:
+
+```text
+$ git reset --hard HEAD~3
+  ⚠️  Destructive: throws away commits and changes. Type y to run, Esc to cancel
+```
+
+Follow these limits:
+
+- Never rely on color or emoji alone. The words must carry the full meaning, for people who can't see the color and for terminals that can't show it.
+- Use colors from the user's terminal theme, so notes are readable on light and dark backgrounds.
+- Turn color off when the `NO_COLOR` variable is set.
+- Never let an animation delay anything. Stop it as soon as the answer arrives or the user presses a key.
+- Show nothing extra for a valid command. It must look the same as it does in zsh without meant.sh.
+- Keep the wording plain and calm. Don't joke in warnings or errors.
 
 ## Functional requirements
 
