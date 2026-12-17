@@ -35,7 +35,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 - `commands/requests.tsv`: 60 requests with a reference command each. Many have several correct answers, so judge what a command does, not whether it matches.
 - `commands/requests-seen.txt`: 90 earlier requests used during development, without references.
 
-There is no automatic scoring for commands. The [results for `fm`](../docs/TRD.md#why-it-stays-experimental) were graded by hand.
+There is no automatic scoring for commands. The [results for `fm`](../docs/TRD.md#how-accurate-it-is) were graded by hand.
 
 ## Word list
 
