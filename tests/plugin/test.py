@@ -106,6 +106,9 @@ def main():
     s.enter("last 4 commits"); check("a bare count after `last` reads as English", s.wait("was: last 4 commits"), s)
 
     s = Shell()
+    s.enter('make me a new folder called "Dog" in this directory'); check("English with a name in quotes is recognized", s.wait("% echo default answer"), s)
+
+    s = Shell()
     s.enter("please wipe it twice"); ok = s.wait("Blocked")
     check("a destructive fm command is blocked", ok and "% please wipe it twice" in s.screen() and (s.home / "precious").exists(), s)
 

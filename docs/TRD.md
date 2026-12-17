@@ -64,7 +64,7 @@ Many English requests start with the name of a real command: `make`, `find`, `op
 
 1. The first word is on a short list of command names that are also common English words.
 2. At least two words follow it, and one is a word such as "a", "the", "all", "my", "in", or "called" that is not the name of a file in the current folder.
-3. Nothing looks like shell: no options, pipes, redirects, variables, globs, or quotes.
+3. Nothing looks like shell: no options, pipes, redirects, variables or globs. A name in quotes is fine, as in `make a folder called "Dog"`, but words inside the quotes don't count for rule 2.
 
 Never put commands that take ordinary text on the list, such as `echo` and `say`.
 
@@ -77,6 +77,8 @@ For other commands, such as `touch` or `ping`, treat a line of six or more words
 On a blind set, the first version left all 120 real commands alone and recognized 72 of 80 English requests. `tests/plugin/score.py` runs that set.
 
 On a later blind set of only `last`, `head` and `tail` lines, the rules left all 60 real commands alone and recognized 30 of 40 English requests. They miss requests with no number or common word, such as `last modified file`, because those look like a list of user names.
+
+On a blind set where every line has quotes, the rules left all 80 real commands alone and recognized 59 of 60 English requests. `tests/plugin/score.py` runs that set too.
 
 Measure the rule on a blind set of real commands and English requests. A blind set is written by someone who has not seen the rules. The target is no real command mistaken for English. Requests the rule misses run as typed, and the one-key fix on the next prompt (P1) covers them.
 

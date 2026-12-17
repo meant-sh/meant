@@ -1,0 +1,140 @@
+{"text": "make \"build all\"", "kind": "command"}
+{"text": "make -C \"sub dir\" test", "kind": "command"}
+{"text": "find . -name \"*.log\"", "kind": "command"}
+{"text": "find ~/Documents -iname \"the final report*\"", "kind": "command"}
+{"text": "find . -type f -name '*.tmp' -delete", "kind": "command"}
+{"text": "open \"the final report.txt\"", "kind": "command"}
+{"text": "open -a \"Visual Studio Code\" \"notes and ideas.md\"", "kind": "command"}
+{"text": "open \"https://example.com/a and b\"", "kind": "command"}
+{"text": "who | grep \"dpetersen\"", "kind": "command"}
+{"text": "which \"python3\"", "kind": "command"}
+{"text": "where \"node\"", "kind": "command"}
+{"text": "kill -9 $(pgrep -f \"node server\")", "kind": "command"}
+{"text": "sort -u \"my list of names.txt\"", "kind": "command"}
+{"text": "sort \"a and b.txt\" -o \"sorted a and b.txt\"", "kind": "command"}
+{"text": "split -l 100 \"big file.csv\" \"part_\"", "kind": "command"}
+{"text": "write dpetersen \"lunch at noon?\"", "kind": "command"}
+{"text": "cut -d \",\" -f 2 \"people list.csv\"", "kind": "command"}
+{"text": "cut -d':' -f1 /etc/passwd", "kind": "command"}
+{"text": "join \"left side.txt\" \"right side.txt\"", "kind": "command"}
+{"text": "join -t \",\" a.csv b.csv", "kind": "command"}
+{"text": "look \"inter\"", "kind": "command"}
+{"text": "look -f \"the\" /usr/share/dict/words", "kind": "command"}
+{"text": "test -f \"my notes.txt\"", "kind": "command"}
+{"text": "test \"$HOME\" = \"/Users/dpetersen\"", "kind": "command"}
+{"text": "watch -n 5 \"ls -l /tmp\"", "kind": "command"}
+{"text": "watch \"df -h\"", "kind": "command"}
+{"text": "install -m 755 \"my script.sh\" /usr/local/bin/", "kind": "command"}
+{"text": "install -d \"/usr/local/share/my tool\"", "kind": "command"}
+{"text": "head -n 5 \"the final report.txt\"", "kind": "command"}
+{"text": "head -20 \"notes from monday.md\"", "kind": "command"}
+{"text": "tail -f \"/var/log/system.log\"", "kind": "command"}
+{"text": "tail -n 50 \"server and client.log\"", "kind": "command"}
+{"text": "last -n 10 \"dpetersen\"", "kind": "command"}
+{"text": "less \"+/error\" \"build output.log\"", "kind": "command"}
+{"text": "less \"release notes.txt\"", "kind": "command"}
+{"text": "more \"read me first.txt\"", "kind": "command"}
+{"text": "compare \"before.png\" \"after.png\" diff.png", "kind": "command"}
+{"text": "convert \"my photo.jpg\" -resize 50% \"small photo.jpg\"", "kind": "command"}
+{"text": "convert 'input file.png' output.jpg", "kind": "command"}
+{"text": "print \"hello world\"", "kind": "command"}
+{"text": "type \"ls\"", "kind": "command"}
+{"text": "stop \"the process\"", "kind": "command"}
+{"text": "start \"my service\"", "kind": "command"}
+{"text": "sleep 5 && echo \"done waiting\"", "kind": "command"}
+{"text": "sleep 2; say \"all finished\"", "kind": "command"}
+{"text": "file \"the final report.pdf\"", "kind": "command"}
+{"text": "file -b \"a and b.bin\"", "kind": "command"}
+{"text": "clear && echo \"fresh start\"", "kind": "command"}
+{"text": "read -p \"Continue? \" answer", "kind": "command"}
+{"text": "read -r \"line\"", "kind": "command"}
+{"text": "set -- \"one\" \"two three\"", "kind": "command"}
+{"text": "set \"a b c\"", "kind": "command"}
+{"text": "wait \"$pid\"", "kind": "command"}
+{"text": "history | grep \"git commit\"", "kind": "command"}
+{"text": "history 20 | grep 'docker run'", "kind": "command"}
+{"text": "help \"cd\"", "kind": "command"}
+{"text": "link \"source file.txt\" \"linked file.txt\"", "kind": "command"}
+{"text": "expand -t 4 \"tabbed file.txt\"", "kind": "command"}
+{"text": "paste -d \",\" \"first column.txt\" \"second column.txt\"", "kind": "command"}
+{"text": "paste -sd',' names.txt", "kind": "command"}
+{"text": "zip -r \"my archive.zip\" \"project folder\"", "kind": "command"}
+{"text": "zip \"backup of notes.zip\" \"notes.md\" \"todo list.md\"", "kind": "command"}
+{"text": "unzip \"my archive.zip\" -d \"extracted files\"", "kind": "command"}
+{"text": "unzip -l \"the final release.zip\"", "kind": "command"}
+{"text": "patch -p1 < \"fix for the bug.patch\"", "kind": "command"}
+{"text": "patch \"main file.c\" \"changes to apply.diff\"", "kind": "command"}
+{"text": "mount -t smbfs \"//user@server/share\" \"/Volumes/My Share\"", "kind": "command"}
+{"text": "mount | grep \"disk2s1\"", "kind": "command"}
+{"text": "at \"now + 1 hour\" < \"job list.txt\"", "kind": "command"}
+{"text": "at -f \"run backup.sh\" \"5pm tomorrow\"", "kind": "command"}
+{"text": "host \"example.com\"", "kind": "command"}
+{"text": "host -t MX \"gmail.com\"", "kind": "command"}
+{"text": "log show --predicate 'process == \"Safari\"' --last 5m", "kind": "command"}
+{"text": "log stream --predicate \"subsystem == 'com.apple.network'\"", "kind": "command"}
+{"text": "touch \"meeting notes and agenda.txt\"", "kind": "command"}
+{"text": "ssh -i \"~/.ssh/my key\" user@host.example.com \"uptime\"", "kind": "command"}
+{"text": "git commit -m \"Fix the bug where it doesn't save\"", "kind": "command"}
+{"text": "git log --grep=\"don't crash\" --oneline", "kind": "command"}
+{"text": "grep -r \"TODO: fix this\" \"src/my folder\"", "kind": "command"}
+{"text": "mkdir -p \"projects/a and b/final version\"", "kind": "command"}
+{"text": "make a new folder called \"Invoices 2024\" on my desktop", "kind": "english"}
+{"text": "make \"Weekly Report\" a pdf and put it in Documents", "kind": "english"}
+{"text": "make the file \"notes.txt\" readable by everyone please", "kind": "english"}
+{"text": "make me a script named \"cleanup\" that deletes old logs", "kind": "english"}
+{"text": "find every photo that has \"beach\" in its name", "kind": "english"}
+{"text": "find the biggest file in \"Downloads\" for me", "kind": "english"}
+{"text": "find out why \"npm start\" is failing", "kind": "english"}
+{"text": "find me anything containing the phrase 'quarterly results'", "kind": "english"}
+{"text": "open my last edited document called \"Cover Letter\"", "kind": "english"}
+{"text": "open \"Safari\" and go to the apple website", "kind": "english"}
+{"text": "open the file I was working on yesterday, the one called 'draft v2'", "kind": "english"}
+{"text": "sort my \"Downloads\" folder by date please", "kind": "english"}
+{"text": "sort everything in 'Pictures' into folders by year", "kind": "english"}
+{"text": "split \"big video.mov\" into five equal parts", "kind": "english"}
+{"text": "split the \"ledger.csv\" file by month", "kind": "english"}
+{"text": "split my screen into two windows, \"Terminal\" and \"Notes\"", "kind": "english"}
+{"text": "convert \"photo.heic\" to jpg for me", "kind": "english"}
+{"text": "convert all the \"png\" files in this folder to webp", "kind": "english"}
+{"text": "convert the document \"resume.docx\" into a pdf please", "kind": "english"}
+{"text": "who changed the file \"config.yml\" last?", "kind": "english"}
+{"text": "who deleted the branch \"feature/login\"?", "kind": "english"}
+{"text": "what is in the \"tmp\" folder right now", "kind": "english"}
+{"text": "what does the error \"permission denied\" mean here", "kind": "english"}
+{"text": "what's the difference between \"brew install\" and \"brew cask\"", "kind": "english"}
+{"text": "which app is holding \"report.xlsx\" open", "kind": "english"}
+{"text": "where did I save \"taxes 2023.pdf\"", "kind": "english"}
+{"text": "where is the \"node_modules\" folder in this project", "kind": "english"}
+{"text": "kill the process called \"chrome helper\" please", "kind": "english"}
+{"text": "write a short note called \"todo\" with my tasks for today", "kind": "english"}
+{"text": "write \"hello\" to a file named greeting.txt", "kind": "english"}
+{"text": "write a commit message for the changes to \"auth.ts\"", "kind": "english"}
+{"text": "look for \"invoice\" in all my documents", "kind": "english"}
+{"text": "look up the word \"ephemeral\" for me", "kind": "english"}
+{"text": "test if \"example.com\" is reachable", "kind": "english"}
+{"text": "test whether the file \"data.json\" is valid", "kind": "english"}
+{"text": "test my \"login\" function and show me failures", "kind": "english"}
+{"text": "watch for changes to 'package.json'", "kind": "english"}
+{"text": "install \"node\" using homebrew", "kind": "english"}
+{"text": "install the \"requests\" package for python please", "kind": "english"}
+{"text": "head over to the \"src\" directory and list the files", "kind": "english"}
+{"text": "last time I ran \"make\" it failed, can you check why", "kind": "english"}
+{"text": "less typing please: expand \"gst\" to git status", "kind": "english"}
+{"text": "more details about the \"build\" failure, please", "kind": "english"}
+{"text": "compare \"old.txt\" and \"new.txt\" and summarize what changed", "kind": "english"}
+{"text": "print every line of \"app.log\" that contains \"ERROR\"", "kind": "english"}
+{"text": "type out the full path of \"notes.md\" for me", "kind": "english"}
+{"text": "stop the \"postgres\" service, I don't need it", "kind": "english"}
+{"text": "start a new git branch called \"fix-typo\"", "kind": "english"}
+{"text": "file a bug report titled \"app crashes on launch\"", "kind": "english"}
+{"text": "clear out the \"cache\" folder, it's too big", "kind": "english"}
+{"text": "read the file \"secrets.txt\" and don't print the passwords", "kind": "english"}
+{"text": "set my default browser to \"Firefox\"", "kind": "english"}
+{"text": "history of the file \"main.py\": who touched it and when?", "kind": "english"}
+{"text": "help me rename \"IMG_001.jpg\" to something better", "kind": "english"}
+{"text": "link \"Documents\" into my home folder as 'docs'", "kind": "english"}
+{"text": "paste the clipboard into \"notes.txt\" at the end", "kind": "english"}
+{"text": "unzip \"download.zip\" somewhere I won't regret", "kind": "english"}
+{"text": "patch \"server.js\" so it doesn't crash on empty input", "kind": "english"}
+{"text": "mount the disk called \"Backup Drive\" if you can", "kind": "english"}
+{"text": "at 5pm remind me to \"call mom\"", "kind": "english"}

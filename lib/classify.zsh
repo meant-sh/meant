@@ -54,8 +54,14 @@ _meant_is_english() {
   local line=${1%%[[:space:]?.!]#} word
   # Contractions such as "what's" are not shell quoting.
   line=${line//(#b)([[:alpha:]])\'(s|t|re|ve|ll|d|m)((#e)|[[:space:]])/$match[1]$match[2]$match[3]}
-  [[ $line == *[\'\"\\\`\$\|\&\;\<\>\(\)\{\}\*\?\[\]\=\#\~\!]* ]] && return 1
-  local -a words=(${=line})
+  # People put quotes around names in English too, such as a folder called "Dog".
+  # Look for signs of shell in the rest of the line. Text in quotes that holds a
+  # variable, a command or a backslash stays in, so it still counts as shell.
+  local unquoted=${line//(\"[^\"\$\`\\]#\"|\'[^\']#\')/}
+  [[ $unquoted == *[\'\"\\\`\$\|\&\;\<\>\(\)\{\}\*\?\[\]\=\#\~\!]* ]] && return 1
+  # (z) keeps "two words" in quotes together, with the quotes still on. So a word
+  # in quotes never counts as an English word below. (Q) removes the quotes.
+  local -a words=("${(@z)line}")
   (( $#words >= 3 )) || return 1
   if (( ! ${_meant_english_commands[(Ie)${(L)words[1]}]} )); then
     _meant_is_long_english "${words[@]}"
@@ -64,7 +70,7 @@ _meant_is_english() {
   [[ $line == "who am i" ]] && return 1
   for word in $words[2,-1]; do [[ $word == -* || $word == . || $word == .. ]] && return 1; done
   # An existing file as the first argument means it is a command.
-  [[ -e $words[2] ]] && return 1
+  [[ -e ${(Q)words[2]} ]] && return 1
   _meant_is_counted_request "${words[@]}" && return 0
   for word in $words[2,-1]; do
     [[ ${(L)words[1]} == make && $word == (all|install|test) ]] && return 1
@@ -83,7 +89,7 @@ _meant_is_counted_request() {
   local word
   local -i found=0
   for word in "${@[3,-1]}"; do
-    [[ -e $word ]] && return 1             # a file to read
+    [[ -e ${(Q)word} ]] && return 1        # a file to read
     [[ $word != <-> ]] && (( found++ ))    # `last 1 2` lists two terminals on Linux
   done
   (( found > 0 ))
