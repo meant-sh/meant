@@ -65,7 +65,7 @@ The first suggestion that isn't a warning has an extra line in its note:
   Tip: run "meant settings" to change how meant.sh works
 ```
 
-Show the tip once, not once per terminal. Skip it for people who have already opened the settings. Don't print anything when a shell starts.
+Show the tip once, not once per terminal. Skip it for people who have already opened the settings.
 
 ## What it runs on
 
