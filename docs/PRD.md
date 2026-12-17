@@ -53,10 +53,12 @@ meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does,
 
 Support these ways to install:
 
-1. Oh My Zsh, as a custom plugin.
+1. Oh My Zsh, as a custom plugin, on macOS and Linux.
 2. A Homebrew tap used only for this project, on macOS and Linux. Its repo is `meant-sh/homebrew-tap`, because Homebrew needs the `homebrew-` prefix.
 3. Other zsh plugin managers.
 4. `git clone` and one `source` line.
+
+Don't make packages for Linux distributions in v1, such as `.deb` files or an AUR package. Linux users can use any of the ways above.
 
 Never require Oh My Zsh or any other plugin manager. It would shut out people who don't use one, and meant.sh has no need for it.
 

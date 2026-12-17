@@ -26,6 +26,8 @@ These steps will work once the first version is released. meant.sh doesn't need 
 
 ### With Oh My Zsh
 
+This works on macOS and Linux.
+
 1. Clone the repo into a folder called `meant`. Oh My Zsh won't find the plugin under any other name.
 
    ```sh
