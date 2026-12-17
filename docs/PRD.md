@@ -10,7 +10,7 @@ meant.sh is a zsh plugin that turns a typo or a plain-English request into the c
 
 Warp offers this behavior, but only inside its own terminal. Existing shell plugins need a hotkey or a prefix, and they miss most ambiguous input. meant.sh works at the shell layer, so it behaves the same in Ghostty, iTerm2, Terminal.app, or over SSH.
 
-The target user is a developer on macOS who uses zsh and picked their terminal on purpose.
+The target user is a developer on macOS or Linux who uses zsh and picked their terminal on purpose.
 
 ## Goals and non-goals
 
@@ -19,6 +19,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 **Goals**
 
 - Work in any terminal emulator by living entirely in zsh.
+- Work the same on macOS and Linux. Windows users can run it inside WSL. See [Platforms](#platforms).
 - Accept valid shell, typos, and plain English on the same line, with no prefix or hotkey required.
 - Never run a command the user has not seen.
 - Add no perceptible delay to commands that are already valid.
@@ -34,9 +35,19 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - An agent: no multi-step tasks, no file edits, no reading command output.
 - A chat interface or command explanations.
 - bash and fish support.
-- Linux and Windows support. v1 targets the tools and options that ship with macOS.
+- Windows outside WSL.
 - Reliable results from on-device or local models. Apple's `fm` is available as an [experimental provider](../README.md#experimental-fm), and users can point a provider at a local server, but v1 does not recommend either.
 - A guarantee that every secret is caught. See [Privacy](../README.md#privacy).
+
+## Platforms
+
+meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does, including Linux inside WSL on Windows.
+
+- Every feature must work on both, except a provider that only exists on one platform. `fm` only works on macOS.
+- Suggest commands that work on the user's system. macOS and Linux often need different options for the same tool. For example, `sed -i ''` is right on macOS and `sed -i` is right on Linux.
+- Tell the model whether the user is on macOS or Linux. Don't send the Linux distribution or any version in v1.
+- If `fm` is in the list on Linux, skip it and say so in the note.
+- Don't call the project a macOS tool in docs, messages or on the website.
 
 ## User experience
 
@@ -153,7 +164,7 @@ Try only the providers in the user's list, one at a time, in order.
 | Anthropic key needs a workspace ID | Try the next provider, and say in the note to set `workspace_id`. |
 | Reply is not a usable command | Try the next provider. |
 | The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
-| Apple's terms for `fm` have not been accepted | Try the next provider, and say so in the note. |
+| `fm` is not available on this computer, or Apple's terms for it have not been accepted | Try the next provider, and say so in the note. |
 | Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
 
 After a fallback, use the `destructive` setting of the provider that answered.

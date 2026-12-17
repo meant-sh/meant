@@ -8,7 +8,7 @@ $ git log --oneline -n 5
   Enter to run, Esc to cancel. Was: show me the last 5 commits
 ```
 
-It is a zsh plugin for macOS, so it works in any terminal app, such as Ghostty, iTerm2 or Terminal.app. There is no prefix to type and no hotkey to remember.
+It is a zsh plugin for macOS and Linux, and it works in any terminal app. On Windows, use it inside WSL. There is no prefix to type and no hotkey to remember.
 
 > **Status:** meant.sh is still being planned. There is nothing to install yet. This page describes how the first version will work.
 
@@ -17,7 +17,7 @@ It is a zsh plugin for macOS, so it works in any terminal app, such as Ghostty, 
 | You type | What happens |
 | --- | --- |
 | `git status` | It's a valid command, so it runs right away. |
-| `gti status` | The line becomes `git status`. Simple typos are fixed on your Mac. |
+| `gti status` | The line becomes `git status`. Simple typos are fixed on your computer. |
 | `show the 10 largest files here` | An AI model writes the command, and you confirm it. |
 | `make a folder called x` | It starts with a real command but reads as English, so the model writes the command. |
 | `\make a folder called x` | A line that starts with `\` always runs as typed. |
@@ -155,18 +155,18 @@ model = some-model
 api_key_env = WORK_LLM_KEY
 ```
 
-`format` is the style of API the service uses, either `anthropic` or `openai`. `base_url` must use HTTPS, except for a server on your own Mac. Leave out `api_key_env` if the server doesn't need a key.
+`format` is the style of API the service uses, either `anthropic` or `openai`. `base_url` must use HTTPS, except for a server on your own computer. Leave out `api_key_env` if the server doesn't need a key.
 
 ### Keeping API keys out of the file
 
 Don't put a key in the config file. These files often end up in public dotfiles repos. Use one of these settings instead:
 
 - `api_key_env` names the variable that holds the key.
-- `api_key_command` runs a command that prints the key. Use it with the macOS Keychain or a password manager.
+- `api_key_command` runs a command that prints the key. Use it with a password manager, the macOS Keychain or a Linux keyring.
 
 ### If something isn't set up or fails
 
-If none of your providers has an API key, lines meant.sh can't handle on your Mac run as typed, as if it weren't installed. Valid commands and typo fixes keep working. A listed provider that needs no key, such as `fm`, is used instead.
+If none of your providers has an API key, lines meant.sh can't handle on your computer run as typed, as if it weren't installed. Valid commands and typo fixes keep working. A listed provider that needs no key, such as `fm`, is used instead.
 
 If every provider fails, nothing runs. Your line stays in the prompt with a note saying why. Press Enter again to run it as typed.
 
@@ -174,10 +174,10 @@ A mistake in the provider settings also leaves your line in the prompt, with a n
 
 ## Privacy
 
-Only lines that meant.sh can't handle on your Mac are sent to a provider. Each request contains:
+Only lines that meant.sh can't handle on your computer are sent to a provider. Each request contains:
 
 - your line, after the checks below
-- the fact that you use macOS and zsh
+- whether you use macOS or Linux, and that your shell is zsh
 - fixed instructions that are the same for everyone
 
 Nothing else is sent. That includes your current folder, file names, shell history, environment variables, installed tools, command output and error messages.
@@ -185,7 +185,7 @@ Nothing else is sent. That includes your current folder, file names, shell histo
 Your line goes through two checks first:
 
 1. If it contains a credential in a format meant.sh recognizes, such as an Anthropic, AWS, GitHub or Stripe key, nothing is sent. Your line stays in the prompt with a note saying why.
-2. Any other value that looks sensitive is replaced with a placeholder. `extract payroll.zip, the password is Winter2026!` is sent as `extract payroll.zip, the password is VALUE_1`. The real value stays on your Mac and is put back into the command afterward.
+2. Any other value that looks sensitive is replaced with a placeholder. `extract payroll.zip, the password is Winter2026!` is sent as `extract payroll.zip, the password is VALUE_1`. The real value stays on your computer and is put back into the command afterward.
 
 Don't rely on this to catch everything. It is most likely to miss a password made of ordinary words, as in `protect it with hazelnut`. See the [test results](docs/TRD.md#test-results).
 
@@ -195,7 +195,7 @@ You can't turn these checks off. Every provider gets the same text, so trying a 
 
 > **Warning:** `fm` support is experimental and can be dangerous. The model often returns wrong commands, and some of them are destructive: they can delete files or throw away work that cannot be recovered. Read every command carefully before running it. If that is not acceptable, do not use `fm`.
 
-`fm` is the command for Apple's on-device model. It needs macOS 27 or later. It doesn't need an API key, and your requests stay on your Mac.
+`fm` is the command for Apple's on-device model. It only works on a Mac with macOS 27 or later. It doesn't need an API key, and your requests stay on your Mac.
 
 meant.sh never uses `fm` unless you add it to the list:
 

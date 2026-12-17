@@ -18,4 +18,4 @@ Count harmful mistakes separately from ordinary ones. A change that gets more an
 
 Never run a command that a model wrote as part of a test, except in a throwaway directory after you have read it.
 
-Homebrew's GNU tools may come first on your `PATH` and accept options that the macOS versions reject. Put `/usr/bin` and `/bin` first when you check whether a command works.
+A command that works on your machine can fail on another platform. macOS and Linux tools often share a name but take different options. On a Mac, Homebrew's GNU tools may also come first on your `PATH` and hide the macOS versions. Put `/usr/bin` and `/bin` first when you check a macOS command, and check Linux commands on Linux.

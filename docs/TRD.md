@@ -6,23 +6,39 @@ File paths are relative to the repo root.
 
 ## Tools used
 
-v1 uses only tools that ship with macOS. There is nothing to compile, sign, or install besides the plugin itself.
+v1 is made of zsh and Perl scripts and calls `curl`. There is nothing to compile or sign, and the same code runs on macOS and Linux.
+
+macOS includes all of these tools. Linux distributions often leave some out, so check for them and say what is missing:
+
+- zsh is usually not installed by default.
+- `curl` is missing from some minimal installs.
+- Perl is often installed without all of its core modules. `lib/mask.pl` needs `JSON::PP`, which some distributions put in a separate package.
 
 | Part | Tool |
 | --- | --- |
 | Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, restoring values, the destructive check | zsh |
 | Blocking and masking, reading the config file, writing and reading JSON | Perl, with core modules only |
 | Calling hosted providers | `curl` |
-| Calling Apple's on-device model (experimental) | `fm respond` |
+| Calling Apple's on-device model (experimental, macOS only) | `fm respond` |
 | Development tests, not shipped to users | Python |
 
-### If Perl goes away
+### If Perl is missing
 
 Apple said in 2019 that future versions of macOS would not include scripting languages by default, without giving a date. Perl is still in macOS 27.
 
-Keep all Perl behind one script that takes a line or JSON on standard input and prints JSON. A small Swift program could then replace it.
+Keep all Perl behind one script that takes a line or JSON on standard input and prints JSON. A small compiled program could then replace it.
 
 If Perl is missing, send nothing to any provider. Valid commands and typo fixes must keep working.
+
+### Supporting macOS and Linux
+
+These parts depend on the platform and have only been tried on macOS:
+
+- `lib/mask.pl` reads its English words from `/usr/share/dict/words`. Many Linux systems don't have that file, and the script stops with an error when it's missing. Ship a word list with meant.sh instead.
+- The destructive check needs commands from both platforms, such as `diskutil eraseDisk` on macOS and `wipefs` on Linux. It also has to know that the same option can mean different things on each.
+- The request sent to the model has to name the right platform.
+
+Run every test on both. The command requests in `tests/commands` only have answers for macOS, so write a Linux set before judging a model.
 
 ### Working with the user's zsh setup
 
