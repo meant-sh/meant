@@ -268,6 +268,7 @@ These ideas were tested and dropped because they did not help:
 - Smarter matching, which treated file names and numbers as types, knew words with the same meaning, and looked at pairs of words. On 100 new requests it got 74 right, against 73 without it, and it broke almost as many as it fixed.
 - More or fewer than 8 examples, or putting them in the message instead of the instructions.
 - Showing a one-line description of each command, written by `fm` without seeing the request. On 118 commands, about 3 in 10 descriptions said something false, such as calling `brew outdated` a check for npm packages. People would trust that line, so a false one is worse than none.
+- A line in the instructions about one tool, such as "Always give sips an --out file". `fm` applied it to everything. It changed 162 of 336 answers, such as `git push -u origin HEAD --out staging`. Fix mistakes like this in the cookbook or the checks instead.
 - Asking `fm` whether a command or its description matches the request, to show a hint. The best version flagged 39 of 59 wrong commands, but also 21 of 59 right ones. Most commands are right, so more than half of the hints would be false alarms.
 - Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
 

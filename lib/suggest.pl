@@ -260,6 +260,9 @@ sub restore {
 # Tools whose first argument picks a manual page, such as git-log for `git log`.
 my %HAS_SUBCOMMANDS = map { $_ => 1 } qw(git npm);
 
+# Shell words that can come right before a command, as in `do sips photo.png`.
+my %SHELL_WORD = map { $_ => 1 } qw(do then else elif if while until time ! {);
+
 # The long options in a command, as a list of [tool, option].
 sub long_options {
     my ($command) = @_;
@@ -268,7 +271,7 @@ sub long_options {
     my @found;
     for my $part (split /\|\||&&|[|;&()]|\$\(/, $command) {
         my @words = split ' ', $part;
-        shift @words while @words && ($words[0] =~ /\A\w+=/ || $WRAPPER{ $words[0] });
+        shift @words while @words && ($words[0] =~ /\A\w+=/ || $WRAPPER{ $words[0] } || $SHELL_WORD{ $words[0] });
         my $tool = shift @words // next;
         $tool =~ s{.*/}{};
         if ($HAS_SUBCOMMANDS{$tool}) {

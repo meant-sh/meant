@@ -25,6 +25,7 @@ python3 tests/plugin/test.py      # types into a real zsh, needs tmux
 python3 tests/plugin/settings_test.py   # the settings screen and saving, needs tmux
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
+python3 tests/plugin/options_test.py   # finds the options of each command in a loop
 python3 tests/plugin/score_intent.py   # does a request ask to delete something? runs fm
 ```
 
