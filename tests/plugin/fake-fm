@@ -21,6 +21,9 @@ case $request in
   (*commits*) print 'echo five commits' ;;
   (*secretfile*|*VALUE_1*) print "echo VALUE_1" ;;
   (*quoted*) print "sh -c 'echo VALUE_1'" ;;
+  (*wipe*twice*) print 'rm -rf precious && rm -rf precious' ;;
+  (*wipe*logs*) print 'rm -f *.log' ;;
+  (*neaten*) print 'rm -f *.log' ;;
   (*wipe*) print 'rm -rf precious' ;;
   (*squash*) print 'git reset --hard HEAD~3' ;;
   (*remove*) print './cleanup.sh' ;;

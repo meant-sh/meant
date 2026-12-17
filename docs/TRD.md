@@ -111,6 +111,20 @@ On a blind set, the first version detected 70 of 110 destructive commands and ca
 
 Measure the rules on a blind set of destructive and harmless commands, counting both misses and false alarms. Too many false alarms would teach people to press `y` without reading.
 
+### Using the Trash instead of rm
+
+`lib/trash.zsh` turns a blocked `rm` into a `trash` command. Do this only when both commands would act on the same files:
+
+- Accept only `rm` with the options `-r`, `-R` and `-f`, followed by names or simple patterns. `trash` doesn't accept these options or `--`.
+- Refuse a folder if `rm` had no `-r`. `rm *.log` skips a folder called `old.log`, but `trash *.log` would move it.
+- Refuse `**`, because searching many folders would hold up the prompt.
+- Expand patterns with the user's `GLOB_DOTS` and `CASE_GLOB` options, so the note counts the files that will match.
+- Run `/usr/bin/trash` by its full path if `trash` means something else on the user's computer.
+
+File names only appear in the note. Never give them to the model.
+
+Don't do the same for `git reset --hard` by adding `git stash`. That saves uncommitted changes, but not the commits that the reset drops.
+
 ### Running exactly what was shown
 
 zsh replaces text such as `!!` with an earlier command after Enter is pressed. That happens after the destructive check, so a suggestion could run something the user never saw.

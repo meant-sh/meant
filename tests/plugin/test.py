@@ -106,11 +106,11 @@ def main():
     s.enter("last 4 commits"); check("a bare count after `last` reads as English", s.wait("was: last 4 commits"), s)
 
     s = Shell()
-    s.enter("please wipe everything"); ok = s.wait("Blocked")
-    check("a destructive fm command is blocked", ok and "% please wipe everything" in s.screen() and (s.home / "precious").exists(), s)
+    s.enter("please wipe it twice"); ok = s.wait("Blocked")
+    check("a destructive fm command is blocked", ok and "% please wipe it twice" in s.screen() and (s.home / "precious").exists(), s)
 
     s = Shell(config="[meant]\ndestructive = allow\n")
-    s.enter("please wipe everything"); check("[meant] can't loosen fm", s.wait("Blocked"), s)
+    s.enter("please wipe it twice"); check("[meant] can't loosen fm", s.wait("Blocked"), s)
 
     s = Shell(config="[fm]\ndestructive = confirm\n")
     s.enter("please wipe everything"); ok = s.wait("Type y to run"); s.key("Enter", "Enter"); time.sleep(0.3)
@@ -125,11 +125,25 @@ def main():
     s = Shell()
     s.enter("squash the last three"); check("an unexpected destructive command says so", s.wait("This may not be what you asked for."), s)
     s = Shell()
-    s.enter("please wipe everything"); s.wait("Blocked"); check("an expected one does not", "may not be what you asked" not in s.screen(), s)
+    s.enter("please wipe it twice"); s.wait("Blocked"); check("an expected one does not", "may not be what you asked" not in s.screen(), s)
     s = Shell()
     s.enter("remove the old backups"); ok = s.wait("May delete something"); s.key("Enter"); time.sleep(0.4)
     check("an unclear command needs y if the request was to delete", ok and "Type y to run" in s.screen() and "cleanup.sh: " not in s.screen(), s)
     s.type("y"); check("y runs the unclear command", s.wait("no such file or directory: ./cleanup.sh"), s)
+
+    # None of these press y, so nothing is put in the real Trash.
+    s = Shell()
+    for name in "abcde": s.write(f"{name}.log", "x")
+    s.enter("wipe the logs please"); ok = s.wait("Moves 5 items to the Trash"); s.key("Enter", "Enter"); time.sleep(0.4)
+    check("a blocked rm becomes a move to the Trash", ok and "% trash *.log" in s.screen() and "a.log, b.log, c.log and 2 more · was: wipe the logs please" in s.screen(), s)
+    check("Enter can't run it", (s.home / "a.log").exists() and "Type y to run" in s.screen(), s)
+    s.type("n"); time.sleep(0.3); check("n brings the text back", s.screen().endswith("% wipe the logs please"), s)
+    s = Shell()
+    s.write("a.log", "x"); s.enter("neaten things up please"); check("an unexpected move to the Trash says so", s.wait("Moves 1 item to the Trash") and "may not be what you asked for" in s.screen(), s)
+    s = Shell()
+    s.enter("wipe the logs please"); check("rm stays blocked if no file matches", s.wait("Blocked"), s)
+    s = Shell(after="trash() { print -r -- my own trash; }")
+    s.enter("please wipe everything"); check("another command called trash is not used", s.wait("% /usr/bin/trash precious"), s)
 
     s = Shell(config="[fm]\ndestructive = allow\n")
     s.enter("please wipe everything"); ok = s.wait("Enter to run"); s.key("Enter"); time.sleep(0.4)

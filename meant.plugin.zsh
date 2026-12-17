@@ -5,6 +5,7 @@
 #
 #   lib/classify.zsh     is this line a command, a typo, or plain English?
 #   lib/destructive.zsh  could this command delete something?
+#   lib/trash.zsh        move files to the Trash instead of deleting them
 #   lib/suggest.pl       ask the model for a command
 #   lib/context.pl       find facts about the current project, such as "uses pnpm"
 #   lib/mask.pl          hide secrets from models that don't run on this computer
@@ -32,6 +33,7 @@ zmodload zsh/parameter zsh/zselect zsh/system
 autoload -Uz add-zle-hook-widget
 source "$_meant_dir/lib/classify.zsh"
 source "$_meant_dir/lib/destructive.zsh"
+source "$_meant_dir/lib/trash.zsh"
 
 # ---- State --------------------------------------------------------------------
 
@@ -283,6 +285,11 @@ _meant_offer() {
   fi
 
   if [[ $_meant_level == destructive && $mode == block ]]; then
+    # A blocked rm may have a version that can be undone.
+    if [[ $source == fm ]] && _meant_use_trash "$command"; then
+      _meant_offer_trash "$REPLY" "$extra" "$surprise" "${reply[@]}"
+      return
+    fi
     _meant_reset
     _meant_show_note danger $'\n  🛑 Blocked' normal ": $source suggested a command detected as destructive. It $_meant_reason.$surprise" \
       quiet $'\n  '"$(_meant_shorten "$command")"
@@ -312,6 +319,28 @@ _meant_offer() {
   if (( _meant_needs_y )); then note+=(normal 'Type ' key y normal ' to run, '); else note+=(key Enter normal ' to run, '); fi
   note+=(key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")")
   _meant_show_note "${note[@]}"
+}
+
+# Offer a command that moves files to the Trash, in place of a blocked rm. $2 is
+# extra text for the note and $3 a warning. The rest are the files it would move.
+_meant_offer_trash() {
+  emulate -L zsh
+  local command=$1 extra=$2 surprise=$3
+  shift 3
+  local count="$# items"
+  (( $# == 1 )) && count='1 item'
+  # Name the first few. (V) makes control characters in a file name visible.
+  local names=${(j:, :)${(@V)@[1,3]}}
+  (( $# > 3 )) && names+=" and $(( $# - 3 )) more"
+
+  _meant_suggestion=$command _meant_source=fm _meant_needs_y=1
+  BUFFER=$command CURSOR=$#command
+  _meant_wait_for_key suggested
+  local -a details=("$names")
+  [[ -n $extra ]] && details+=("$extra")
+  details+=("was: $_meant_line")
+  _meant_show_note normal $'\n  '"Moves $count to the Trash instead of deleting.$surprise Type " key y normal ' to run, ' \
+    key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")"
 }
 
 # Leave the line alone and offer to run it as typed.
@@ -421,7 +450,7 @@ _meant_accept_line() {
   if _meant_is_disabled; then
     _meant_accept=1    # turned off after the shell started
   elif [[ $CONTEXT == start ]]; then
-    _meant_bang_hist=$options[banghist]
+    _meant_bang_hist=$options[banghist] _meant_glob_dots=$options[globdots] _meant_case_glob=$options[caseglob]
     _meant_decide "$options[autocd]"
   else
     _meant_accept=1    # a continuation line, select or vared

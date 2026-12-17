@@ -87,13 +87,29 @@ Set `destructive` in the config file. It only affects commands that were detecte
 
 | Value | What happens to a suggestion detected as destructive |
 | --- | --- |
-| `block` | It isn't put in the prompt. Your line stays, with a note saying what was blocked and why. |
+| `block` | It isn't put in the prompt. Your line stays, with a note saying what was blocked and why. For a simple `rm` from `fm`, you get [a command that uses the Trash](#moving-files-to-the-trash-instead). |
 | `confirm` | It's shown with a warning, and only `y` runs it. |
 | `allow` | It's shown with a warning, and Enter runs it. |
 
 The setting in `[fm]` is for commands `fm` writes, and its default is `block`. The setting in `[meant]` is for fixed typos, and its default is `confirm`. They are separate, so `destructive = allow` in `[meant]` doesn't loosen `fm`.
 
 If the value isn't `block`, `confirm` or `allow`, meant.sh uses the default.
+
+### Moving files to the Trash instead
+
+When `fm` suggests a simple `rm` and the setting is `block`, meant.sh offers a command that moves the same files to the Trash. The note says how many files match and names the first few:
+
+```text
+$ trash *.log
+  Moves 5 items to the Trash instead of deleting. Type y to run, Esc to cancel
+  a.log, b.log, c.log and 2 more · was: delete the old log files
+```
+
+You can get the files back from the Trash until you empty it. They still take up space until then.
+
+The command stays blocked if it does more than delete files by name or a simple pattern, such as one with `sudo` or `&&`. It also stays blocked if a file doesn't exist or is a link, or if it would remove the current folder or your home folder.
+
+With `confirm` or `allow`, you get the `rm` command itself.
 
 ## About fm
 

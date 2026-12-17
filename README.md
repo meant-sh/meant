@@ -48,7 +48,7 @@ Type a command, a typo or plain English, then press Enter. When meant.sh suggest
 | Esc | Cancel and get your text back |
 | Any other key | Edit it first |
 
-If the model suggests a command detected as destructive, such as `rm` or `git reset --hard`, it's blocked. If a fixed typo is, you have to type `y` to run it. You can [change both](docs/CONFIGURATION.md#changing-what-happens-to-destructive-commands).
+If the model suggests a command detected as destructive, such as `git reset --hard`, it's blocked. For a simple `rm`, meant.sh offers to move the files to the Trash instead. If a fixed typo is, you have to type `y` to run it. You can [change both](docs/CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 
 If a suggestion fails, press Enter to ask for another one.
 
