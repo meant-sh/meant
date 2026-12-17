@@ -29,7 +29,7 @@ These steps will work once the first version is released. meant.sh doesn't need 
 1. Clone the repo into a folder called `meant`. Oh My Zsh won't find the plugin under any other name.
 
    ```sh
-   git clone https://github.com/tuxracer/meant-sh.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
+   git clone https://github.com/meant-sh/meant.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
    ```
 
 2. Add `meant` to the plugins in your `~/.zshrc`:
@@ -47,19 +47,19 @@ If your `~/.zshrc` sets `ENABLE_CORRECTION="true"`, remove that line. It turns o
 This works on macOS and Linux:
 
 ```sh
-brew install tuxracer/meant/meant
+brew install meant-sh/tap/meant
 ```
 
 Then add the `source` line it prints to your `~/.zshrc`.
 
 ### With another plugin manager or none
 
-Most zsh plugin managers can load meant.sh from its GitHub address, `tuxracer/meant-sh`.
+Most zsh plugin managers can load meant.sh from its GitHub address, `meant-sh/meant`.
 
 To install it by hand, clone the repo and load it from your `~/.zshrc`:
 
 ```sh
-git clone https://github.com/tuxracer/meant-sh.git ~/.local/share/meant
+git clone https://github.com/meant-sh/meant.git ~/.local/share/meant
 echo 'source ~/.local/share/meant/meant.plugin.zsh' >> ~/.zshrc
 ```
 

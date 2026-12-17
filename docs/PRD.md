@@ -54,7 +54,7 @@ meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does,
 Support these ways to install:
 
 1. Oh My Zsh, as a custom plugin.
-2. A Homebrew tap used only for this project, on macOS and Linux. Its repo is `tuxracer/homebrew-meant`, because Homebrew needs the `homebrew-` prefix.
+2. A Homebrew tap used only for this project, on macOS and Linux. Its repo is `meant-sh/homebrew-tap`, because Homebrew needs the `homebrew-` prefix.
 3. Other zsh plugin managers.
 4. `git clone` and one `source` line.
 
