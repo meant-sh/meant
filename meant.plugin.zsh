@@ -322,7 +322,7 @@ _meant_ask() {
     seconds=$(( SECONDS - started ))
     hint=''
     (( seconds >= 3 )) && hint=" ${seconds}s · Ctrl-C to stop"
-    _meant_show_note key "  $frames[frame++ % $#frames + 1]" quiet " fm$hint"
+    _meant_show_note key "  $frames[frame++ % $#frames + 1]" quiet " meant$hint"
     zle -R
     # Wait a twelfth of a second for the answer before drawing the next frame.
     zselect -t 8 -a ready -r $answer_fd && break

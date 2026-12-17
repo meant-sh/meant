@@ -137,7 +137,7 @@ def main():
     check("a typo fixed into rm needs y", (s.home / "precious").exists() and "Type y to run" in s.screen(), s)
 
     s = Shell()
-    s.enter("wait patiently for it"); spinning = s.wait(" fm", 1)
+    s.enter("wait patiently for it"); spinning = s.wait(" meant", 1)
     s.key("Enter", "Enter"); s.type("zzz"); ok = s.wait("Enter to run")
     check("keys pressed while waiting are thrown away", spinning and ok and "% echo waited" in s.screen() and "zzz" not in s.screen() and not ran(s, "waited"), s)
 

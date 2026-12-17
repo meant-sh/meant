@@ -117,20 +117,20 @@ Follow these limits:
 
 ### While waiting for an answer
 
-People will see this many times a day, so it has to make sense at a glance. Show a small spinner and the model's name right after the user's text, where they are already looking. Don't add a line below the prompt, because the screen would jump each time.
+People will see this many times a day, so it has to make sense at a glance. Show a small spinner and `meant` right after the user's text, where they are already looking. The name reminds people that meant.sh is handling the line, not zsh. Don't add a line below the prompt, because the screen would jump each time.
 
 Add detail only when it helps:
 
 | When | What to show after the user's text |
 | --- | --- |
-| Right away | `⠹ fm` |
-| After about 3 seconds | `⠹ fm 3s · Ctrl-C to stop` |
+| Right away | `⠹ meant` |
+| After about 3 seconds | `⠹ meant 3s · Ctrl-C to stop` |
 | The answer arrives | Nothing. The command replaces the line. |
 
 - Give the spinner one accent color and dim everything else.
 - Use spinner characters that are all the same width, so the text next to them doesn't move.
 - Don't use emoji here, or changing messages such as "Thinking...". They get tiring when seen often.
-- If the spinner can't be animated, show `… fm` instead.
+- If the spinner can't be animated, show `… meant` instead.
 
 ## Functional requirements
 
