@@ -98,14 +98,14 @@ If a provider times out, returns an error or gives an unusable answer, the next 
 ```ini
 [meant]
 providers = anthropic
-timeout = 3
-total_timeout = 10
 destructive = confirm
+; total_timeout: not set
 
 [anthropic]
 format = anthropic
 base_url = https://api.anthropic.com/v1
 api_key_env = ANTHROPIC_API_KEY
+timeout = 10
 ; workspace_id: not set
 ; model: to be chosen by testing
 
@@ -113,14 +113,18 @@ api_key_env = ANTHROPIC_API_KEY
 format = openai
 base_url = https://api.together.ai/v1
 api_key_env = TOGETHER_API_KEY
+timeout = 10
 ; model: to be chosen by testing
 
 [fm]
 format = fm
+timeout = 10
 destructive = block
 ```
 
-`timeout` is the limit for each provider and `total_timeout` is the limit for the whole request. Both are in seconds.
+`timeout` is how many seconds to wait for that provider before trying the next one. Providers you add yourself also get 10 seconds unless you set it.
+
+There is no limit on the whole request by default. To add one, set `total_timeout` in the `[meant]` section, also in seconds. You can always press Ctrl-C to stop waiting.
 
 Set `workspace_id` if your Anthropic key belongs to a whole organization and not to one workspace. Anthropic rejects requests made with these keys without it. The ID isn't a secret, so it can go in the file.
 
