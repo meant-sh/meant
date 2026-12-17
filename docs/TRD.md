@@ -8,7 +8,7 @@ File paths are relative to the repo root.
 
 The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
 
-These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and direct cookbook answers for `fm`. The model is not yet asked whether its command changes anything.
+These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and direct cookbook answers for `fm`. The model is not yet asked whether its own command changes anything, only whether the request asks for that.
 
 ## Tools used
 
@@ -121,6 +121,17 @@ Check the text of every command meant.sh suggests, including typo fixes, before 
 7. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
 The most serious result for any part decides the result for the whole command.
+
+### Comparing the command with the request
+
+Ask the model whether the request wants something deleted or overwritten, at the same time as asking for the command. Use the answer only to add caution:
+
+- If the request wants that and the check says "not sure", require `y`. Skip this for commands that only create something, such as `mkdir`.
+- If the request doesn't want that and the command is detected as destructive, say "This may not be what you asked for."
+
+Never let the request make a command look safer, and never skip a warning because the user asked for something to be deleted. The answer is a guess, so don't word the message as a fact.
+
+A list of words such as "delete" and "remove" was tried first. On a blind set it recognized 47 of 100 requests to delete something, with 25 false alarms on 100 others, because people also say "toss", "ditch" or "axe". `fm` recognized 89, with 14 false alarms. `tests/plugin/score_intent.py` runs that set.
 
 On a blind set, the first version detected 70 of 110 destructive commands and called one of them read-only. It flagged 6 of 100 harmless ones. The rules have been improved since, so they need a new set for a fair score. `tests/plugin/score.py` runs the old one.
 

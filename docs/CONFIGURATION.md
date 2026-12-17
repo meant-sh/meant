@@ -103,7 +103,7 @@ The check gives every suggestion one of three results:
 | --- | --- | --- |
 | Looks read-only | `ls`, `git log`, `grep`, `df` | Enter |
 | Detected as destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | `y`, unless you change the setting below |
-| Not sure | `npm run clean`, `./deploy.sh`, anything meant.sh doesn't recognize | Enter, with a note such as "may change things" |
+| Not sure | `npm run clean`, `./deploy.sh`, anything meant.sh doesn't recognize | Enter, with a note such as "may change things". If your request seemed to ask for something to be deleted, `y`. |
 
 See [how the check works](TRD.md#checking-for-destructive-commands).
 

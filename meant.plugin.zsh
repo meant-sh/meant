@@ -196,16 +196,25 @@ _meant_destructive_mode() {
 
 # ---- Suggestions --------------------------------------------------------------
 
-# Put a command in the prompt and wait for the user. $3 is extra text for the note.
+# Put a command in the prompt and wait for the user. $3 is extra text for the
+# note. $4 is what the user seemed to ask for: deletes, keeps, or unknown.
 _meant_offer() {
   emulate -L zsh
-  local command=$1 source=$2 extra=$3 mode
+  local command=$1 source=$2 extra=$3 intent=$4 mode
   _meant_destructive_mode $source; mode=$REPLY
   _meant_check_command "$command"
 
+  # Compare the command with what the user asked for. This only adds caution.
+  local surprise='' likely_deletes=0
+  if [[ $_meant_level == destructive && $intent == keeps ]]; then
+    surprise=$'\n  This may not be what you asked for.'
+  elif [[ $_meant_level == unsure && $intent == deletes && $_meant_reason != 'creates files or folders' ]]; then
+    likely_deletes=1
+  fi
+
   if [[ $_meant_level == destructive && $mode == block ]]; then
     _meant_reset
-    _meant_show_note danger $'\n  🛑 Blocked' normal ": $source suggested a command detected as destructive. It $_meant_reason." \
+    _meant_show_note danger $'\n  🛑 Blocked' normal ": $source suggested a command detected as destructive. It $_meant_reason.$surprise" \
       quiet $'\n  '"$(_meant_shorten "$command")"
     return
   fi
@@ -213,6 +222,7 @@ _meant_offer() {
   _meant_suggestion=$command _meant_source=$source
   _meant_needs_y=0
   [[ $_meant_level == destructive && $mode == confirm ]] && _meant_needs_y=1
+  (( likely_deletes )) && [[ $mode != allow ]] && _meant_needs_y=1
   BUFFER=$command CURSOR=$#command
   _meant_wait_for_key suggested
 
@@ -224,7 +234,9 @@ _meant_offer() {
 
   local -a note
   if [[ $_meant_level == destructive ]]; then
-    note=(danger $'\n  🛑 Detected as destructive' normal ": $_meant_reason. ")
+    note=(danger $'\n  🛑 Detected as destructive' normal ": $_meant_reason.$surprise ")
+  elif (( likely_deletes )); then
+    note=(danger $'\n  🛑 May delete something' normal ', because you asked for that. ')
   else
     note=(normal $'\n  ')
   fi
@@ -322,7 +334,7 @@ _meant_use_answer() {
       local -a extra=()
       [[ -n $fields[4] ]] && extra+=("$fields[4]")    # such as "git log has no option --x"
       [[ -n $hidden ]] && extra+=("$hidden")
-      _meant_offer "$command" fm "${(j: · :)extra}" ;;
+      _meant_offer "$command" fm "${(j: · :)extra}" "$fields[5]" ;;
     (blocked)
       _meant_reset
       _meant_show_note danger $'\n  Not sent' normal ': this looks like it contains an API key or another credential.' ;;
@@ -375,7 +387,7 @@ _meant_decide() {
         fi
         # An edited suggestion is checked again, so a small change can't skip it.
         _meant_check_command "$BUFFER"
-        if [[ $_meant_level == destructive ]]; then _meant_offer "$BUFFER" $_meant_source edited; return; fi ;;
+        if [[ $_meant_level == destructive ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi ;;
     esac
     _meant_reset
     _meant_line=$BUFFER

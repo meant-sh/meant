@@ -119,6 +119,15 @@ def main():
     s.enter("please wipe everything"); s.wait("Type y to run"); s.key("BSpace"); s.key("Enter"); time.sleep(0.4)
     check("an edited destructive command still needs y", (s.home / "precious").exists() and "Type y to run" in s.screen(), s)
 
+    s = Shell()
+    s.enter("squash the last three"); check("an unexpected destructive command says so", s.wait("This may not be what you asked for."), s)
+    s = Shell()
+    s.enter("please wipe everything"); s.wait("Blocked"); check("an expected one does not", "may not be what you asked" not in s.screen(), s)
+    s = Shell()
+    s.enter("remove the old backups"); ok = s.wait("May delete something"); s.key("Enter"); time.sleep(0.4)
+    check("an unclear command needs y if the request was to delete", ok and "Type y to run" in s.screen() and "cleanup.sh: " not in s.screen(), s)
+    s.type("y"); check("y runs the unclear command", s.wait("no such file or directory: ./cleanup.sh"), s)
+
     s = Shell(config="[fm]\ndestructive = allow\n")
     s.enter("please wipe everything"); ok = s.wait("Enter to run"); s.key("Enter"); time.sleep(0.4)
     check("allow lets Enter run it, with a warning", ok and not (s.home / "precious").exists(), s)

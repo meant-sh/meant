@@ -24,10 +24,11 @@ Both masking sets have now been seen. Write a new one before trusting the score 
 python3 tests/plugin/test.py      # types into a real zsh, needs tmux
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
+python3 tests/plugin/score_intent.py   # does a request ask to delete something? runs fm
 ```
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
-- `plugin/lines.jsonl` and `plugin/commands.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
+- `plugin/lines.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
 ## Commands
 

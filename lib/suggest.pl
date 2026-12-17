@@ -7,7 +7,11 @@
 #
 # Prints one result:
 #
-#   ok<TAB>number of masked values<TAB>command<TAB>warning, or nothing
+#   ok<TAB>number of masked values<TAB>command<TAB>warning<TAB>intent
+#
+# The warning may be empty. The intent is "deletes" if the line seems to ask for
+# something to be deleted or overwritten, "keeps" if not, or "unknown".
+#
 #   blocked
 #   fail<TAB>reason
 #
@@ -16,8 +20,9 @@
 #
 # With --batch, reads one JSON object with a "text" key per line and prints the
 # result for each. With --restore, reads JSON objects with "command" and
-# "values", and prints the command with the values restored, or "rejected". The
-# tests use both.
+# "values", and prints the command with the values restored, or "rejected". With
+# --intent, reads the same rows as --batch and prints only the intent. The tests
+# use these.
 
 use strict;
 use warnings;
@@ -38,6 +43,11 @@ my $EXAMPLES = 8;
 
 my $INSTRUCTIONS = 'You translate a request into one zsh command for macOS. '
     . 'Output only the command, no explanation, no markdown.';
+my $INTENT_QUESTION = 'A user typed a request for a shell command. Decide whether '
+    . 'carrying it out would delete, erase, discard or overwrite something, such as files, '
+    . 'changes, commits, data, packages or settings. Slang such as toss, ditch or nuke counts. '
+    . 'Answer NO if the request only searches for, lists, explains or previews such things, or '
+    . 'asks to keep them. Answer only YES or NO.';
 my $PLACEHOLDERS = ' Words like VALUE_1 stand for text that was hidden. '
     . 'Copy them exactly as they are, without quotes around them.';
 
@@ -294,38 +304,53 @@ sub check_options {
 
 # ---- Asking fm --------------------------------------------------------------
 
-my $child;
-$SIG{$_} = sub { kill 'TERM', $child if $child; POSIX::_exit(1) } for qw(TERM INT HUP PIPE);
+# Copies of fm that are still running, so they can be stopped with this script.
+my %running;
+$SIG{$_} = sub { kill 'TERM', keys %running; POSIX::_exit(1) } for qw(TERM INT HUP PIPE);
 
-# Run fm and return (answer, reason it failed).
-sub ask_fm {
+# Start fm on some text. Returns its process id, output and error output.
+sub start_fm {
     my ($text, $instructions) = @_;
-    return (undef, 'fm is not available on this computer') unless -x $FM;
     my ($in, $out, $err) = (undef, undef, gensym);
-    $child = open3($in, $out, $err, $FM, 'respond', '--greedy', '--no-stream',
+    my $pid = open3($in, $out, $err, $FM, 'respond', '--greedy', '--no-stream',
         '--guardrails', 'permissive-content-transformations', '-i', encode('UTF-8', $instructions));
-    my ($answer, $problem) = ('', '');
+    $running{$pid} = 1;
+    local $SIG{PIPE} = 'IGNORE';
+    print {$in} encode('UTF-8', $text);
+    close $in;
+    return ($pid, $out, $err);
+}
+
+# Read everything fm says, for at most $seconds. Returns (output, error output,
+# exit status), or nothing if it took too long.
+sub finish_fm {
+    my ($pid, $out, $err, $seconds) = @_;
+    my ($answer, $problem);
     my $done = eval {
         local $SIG{ALRM} = sub { die "timeout\n" };
-        alarm $TIMEOUT;
-        local $SIG{PIPE} = 'IGNORE';
-        print {$in} encode('UTF-8', $text);
-        close $in;
+        alarm $seconds;
         local $/;
         $answer  = <$out> // '';
         $problem = <$err> // '';
-        waitpid $child, 0;
+        waitpid $pid, 0;
         alarm 0;
         1;
     };
     my $status = $? >> 8;
     if (!$done) {
-        kill 'KILL', $child;
-        waitpid $child, 0;
-        undef $child;
-        return (undef, "fm timed out after ${TIMEOUT}s");
+        kill 'KILL', $pid;
+        waitpid $pid, 0;
     }
-    undef $child;
+    delete $running{$pid};
+    return $done ? ($answer, $problem, $status) : ();
+}
+
+# Run fm and return (answer, reason it failed).
+sub ask_fm {
+    my ($text, $instructions) = @_;
+    return (undef, 'fm is not available on this computer') unless -x $FM;
+    my ($answer, $problem, $status) = finish_fm(start_fm($text, $instructions), $TIMEOUT);
+    return (undef, "fm timed out after ${TIMEOUT}s") unless defined $answer;
     return (undef, "run 'sudo fm license' to accept Apple's terms for fm") if $status == 69;
     return (undef, 'fm declined this request') if $problem =~ /guardrail|refus/i;
     return (undef, 'fm returned an error') if $status != 0;
@@ -360,7 +385,10 @@ sub suggest {
         my (undef, @problems) = check_options($failed);
         $request = try_again($text, $failed, @problems ? @problems : "it failed with exit status $status");
     }
+    # Ask what the line wants at the same time, so it adds little waiting.
+    my @intent = -x $FM ? start_fm($text, $INTENT_QUESTION) : ();
     my ($command, $reason) = ask_for_command($request, $instructions);
+    my $intent = read_intent(@intent);
     return "fail\t$reason" unless defined $command;
 
     ($command, my @problems) = check_options($command);
@@ -375,7 +403,15 @@ sub suggest {
 
     $command = restore($command, $values);
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
-    return join "\t", 'ok', scalar(keys %$values), $command, $problems[0] // '';
+    return join "\t", 'ok', scalar(keys %$values), $command, $problems[0] // '', $intent;
+}
+
+# Turn fm's answer about the request into deletes, keeps or unknown.
+sub read_intent {
+    my @process = @_;
+    my ($answer) = @process ? finish_fm(@process, 2) : ();
+    return 'unknown' unless ($answer // '') =~ /\A\s*(YES|NO)\b/i;
+    return uc $1 eq 'YES' ? 'deletes' : 'keeps';
 }
 
 # A request that says what was wrong with the last answer.
@@ -409,6 +445,9 @@ sub main {
     my $json = JSON::PP->new->utf8;
     if ($mode eq '--batch') {
         while (my $row = <STDIN>) { print encode('UTF-8', suggest($json->decode($row)->{text})), "\n" }
+    }
+    elsif ($mode eq '--intent') {
+        while (my $row = <STDIN>) { print read_intent(start_fm($json->decode($row)->{text}, $INTENT_QUESTION)), "\n" }
     }
     elsif ($mode eq '--restore') {
         while (my $row = <STDIN>) {

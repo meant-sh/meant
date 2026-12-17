@@ -1,6 +1,11 @@
 #!/bin/zsh -f
 # Stands in for fm in tests. Answers depend only on the request.
 request=$(cat)
+# The plugin also asks whether the request wants something deleted.
+if [[ "$*" == *'Answer only YES or NO'* ]]; then
+  case $request in (*wipe*|*remove*) print YES ;; (*) print NO ;; esac
+  exit
+fi
 case $request in
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
   (*'This command is wrong'*) print 'ls -l' ;;
@@ -14,6 +19,8 @@ case $request in
   (*secretfile*|*VALUE_1*) print "echo VALUE_1" ;;
   (*quoted*) print "sh -c 'echo VALUE_1'" ;;
   (*wipe*) print 'rm -rf precious' ;;
+  (*squash*) print 'git reset --hard HEAD~3' ;;
+  (*remove*) print './cleanup.sh' ;;
   (*broken*) print 'echo "unfinished' ;;
   (*nothing*) ;;
   (*license*) exit 69 ;;
