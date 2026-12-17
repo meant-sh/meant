@@ -1,7 +1,5 @@
 # Working on meant.sh
 
-Only add something here if a coding agent couldn't quickly work it out from the code or the other docs. Leave out anything that will go stale as the project changes, and anything already written elsewhere.
-
 ## When you choose between correct and fast
 
 Choose correct. A wrong command can delete someone's work, and that is worse than waiting a little longer for the right one.
