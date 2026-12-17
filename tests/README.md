@@ -1,6 +1,6 @@
 # Tests
 
-Everything here was used to choose the design in the main README. All credentials are random or invented fakes.
+Everything here was used to choose the design in `docs/TRD.md`. All credentials are random or invented fakes.
 
 ## Masking
 
@@ -23,7 +23,7 @@ Both sets have now been seen. Write a new one before trusting the score of chang
 - `commands/requests.tsv`: 60 requests with a reference command each. Many have several correct answers, so judge what a command does, not whether it matches.
 - `commands/requests-seen.txt`: 90 earlier requests used during development, without references.
 
-There is no automatic scoring for commands. The results in the main README were graded by hand.
+There is no automatic scoring for commands. The results in `docs/TRD.md` were graded by hand.
 
 ## Word list
 
