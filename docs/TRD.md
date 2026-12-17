@@ -4,10 +4,6 @@ This document says how meant.sh works inside and why. See the [product requireme
 
 File paths are relative to the repo root.
 
-## What is not built yet
-
-Two parts of the first release are still missing: using a cookbook command directly when a request nearly matches it, and a larger cookbook. See [Raising its accuracy](#raising-its-accuracy).
-
 Plans for other providers and Linux are in the [roadmap](ROADMAP.md).
 
 ## Tools used
@@ -186,7 +182,8 @@ This only catches options that don't exist. It can't tell whether a real option 
 
 These are the results of tests on an M4 Max:
 
-- On 60 new requests it was right 22% of the time with a plain prompt, and 65% with a cookbook of examples in the prompt. Even with the cookbook, about one command in three is wrong.
+- On 100 requests written by someone who had not seen the cookbook, it was right 68 times. Before the cookbook grew from 420 to about 1,700 entries, it was right 59 times on the same requests.
+- With a plain prompt and no cookbook, it was right 22% of the time on an earlier set of 60.
 - Some wrong answers were destructive. For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
 - Other Macs may do worse. The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
 
@@ -194,16 +191,22 @@ These are the results of tests on an M4 Max:
 
 Build `fm` support for the highest accuracy we can reach:
 
-1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. On the 60 requests in `tests/commands/requests.tsv`, this got 41 right, against 39 for an earlier version that also used Apple's sentence embeddings. So it needs no compiled tool. This is tested, and the results above show the gain. The 420 entries used are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
-2. Grow the cookbook to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
-3. When a request nearly matches an entry, use that command without asking the model.
-4. Check the options in the command. See [Checking options](#checking-options).
+1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. The entries are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab.
+2. Check the options in the command. See [Checking options](#checking-options).
+3. Improve the lookup. This is not done yet. The right example is often in the cookbook but not found, because file names and numbers in the request match unrelated entries. For example, "lines 120 to 160 of server.log" finds entries about servers.
 
-Steps 2 and 3 are not built or tested yet. Keep each one only if it raises the score on a new blind set.
+Keep a change only if it raises the score on a new blind set.
 
-Two ideas were tested and dropped because they did not help: a second pass where `fm` checks its own answer, and choosing the tool before writing the command.
+These ideas were tested and dropped because they did not help:
 
-Check every entry on stock macOS, since a wrong example leads to wrong commands.
+- A second pass where `fm` checks its own answer.
+- Choosing the tool before writing the command.
+- Apple's sentence embeddings for finding examples. Shared words did as well.
+- Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
+
+Check every entry on stock macOS, since a wrong example leads to wrong commands. Most entries were run when they were written. Those for `gh`, cargo, PostgreSQL and commands that change settings or contact other computers were only checked against manuals or from knowledge.
+
+Don't put made-up users, hosts or folders in an entry unless its request names them. The model copies them into its answers.
 
 ### Calling it
 

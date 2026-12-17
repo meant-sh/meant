@@ -1,0 +1,100 @@
+undo my last commit but keep the changes staged	git reset --soft HEAD~1
+whats different between this branch and main, just the file names	git diff --name-only main...HEAD
+who last touched each line of src/auth/session.ts	git blame src/auth/session.ts
+stash everything including untracked files and call it "wip checkout form"	git stash push -u -m "wip checkout form"
+delete the local branches that are already merged into main, but not main itself	git branch --merged main --format='%(refname:short)' | grep -vx main | xargs git branch -d
+show me priya's commits from the last 2 weeks	git log -i --author=priya --since="2 weeks ago"
+i need to see what the last 3 commits actually changed, full diffs	git log -p -3
+put package-lock.json back to how it is on origin/main	git restore --source=origin/main package-lock.json
+change the last commit mesage to "Fix rate limit on login"	git commit --amend -m "Fix rate limit on login"
+which commit first added the string LEGACY_TOKEN_TTL	git log -S LEGACY_TOKEN_TTL --reverse --oneline | head -n 1
+unstage config/database.yml but dont lose my edits	git restore --staged config/database.yml
+push this new branch to origin and have it track	git push -u origin HEAD
+bring commit 4f9c2ab over from the other branch onto this one	git cherry-pick 4f9c2ab
+list my branches, most recently worked on first	git branch --sort=-committerdate
+rename the branch im on to billing-webhooks	git branch -m billing-webhooks
+show which untracked files and folders git would clean up, dont actually delete anything	git clean -nd
+how many commits has each person made in this repo	git shortlog -sn HEAD
+stop tracking .env.local in git but leave it on my disk	git rm --cached .env.local
+tag the current commit as v2.4.0 with the message "March release"	git tag -a v2.4.0 -m "March release"
+what did src/routes.py look like 5 commits ago	git show HEAD~5:src/routes.py
+grab the latest main from origin and replay my commits on top of it	git pull --rebase origin main
+commits on this branch i havent pushed yet	git log --oneline '@{u}..HEAD'
+undo commit 91be07d without rewriting history	git revert --no-edit 91be07d
+which 15 files get changed most often in this repo's history	git log --format= --name-only | grep . | sort | uniq -c | sort -rn | head -n 15
+files over 500 megs in my home folder	find ~ -type f -size +500M 2>/dev/null
+how big is each folder in here, biggest first	du -sh -- */ | sort -rh
+get rid of every .DS_Store under this directory	find . -name .DS_Store -type f -delete
+what files changed in the last 20 mins anywhere under logs/	find logs -type f -mmin -20
+rename all the .jpeg files here to .jpg	for f in *.jpeg; do mv -- "$f" "${f%.jpeg}.jpg"; done
+count the typescript files in src (.ts and .tsx), ignoring anything in node_modules	find src -name node_modules -prune -o -type f \( -name '*.ts' -o -name '*.tsx' \) -print | wc -l
+list everything here including hidden stuff with details, newest at the bottom	ls -latr
+make scripts/deploy.sh executable	chmod +x scripts/deploy.sh
+copy the whole assets folder to ~/Backups/assets-old and keep the original timestamps	cp -Rp assets ~/Backups/assets-old
+any empty folders under here?	find . -type d -empty
+make ~/.zshrc a symlink that points at ~/dotfiles/zshrc, theres nothing at ~/.zshrc yet	ln -s ~/dotfiles/zshrc ~/.zshrc
+I need to see which files in this project mention stripe_customer_id, just the names	grep -rl stripe_customer_id .
+move all the pdfs in my Downloads to ~/Documents/receipts	mv ~/Downloads/*.pdf ~/Documents/receipts/
+10 biggest files anywhere under this directory with their sizes	find . -type f -exec stat -f '%z %N' {} + | sort -rn | head -n 10
+create src/components/modal/tests, the parent folders dont exist either	mkdir -p src/components/modal/tests
+are build-a and build-b the same? just tell me which files differ	diff -rq build-a build-b
+find all the TODOs in the python files here, with line numbers	grep -rn --include='*.py' TODO .
+find files in ~/Pictures/export that are exact duplicates of eachother, going by checksum	find ~/Pictures/export -type f -exec md5 -r {} + | sort | awk '{n[$1]++; l[$1] = l[$1] $0 "\n"} END {for (h in n) if (n[h] > 1) printf "%s", l[h]}'
+delete .log files older than 30 days in ~/app/logs	find ~/app/logs -type f -name '*.log' -mtime +30 -delete
+when was invoice-0342.pdf created	stat -f '%SB' invoice-0342.pdf
+access.log has the status code in the 9th field, count how many of each there are, most common first	awk '{print $9}' access.log | sort | uniq -c | sort -rn
+replace http:// with https:// in every .md file under docs	find docs -type f -name '*.md' -exec sed -i '' 's|http://|https://|g' {} +
+lines 120 to 160 of server.log	sed -n '120,160p' server.log
+response.json is all on one line, print it nicely formated	jq . response.json
+just the emails from users.csv, theyre the third column, skip the header	awk -F, 'NR > 1 {print $3}' users.csv
+print hosts.txt without the duplicate lines but keep the order	awk '!seen[$0]++' hosts.txt
+how many lines of go code in total under this folder	find . -type f -name '*.go' -exec cat {} + | wc -l
+watch app.log live but only show lines with ERROR in them	tail -f app.log | grep ERROR
+add up the second column of expenses.csv	awk -F, '{s += $2} END {print s}' expenses.csv
+names of everything in dependencies in package.json, one per line	jq -r '.dependencies | keys[]' package.json
+make names.txt all uppercase and save it as names-upper.txt	tr '[:lower:]' '[:upper:]' < names.txt > names-upper.txt
+which lines are in old.txt but not in new.txt, order doesnt matter	comm -23 <(sort old.txt) <(sort new.txt)
+import.sql has windows line endings, fix it in place	sed -i '' $'s/\r$//' import.sql
+search error.log for timeout, any case, and show 3 lines either side of each hit	grep -i -C 3 timeout error.log
+pull all the unique ip addresses out of auth.log	grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' auth.log | sort -u
+sort scores.tsv by the 4th column, its a number, highest first	sort -t $'\t' -k4,4nr scores.tsv
+dont let my mac go to sleep for the next 2 hours	caffeinate -i -t 7200
+what version of macos am i on	sw_vers -productVersion
+copy my public ssh key to the clipboard, its ~/.ssh/id_ed25519.pub	pbcopy < ~/.ssh/id_ed25519.pub
+switch to dark mode	osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+how much battery do i have left	pmset -g batt
+make finder show hidden files	defaults write com.apple.finder AppleShowAllFiles -bool true && killall Finder
+open this folder in finder	open .
+wifi is being flaky, turn it off and back on (its en0)	networksetup -setairportpower en0 off && sleep 2 && networksetup -setairportpower en0 on
+shrink hero.png to 1200 pixels wide and save it as hero-small.png	sips --resampleWidth 1200 hero.png --out hero-small.png
+what chip does this mac have and how much ram	system_profiler SPHardwareDataType | grep -E 'Chip|Memory'
+mute the sound	osascript -e 'set volume output muted true'
+let me drag a box to screenshot part of the screen and put it straight on the clipboard	screencapture -ic
+mac wont open ~/Downloads/Tiled.app because it was downloaded from the internet, clear the quarantine flag on it	xattr -dr com.apple.quarantine ~/Downloads/Tiled.app
+how much space is left on my main drive	df -h /
+whats using port 3000	lsof -nP -iTCP:3000 -sTCP:LISTEN
+kill whatever is listening on 8080	lsof -t -iTCP:8080 -sTCP:LISTEN | xargs kill
+top 5 processes by memory	ps -Amo pid,rss,comm | head -n 6
+is postgres running?	pgrep -fl postgres
+force kill every node process	killall -9 node
+show every tcp port something is listening on and which program it is	lsof -nP -iTCP -sTCP:LISTEN
+run ./train.sh in the background so it keeps going after i close the terminal, send all output to train.log	nohup ./train.sh > train.log 2>&1 &
+how long has process 4821 been running	ps -o etime= -p 4821
+which process is eating the most cpu right now	ps -Aro pid,pcpu,comm | head -n 2
+what files does pid 7130 have open	lsof -p 7130
+whats my public ip	curl -s https://ifconfig.me
+what's this machine's local ip adress on wifi (en0)	ipconfig getifaddr en0
+just the response headers from https://api.northwind.dev/health	curl -sI https://api.northwind.dev/health
+post {"name":"Ana","role":"admin"} as json to localhost:4000/users	curl -X POST -H 'Content-Type: application/json' -d '{"name":"Ana","role":"admin"}' http://localhost:4000/users
+sync whats inside dist up to /var/www/shop on deploy@203.0.113.24, only sending files that changed	rsync -avz dist/ deploy@203.0.113.24:/var/www/shop/
+tunnel local port 5433 to postgres on db.internal:5432, going through bastion.example.com	ssh -N -L 5433:db.internal:5432 bastion.example.com
+what mail servers does example.org use	dig +short MX example.org
+time how long https://example.com takes to respond, i only want the total seconds	curl -s -o /dev/null -w '%{time_total}\n' https://example.com
+zip up the reports folder as reports.zip but leave out the .DS_Store files	zip -r reports.zip reports -x '*.DS_Store'
+extract backup-2026-11.tar.gz into ~/restore, that folder doesnt exist yet	mkdir -p ~/restore && tar -xzf backup-2026-11.tar.gz -C ~/restore
+whats inside vendor.zip? dont unpack it	unzip -l vendor.zip
+make a tar.gz of the storefront folder without node_modules or .git	tar -czf storefront.tar.gz --exclude node_modules --exclude .git storefront
+which brew packages are out of date	brew outdated
+last 100 lines of logs from the api container and keep following	docker logs -f --tail 100 api
+what npm packages do i have installed globally	npm ls -g --depth=0
+set up a virtualenv in .venv and install requirements.txt into it	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt

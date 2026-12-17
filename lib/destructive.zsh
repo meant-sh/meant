@@ -167,7 +167,7 @@ _meant_check_overwrite() {
     (/dev/(null|stdout|stderr|tty)|[0-9]|-) ;;
     (/dev/*) _meant_raise destructive 'writes over a device' ;;
     (*[\$\`]*) _meant_raise unsure 'writes to a file' ;;
-    (*) if [[ -s $target ]]; then _meant_raise destructive "overwrites ${target:t}"; else _meant_raise unsure 'writes to a file'; fi ;;
+    (*) if [[ -f $target && -s $target ]]; then _meant_raise destructive "overwrites ${target:t}"; else _meant_raise unsure 'writes to a file'; fi ;;
   esac
 }
 

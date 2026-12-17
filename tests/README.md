@@ -32,6 +32,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 
 ## Commands
 
+- `commands/requests-2.tsv`: 100 requests with a reference command each, used to compare the two sizes of cookbook.
 - `commands/requests.tsv`: 60 requests with a reference command each. Many have several correct answers, so judge what a command does, not whether it matches.
 - `commands/requests-seen.txt`: 90 earlier requests used during development, without references.
 

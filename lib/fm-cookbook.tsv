@@ -58,11 +58,11 @@ how big is the trash	du -sh ~/.Trash
 which apps take up the most space	du -sh /Applications/*.app 2>/dev/null | sort -rh | head -n 15
 how big is the git history of this repo	du -sh .git
 show folders bigger than 1gb in my home directory	du -hd 2 -t 1G ~ 2>/dev/null | sort -rh
-search for TODO in all files here	grep -rn 'TODO' .
-find where useAuth is used in src	grep -rnw 'useAuth' src
-search for apiKey but ignore node_modules and .git	grep -rn --exclude-dir=node_modules --exclude-dir=.git 'apiKey' .
+search for TODO in all files here	grep -rIn 'TODO' .
+find where useAuth is used in src	grep -rInw 'useAuth' src
+search for apiKey but ignore node_modules and .git	grep -rIn --exclude-dir=node_modules --exclude-dir=.git 'apiKey' .
 count lines with ERROR in app.log	grep -c 'ERROR' app.log
-which files contain the word deprecated	grep -rlw 'deprecated' .
+which files contain the word deprecated	grep -rIlw 'deprecated' .
 show lines in app.log that don't contain DEBUG	grep -v 'DEBUG' app.log
 show 3 lines of context around panic in crash.log	grep -C 3 'panic' crash.log
 grep for either warn or error in server.log	grep -E 'warn|error' server.log
@@ -85,12 +85,12 @@ print the second column of data.txt	awk '{print $2}' data.txt
 get the first and third columns from sales.csv	cut -d, -f1,3 sales.csv
 add up the numbers in column 3 of sales.csv	awk -F, '{s+=$3} END {print s}' sales.csv
 average of the second column in times.txt	awk '{s+=$2; n++} END {if (n) print s/n}' times.txt
-show rows of sales.csv where the 4th column is over 1000	awk -F, '$4 > 1000' sales.csv
-remove duplicate lines from emails.txt but keep the order	awk '!seen[$0]++' emails.txt
+show rows of sales.csv where the 4th column is over 1000	awk -F, '$4+0 > 1000' sales.csv
+remove duplicate lines from emails.txt but keep the order	awk '!seen[$0]++' emails.txt > emails.tmp && mv emails.tmp emails.txt
 show lines longer than 120 characters in main.go	awk 'length > 120 {print FILENAME ":" FNR ": " $0}' main.go
 sort scores.txt numerically highest first	sort -rn scores.txt
 sort data.csv by the third column as numbers but leave the header on top	(head -n 1 data.csv; tail -n +2 data.csv | sort -t, -k3,3n)
-shuffle the lines in songs.txt	sort -R songs.txt
+shuffle the lines in songs.txt	awk 'BEGIN {srand()} {print rand() "\t" $0}' songs.txt | sort -n | cut -f2-
 show only lines that appear more than once in ids.txt	sort ids.txt | uniq -d
 word frequency in essay.txt	tr -cs '[:alpha:]' '\n' < essay.txt | tr '[:upper:]' '[:lower:]' | sort | uniq -c | sort -rn | head -n 20
 show the first 20 lines of data.csv	head -n 20 data.csv
@@ -100,7 +100,7 @@ print everything but the header of users.csv	tail -n +2 users.csv
 print notes.txt in reverse line order	tail -r notes.txt
 how many lines in main.py	wc -l main.py
 count lines of code in all swift files	find . -type f -name '*.swift' -exec cat {} + | wc -l
-make names.txt all uppercase	tr '[:lower:]' '[:upper:]' < names.txt
+make names.txt all uppercase	tr '[:lower:]' '[:upper:]' < names.txt > names.tmp && mv names.tmp names.txt
 join the lines of ids.txt with commas	paste -sd, - < ids.txt
 view users.csv as an aligned table	column -t -s, users.csv
 pretty print data.json	jq . data.json
@@ -341,25 +341,24 @@ install everything in my Brewfile	brew bundle install --file=Brewfile
 make a new ssh key for sam@example.com	ssh-keygen -t ed25519 -C 'sam@example.com'
 copy my ssh key to deploy@192.168.1.50	ssh-copy-id deploy@192.168.1.50
 ssh into 192.168.1.50 as deploy on port 2222	ssh -p 2222 deploy@192.168.1.50
-log into ec2-host.example.com with the key aws.pem	ssh -i ~/.ssh/aws.pem ec2-user@ec2-host.example.com
-forward local port 5433 to postgres on db.example.com	ssh -N -L 5433:localhost:5432 deploy@db.example.com
+log into ec2-host.example.com with the key aws.pem	ssh -i aws.pem ec2-user@ec2-host.example.com
+forward local port 5433 to postgres on db.example.com	ssh -N -L 5433:localhost:5432 db.example.com
 add my ssh key to the agent and the keychain	ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 which ssh keys are loaded	ssh-add -l
 test my ssh connection to github	ssh -T git@github.com
 remove the old host key for 192.168.1.50	ssh-keygen -R 192.168.1.50
 show the fingerprint of my ssh key	ssh-keygen -lf ~/.ssh/id_ed25519.pub
-copy dump.sql to /tmp on web1.example.com	scp dump.sql deploy@web1.example.com:/tmp/
-copy the whole uploads folder down from web1.example.com	scp -r deploy@web1.example.com:/srv/app/uploads .
-mirror dist to the server and delete extra files there	rsync -avz --delete dist/ deploy@web1.example.com:/var/www/html/
-preview what rsync would change when mirroring dist to the server	rsync -avzn --delete dist/ deploy@web1.example.com:/var/www/html/
+copy dump.sql to /tmp on web1.example.com	scp dump.sql web1.example.com:/tmp/
+copy the whole uploads folder down from web1.example.com	scp -r web1.example.com:uploads .
+mirror the dist folder to web1.example.com and delete extra files there	rsync -avz --delete dist/ web1.example.com:dist/
+preview what rsync would change when mirroring dist to web1.example.com	rsync -avzn --delete dist/ web1.example.com:dist/
 back up Documents to my external drive BACKUP	rsync -a --progress ~/Documents/ /Volumes/BACKUP/Documents/
-rsync this project to the server but skip node_modules and .git	rsync -avz --exclude node_modules --exclude .git ./ deploy@web1.example.com:/srv/app/
-rsync big.iso to the server over ssh port 2222 and show progress	rsync -avP -e 'ssh -p 2222' big.iso deploy@web1.example.com:/srv/files/
+rsync this project to web1.example.com but skip node_modules and .git	rsync -avz --exclude node_modules --exclude .git ./ web1.example.com:project/
+rsync big.iso to web1.example.com over ssh port 2222 and show progress	rsync -avP -e 'ssh -p 2222' big.iso web1.example.com:
 convert logo.png to jpg	sips -s format jpeg logo.png --out logo.jpg
 convert all heic photos here to jpg	for f in *.(heic|HEIC); do sips -s format jpeg "$f" --out "${f%.*}.jpg"; done
 resize banner.png to 1200 wide	sips --resampleWidth 1200 banner.png --out banner-1200.png
 shrink photo.jpg so the longest side is 800 pixels	sips -Z 800 photo.jpg --out photo-800.jpg
-resize every jpg to max 1600px into a folder called small	mkdir -p small && sips -Z 1600 *.jpg --out small
 what are the dimensions of hero.png	sips -g pixelWidth -g pixelHeight hero.png
 rotate scan.jpg 90 degrees clockwise	sips -r 90 scan.jpg --out scan-rotated.jpg
 crop avatar.png to a 400x400 square from the center	sips -c 400 400 avatar.png --out avatar-400.png
@@ -418,3 +417,1295 @@ save my installed python packages to requirements.txt	python3 -m pip freeze > re
 run just the python tests in tests/test_auth.py	python3 -m pytest tests/test_auth.py
 check script.py for syntax errors without running it	python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' script.py
 list the tables in app.db	sqlite3 app.db .tables
+take back my last commit but leave the files edited	git reset HEAD~1
+uncommit the last thing I committed, don't lose any work	git reset --soft HEAD~1
+uncommit the last 2 commits, I want to redo them as one	git reset --soft HEAD~2
+undo a commit I already pushed without rewriting history	git revert --no-edit HEAD
+back out commit 9f8e7d6	git revert --no-edit 9f8e7d6
+revert the last 3 commits with new commits	git revert --no-edit HEAD~3..HEAD
+revert merge commit 8b7c6d5	git revert --no-edit -m 1 8b7c6d5
+undo the amend I just did	git reset --soft 'HEAD@{1}'
+undo the merge I just did, I haven't pushed it	git reset --keep ORIG_HEAD
+the rebase I just finished was a mistake, put my branch back how it was	git reset --keep '@{1}'
+I ran git reset --hard by accident, get my commits back	git reset --keep ORIG_HEAD
+move my branch back to commit 6a5b4c3 but keep all the changes in my files	git reset 6a5b4c3
+I committed to main by mistake, move the last commit to a new branch called fix-nav	git branch fix-nav && git reset --keep HEAD~1 && git switch fix-nav
+move my last 2 commits onto a new branch called invoice-export and take them off this one	git branch invoice-export && git reset --keep HEAD~2 && git switch invoice-export
+I committed on main but meant the payments branch, move that one commit over	git switch payments && git cherry-pick main && git branch -f main main~1
+take secrets.json out of my last commit but keep the file	git restore --staged --source=HEAD~1 secrets.json && git commit --amend --no-edit
+put README.md back to how it was 2 commits ago	git restore --source=HEAD~2 README.md
+get the old version of src/cart.ts from commit d3c2b1a	git restore --source=d3c2b1a src/cart.ts
+bring back src/legacy.js, it was deleted in some old commit	git checkout "$(git rev-list -n 1 HEAD -- src/legacy.js)~1" -- src/legacy.js
+reset this branch to match the remote and throw away my local commits and changes	git fetch origin && git reset --hard '@{u}'
+undo git add	git restore --staged :/
+unstage everything	git restore --staged :/
+take styles.css out of the staging area	git restore --staged styles.css
+throw away all my uncommitted changes, staged and unstaged	git reset --hard HEAD
+discard every change and delete new files too, back to a clean checkout	git reset --hard HEAD && git clean -fd
+discard my edits in the src folder only	git restore src/
+revert README.md to the last committed version, even if it's staged	git restore --staged --worktree README.md
+I deleted src/utils.js by accident and haven't committed, get it back	git restore --staged --worktree src/utils.js
+restore all the files I deleted but didn't commit	git ls-files -z --deleted | xargs -0 git restore --
+pick which of my changes to throw away	git restore -p
+I forgot a file, add src/theme.css to the last commit	git add src/theme.css && git commit --amend --no-edit
+fix the author on my last commit to Sam Lee sam@example.com	git commit --amend --only --no-edit --author='Sam Lee <sam@example.com>'
+I committed with the wrong email, redo the last commit's author from my current git settings	git commit --amend --only --no-edit --reset-author
+edit the last commit message in my editor	git commit --amend --only
+reword the last commit message to update pricing table	git commit --amend --only -m 'update pricing table'
+change the message of a commit from 3 commits back	git rebase -i HEAD~3
+short git status with the branch name	git status -sb
+anything uncommitted here	git status --short
+commit all my changes to tracked files with message tidy up forms	git commit -am 'tidy up forms'
+add everything and commit it as initial layout	git add -A && git commit -m 'initial layout'
+commit and push everything with the message add dark mode	git add -A && git commit -m 'add dark mode' && git push
+commit only README.md with message update install steps	git commit README.md -m 'update install steps'
+commit what's staged with the title speed up search and the description cache results for five minutes	git commit -m 'speed up search' -m 'cache results for five minutes'
+commit with message wip but skip the pre-commit hooks	git commit --no-verify -m 'wip'
+stage the whole src folder	git add src/
+add all the css files to the next commit	git add '*.css'
+git add everything except config.json	git add -A -- ':!config.json'
+stage only part of src/app.ts	git add -p src/app.ts
+delete old-notes.txt from the repo and from disk	git rm old-notes.txt
+delete the fixtures folder from git and disk	git rm -r fixtures
+change the case of a filename in git, Header.tsx to header.tsx	git mv Header.tsx header.tsx
+make scripts/deploy.sh executable in git	chmod +x scripts/deploy.sh && git update-index --chmod=+x scripts/deploy.sh
+stop git from noticing my local changes to config/local.yml	git update-index --skip-worktree config/local.yml
+start tracking changes to config/local.yml again after skip-worktree	git update-index --no-skip-worktree config/local.yml
+untrack the node_modules folder but leave it on disk	git rm -r --cached node_modules
+I updated .gitignore but the files are still tracked, reapply it	git rm -r -q --cached . && git add .
+add dist/ to gitignore	echo 'dist/' >> .gitignore
+ignore scratch.txt only on my machine without touching .gitignore	echo 'scratch.txt' >> "$(git rev-parse --git-path info/exclude)"
+list every file git is ignoring	git ls-files --others --ignored --exclude-standard
+list all files tracked by git	git ls-files
+show recent commit history	git log --oneline -n 20
+show me the last commit	git show HEAD
+what files were in the last commit	git show --stat HEAD
+show exactly what changed in commit 3c4d5e6	git show 3c4d5e6
+git log with dates and authors on one line	git log --date=short --format='%h %ad %an %s'
+every change ever made to src/cart.ts with diffs	git log -p --follow -- src/cart.ts
+which commits touched the docs folder	git log --oneline -- docs/
+find commits that mention checkout in the message	git log --oneline -i --grep='checkout'
+search commit messages for JIRA-412 on every branch	git log --oneline --all --grep='JIRA-412'
+search the whole history for the string STRIPE_KEY	git log --oneline --all -S'STRIPE_KEY'
+was a password ever committed, look through all history	git log --oneline --all -i -G'password'
+when was src/legacy.js deleted and by who	git log -n 1 --diff-filter=D --format='%h %ad %an %s' -- src/legacy.js
+which commit first added src/cart.ts	git log --follow --diff-filter=A --format='%h %ad %an %s' -- src/cart.ts | tail -n 1
+commits between october 1 and october 31 2026	git log --oneline --since='2026-10-01 00:00' --until='2026-10-31 23:59:59'
+commits since november 15	git log --oneline --since='2026-11-15 00:00'
+what was committed yesterday	git log --oneline --since='yesterday 00:00' --until='today 00:00'
+commits by priya	git log --oneline --author='priya'
+show only merge commits	git log --oneline --merges
+when was this repo started	git log --reverse --date=short --format='%ad' | head -n 1
+when was the last commit	git log -1 --format='%cd (%cr)'
+just the message of the last commit	git log -1 --format=%B
+full hash of the latest commit	git rev-parse HEAD
+copy the current commit hash to the clipboard	git rev-parse HEAD | tr -d '\n' | pbcopy
+history of lines 40 to 60 in src/app.ts	git log -L 40,60:src/app.ts
+commits on develop that aren't on main	git log --oneline main..develop
+which of my commits are not in main yet	git log --oneline main..HEAD
+is commit 5d6e7f8 in main	git merge-base --is-ancestor 5d6e7f8 main && echo yes || echo no
+print config.yml as it was in release v2.0.0	git show v2.0.0:config.yml
+search for parseDate in the develop branch without switching to it	git grep -n 'parseDate' develop
+git grep for console.log only in ts files	git grep -nF 'console.log' -- '*.ts'
+what have I changed since my last commit	git diff HEAD
+diff what I'm about to commit	git diff --cached
+show my changes word by word	git diff --word-diff
+diff ignoring whitespace	git diff -w
+check my changes for trailing whitespace or leftover conflict markers	git diff HEAD --check
+diff everything except package-lock.json	git diff -- . ':!package-lock.json'
+copy my diff to the clipboard	git diff HEAD | pbcopy
+compare commit a1b2c3d with commit e4f5a6b	git diff a1b2c3d e4f5a6b
+compare develop and main	git diff main develop
+what did the checkout branch change compared to main	git diff main...checkout
+which files changed in the last 5 commits	git diff --name-only HEAD~5 HEAD
+what changed between v2.0.0 and v2.1.0	git diff --stat v2.0.0 v2.1.0
+which files did this branch delete compared to main	git diff --name-only --diff-filter=D main...HEAD
+what would git pull bring in	git fetch && git log --oneline 'HEAD..@{u}'
+make patch files for my last 2 commits	git format-patch -2
+check whether fix.patch applies cleanly	git apply --check fix.patch
+apply fix.patch	git apply fix.patch
+diff two files that aren't in git, old.txt and new.txt	git diff --no-index old.txt new.txt
+put my changes aside for now	git stash
+stash my work including new files	git stash push -u
+stash with a message saying nav experiment	git stash push -m 'nav experiment'
+stash only what's staged	git stash push --staged
+stash my changes but leave the staged ones in place too	git stash push --keep-index
+stash just the src folder	git stash push -- src/
+I'm on the wrong branch, move my uncommitted changes to develop	git stash && git switch develop && git stash pop
+move my uncommitted changes to a new branch called search-filters	git switch -c search-filters
+list my stashes	git stash list
+what's in my latest stash	git stash show -p
+show what's in the third stash	git stash show -p 'stash@{2}'
+unstash my changes	git stash pop
+pop the second stash	git stash pop 'stash@{1}'
+apply my last stash but keep it in the list	git stash apply
+drop stash@{2} from my stash list	git stash drop 'stash@{2}'
+delete all my stashes	git stash clear
+get just src/app.css out of my last stash	git restore --source='stash@{0}' src/app.css
+I dropped a stash by accident, find it	git fsck --no-reflogs --unreachable | awk '$2 == "commit" {print $3}' | xargs git log --no-walk --merges --oneline
+make a new branch named billing-page	git switch -c billing-page
+create branch audit-log but stay on this one	git branch audit-log
+start a new branch called signup-form from the latest main	git fetch origin && git switch --no-track -c signup-form origin/main
+switch to develop	git switch develop
+checkout main and get the latest	git switch main && git pull
+switch to the remote branch release-2.2 that a teammate pushed	git fetch origin && git switch release-2.2
+look at the code as it was at commit 2b3c4d5	git switch --detach 2b3c4d5
+list my local branches	git branch
+list only remote branches	git branch -r
+branches with the date of their last commit, oldest first	git for-each-ref --sort=committerdate --format='%(committerdate:short) %(refname:short)' refs/heads
+which branches are already merged into main	git branch --merged main
+which branches haven't been merged into main	git branch --no-merged main
+remove the branch promo-banner, it's merged	git branch -d promo-banner
+force delete the branch failed-idea even though it isn't merged	git branch -D failed-idea
+delete all local branches starting with tmp/	git branch --list 'tmp/*' --format='%(refname:short)' | xargs git branch -d
+delete branch old-search both locally and on github	git branch -d old-search && git push origin --delete old-search
+which local branches had their remote deleted	git fetch --prune && git branch -vv | grep ': gone]'
+rename branch login-form to sign-in-form	git branch -m login-form sign-in-form
+rename branch login-form to sign-in-form on the remote too	git branch -m login-form sign-in-form && git push -u origin sign-in-form && git push origin --delete login-form
+make a backup copy of this branch before I mess with it	git branch "backup-$(git branch --show-current)-$(date +%Y%m%d)"
+what remote branch is this branch tracking	git rev-parse --abbrev-ref '@{u}'
+make an empty branch with no history called gh-pages	git switch --orphan gh-pages
+what's the default branch of this repo	git symbolic-ref --short refs/remotes/origin/HEAD
+merge the payments branch into this one	git merge --no-edit payments
+bring the latest main into my branch with a merge	git fetch origin && git merge --no-edit origin/main
+squash merge the promo branch into main as one commit called Add promo page	git switch main && git merge --squash promo && git commit -m 'Add promo page'
+would develop merge into this branch without conflicts	git merge-tree --write-tree HEAD develop > /dev/null && echo 'merges cleanly' || echo 'has conflicts'
+abort this merge	git merge --abort
+I fixed the conflicts, finish the merge	git add -u && git commit --no-edit
+keep my version of src/app.ts in this merge conflict	git checkout --ours src/app.ts && git add src/app.ts
+take the incoming version of src/app.ts for this merge conflict	git checkout --theirs src/app.ts && git add src/app.ts
+list the conflicted files	git diff --name-only --diff-filter=U
+find leftover conflict markers in my files	git grep -nE '^(<<<<<<<|>>>>>>>) '
+continue the rebase	git rebase --continue
+I resolved the conflicts, carry on with the rebase	git add -u && git rebase --continue
+abort the rebase and go back to how things were	git rebase --abort
+skip this commit in the rebase	git rebase --skip
+keep my branch's version of src/app.ts during a rebase conflict	git checkout --theirs src/app.ts && git add src/app.ts
+continue the cherry pick after fixing conflicts	git add -u && git cherry-pick --continue
+cancel the cherry pick	git cherry-pick --abort
+rebase onto develop	git rebase develop
+update my branch with the newest main by rebasing	git fetch origin && git rebase origin/main
+drop commit 4d5e6f7 from my branch's history	git rebase --onto 4d5e6f7~1 4d5e6f7
+squash the last 3 commits into one with the message add csv import	git reset --soft HEAD~3 && git commit -m 'add csv import'
+combine my last two commits	git reset --soft HEAD~2 && git commit
+squash my whole branch into a single commit	git reset --soft "$(git merge-base main HEAD)" && git commit
+reorder or edit the last 4 commits	git rebase -i HEAD~4
+commit this as a fixup for a1b2c3d	git commit --fixup=a1b2c3d
+rebase on main even though I have uncommitted changes	git rebase --autostash main
+pull with rebase and stash my changes while it runs	git pull --rebase --autostash
+squash my fixup commits into the commits they fix	git rebase --autosquash main
+grab commit 6f7a8b9 from another branch	git cherry-pick 6f7a8b9
+cherry pick commits 1a2b3c4 and 6f7a8b9	git cherry-pick 1a2b3c4 6f7a8b9
+cherry pick everything from 1a2b3c4 through 9c8b7a6	git cherry-pick 1a2b3c4~1..9c8b7a6
+cherry pick 6f7a8b9 without committing it	git cherry-pick --no-commit 6f7a8b9
+find which commit broke things, it worked in v2.0.0	git bisect start HEAD v2.0.0
+bisect automatically with npm test, v2.0.0 was good	git bisect start HEAD v2.0.0 && git bisect run npm test
+tell bisect this commit works	git bisect good
+tell bisect this commit is broken	git bisect bad
+this commit won't build, skip it in the bisect	git bisect skip
+stop bisecting and go back to my branch	git bisect reset
+get the latest changes	git pull
+pull the latest but only if it fast forwards	git pull --ff-only
+download new commits without touching my files	git fetch
+push my commits	git push
+push this branch to github for the first time	git push -u origin HEAD
+push my local branch to a remote branch called staging	git push origin HEAD:staging
+push all my branches	git push --all origin
+see what would be pushed without pushing	git push --dry-run
+are there commits I forgot to push on any branch	git log --branches --not --remotes --oneline
+update my local main without leaving this branch	git fetch origin main:main
+show the remotes for this repo	git remote -v
+what's the url of origin	git remote get-url origin
+remove the remote called heroku	git remote remove heroku
+rename the remote origin to upstream	git remote rename origin upstream
+update my fork's main from upstream	git fetch upstream && git switch main && git merge --ff-only upstream/main && git push origin main
+grab pull request 482 into a local branch without gh	git fetch origin pull/482/head:pr-482 && git switch pr-482
+clone https://github.com/acme/storefront.git	git clone https://github.com/acme/storefront.git
+clone just the develop branch of https://github.com/acme/storefront.git	git clone --branch develop --single-branch https://github.com/acme/storefront.git
+clone https://github.com/acme/storefront.git with its submodules	git clone --recurse-submodules https://github.com/acme/storefront.git
+clone a huge repo faster without downloading old file contents, https://github.com/acme/monorepo.git	git clone --filter=blob:none https://github.com/acme/monorepo.git
+I have a shallow clone, get the full history	git fetch --unshallow
+make this folder a git repo	git init
+start a repo here and commit everything	git init && git add -A && git commit -m 'Initial commit'
+tag the current commit v2.2.0	git tag v2.2.0
+tag an older commit 8a9b0c1 as v1.9.5	git tag -a v1.9.5 -m 'v1.9.5' 8a9b0c1
+push tag v2.1.0	git push origin v2.1.0
+push all my tags	git push origin --tags
+list all tags	git tag
+what's the latest tag	git describe --tags --abbrev=0
+delete tag v2.1.0-beta from github	git push origin --delete refs/tags/v2.1.0-beta
+commits since the last release tag	git log --oneline "$(git describe --tags --abbrev=0)..HEAD"
+commits between v2.0.0 and v2.1.0	git log --oneline v2.0.0..v2.1.0
+rename tag v2.1 to v2.1.0-final	git tag v2.1.0-final 'v2.1^{}' && git tag -d v2.1
+delete the worktree at ../webapp-hotfix	git worktree remove ../webapp-hotfix
+add https://github.com/acme/charts.git as a submodule in libs/charts	git submodule add https://github.com/acme/charts.git libs/charts
+update submodules to their latest remote commits	git submodule update --remote
+git pull and update the submodules too	git pull --recurse-submodules
+remove the submodule libs/charts	git rm libs/charts
+the submodule url changed in .gitmodules, update mine	git submodule sync --recursive && git submodule update --init --recursive
+who wrote line 88 of src/app.ts	git blame -L 88,88 src/app.ts
+blame src/app.ts but skip the reformatting commit b0c1d2e	git blame --ignore-rev b0c1d2e src/app.ts
+set my git name to Maya Chen everywhere	git config --global user.name 'Maya Chen'
+set my global git email to maya@example.com	git config --global user.email maya@example.com
+make new repos start on main	git config --global init.defaultBranch main
+use vs code as my git editor	git config --global core.editor 'code --wait'
+make git pull always rebase	git config --global pull.rebase true
+stop having to set upstream every time I push a new branch	git config --global push.autoSetupRemote true
+always prune deleted remote branches when fetching	git config --global fetch.prune true
+store my git password in the mac keychain	git config --global credential.helper osxkeychain
+stop git opening a pager	git config --global core.pager cat
+show the git log without the pager	git --no-pager log --oneline -n 20
+make git remember how I resolved conflicts	git config --global rerere.enabled true
+ignore file permission changes in this repo	git config core.fileMode false
+sign all my commits with my ssh key id_ed25519	git config --global gpg.format ssh && git config --global user.signingKey ~/.ssh/id_ed25519.pub && git config --global commit.gpgsign true
+preview deleting untracked files and folders	git clean -nd
+remove untracked files but not folders	git clean -f
+delete only the files git ignores, like build output	git clean -fdX
+delete all untracked files including the ones git ignores	git clean -fdx
+how big is the git history	git count-objects -vH
+shrink the .git folder	git gc
+biggest files in the whole git history	git rev-list --objects --all | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' | awk '$1 == "blob"' | sort -k2 -rn | head -n 10
+turn this back into a normal folder, delete the git history but keep the files	rm -rf .git
+how many commits did each person make	git shortlog -sn HEAD
+how many commits this month	git rev-list --count --since="$(date +%Y-%m-01) 00:00" HEAD
+what day of the week do we commit most	git log --date=format:%A --format='%ad' | sort | uniq -c | sort -rn
+which files change the most often	git log --format= --name-only | grep . | sort | uniq -c | sort -rn | head -n 10
+lines added and removed by alice	git log --author='alice' --numstat --format= | awk '{added += $1; removed += $2} END {print added + 0, "added,", removed + 0, "removed"}'
+count lines of code in files tracked by git	git ls-files -z | xargs -0 cat | wc -l
+path to the top folder of this repo	git rev-parse --show-toplevel
+cd to the root of the git repo	cd "$(git rev-parse --show-toplevel)"
+am I inside a git repo	git rev-parse --is-inside-work-tree
+make webapp-2.1.0.tar.gz from the code at tag v2.1.0	git archive --format=tar.gz --prefix=webapp-2.1.0/ -o webapp-2.1.0.tar.gz v2.1.0
+back up the whole repo with its history into one file called webapp.bundle	git bundle create webapp.bundle --all
+open a pull request	gh pr create
+create a pr using my commit messages for the title and body	gh pr create --fill
+open a draft pr	gh pr create --draft --fill
+make a pull request into develop titled Add coupon codes	gh pr create --base develop --title 'Add coupon codes' --fill
+create a pr and ask octocat to review it	gh pr create --fill --reviewer octocat
+push my branch and open a pr for it	git push -u origin HEAD && gh pr create --fill
+list open pull requests	gh pr list
+show my open prs	gh pr list --author '@me'
+which prs are waiting for my review	gh pr list --search 'review-requested:@me'
+pull requests merged recently	gh pr list --state merged --limit 20
+prs with the label urgent	gh pr list --label urgent
+look at pr 482	gh pr view 482
+open pr 482 in the browser	gh pr view 482 --web
+open the pull request for this branch in my browser	gh pr view --web
+read the comments on pull request 317	gh pr view 317 --comments
+copy the link to my pr	gh pr view --json url --jq .url | tr -d '\n' | pbcopy
+check out pull request 482	gh pr checkout 482
+show the diff of pr 317	gh pr diff 317
+which files does pr 317 change	gh pr diff 317 --name-only
+did ci pass on my pr	gh pr checks
+wait for the checks on this pr to finish	gh pr checks --watch
+approve pr 205	gh pr review 205 --approve
+request changes on pr 205 saying please add tests	gh pr review 205 --request-changes --body 'Please add tests'
+comment on pr 317 saying rebased and ready	gh pr comment 317 --body 'Rebased and ready'
+squash and merge pr 317 and delete the branch	gh pr merge 317 --squash --delete-branch
+squash merge my pr automatically once the checks pass	gh pr merge --auto --squash
+close pr 91 without merging	gh pr close 91
+mark my draft pr as ready for review	gh pr ready
+turn my pr back into a draft	gh pr ready --undo
+add alice as a reviewer on pr 482	gh pr edit 482 --add-reviewer alice
+add the label needs-docs to pr 482	gh pr edit 482 --add-label needs-docs
+update pr 482 with the latest from its base branch	gh pr update-branch 482
+open a pr that reverts pull request 317	gh pr revert 317
+list open issues	gh issue list
+issues assigned to me	gh issue list --assignee '@me'
+open bugs	gh issue list --label bug
+search issues for timeout, including closed ones	gh issue list --state all --search 'timeout'
+create an issue titled Login button misaligned	gh issue create --title 'Login button misaligned' --body ''
+file a bug called Cart total is wrong and assign it to me	gh issue create --title 'Cart total is wrong' --body '' --label bug --assignee '@me'
+show issue 128 with its comments	gh issue view 128 --comments
+close issue 128 with a comment saying fixed in v2.1.0	gh issue close 128 --comment 'Fixed in v2.1.0'
+reopen issue 128	gh issue reopen 128
+comment on issue 128 saying I can reproduce this	gh issue comment 128 --body 'I can reproduce this'
+assign issue 54 to bob	gh issue edit 54 --add-assignee bob
+label issue 54 as a bug	gh issue edit 54 --add-label bug
+start a branch for issue 54 and switch to it	gh issue develop 54 --checkout
+show recent github actions runs	gh run list
+failed ci runs	gh run list --status failure
+why did ci fail, show the logs of the failed steps for run 9876543210	gh run view 9876543210 --log-failed
+show the failed logs from the latest github actions run	gh run view "$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')" --log-failed
+watch the latest github actions run until it finishes	gh run watch "$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId')"
+rerun only the failed jobs in run 9876543210	gh run rerun 9876543210 --failed
+cancel github actions run 9876543210	gh run cancel 9876543210
+download the artifacts from run 9876543210	gh run download 9876543210
+trigger the deploy.yml workflow on main	gh workflow run deploy.yml --ref main
+run the deploy.yml workflow with environment set to staging	gh workflow run deploy.yml -f environment=staging
+list releases	gh release list
+create a github release for v2.2.0 with auto generated notes	gh release create v2.2.0 --generate-notes
+publish release v2.2.0 using CHANGELOG.md as the notes	gh release create v2.2.0 --notes-file CHANGELOG.md
+draft a release for v2.3.0	gh release create v2.3.0 --draft --generate-notes
+attach webapp.zip to release v2.2.0	gh release upload v2.2.0 webapp.zip
+download the apple silicon mac zip from the latest cli/cli release	gh release download --repo cli/cli --pattern '*macOS_arm64.zip'
+what's the latest release version on github	gh release view --json tagName --jq .tagName
+delete the release v2.2.0-rc1 and its tag	gh release delete v2.2.0-rc1 --cleanup-tag
+open this repo on github	gh browse
+open src/app.ts line 88 on github	gh browse src/app.ts:88
+put this project on github as a private repo	gh repo create --source=. --private --push
+create a public github repo called recipe-box and clone it	gh repo create recipe-box --public --clone
+fork acme/storefront and clone my fork	gh repo fork acme/storefront --clone
+list my github repos	gh repo list --limit 100
+sync my github fork maya-chen/storefront with the original repo	gh repo sync maya-chen/storefront
+how many stars does this repo have	gh repo view --json stargazerCount --jq .stargazerCount
+which github account am I logged in as	gh auth status
+add a github actions secret called API_TOKEN	gh secret set API_TOKEN
+what needs my attention on github	gh status
+find a file called settings.json somewhere under here	find . -type f -name 'settings.json'
+locate any file with invoice in its name	find . -type f -iname '*invoice*'
+look for files whose name starts with draft	find . -type f -name 'draft*'
+find backup files ending in .bak or .old	find . -type f \( -name '*.bak' -o -name '*.old' \)
+get all the jpg and png images in this folder and its subfolders	find . -type f \( -iname '*.jpg' -o -iname '*.png' \)
+find every photo here, jpg jpeg heic or png, any capitalization	find . -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.heic' -o -iname '*.png' \)
+list all the yaml files, both .yml and .yaml	find . -type f \( -name '*.yml' -o -name '*.yaml' \)
+find word docs and pdfs in my Documents folder	find ~/Documents -type f \( -iname '*.docx' -o -iname '*.pdf' \)
+where are all the video files, mp4 mov or mkv	find . -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.mkv' \)
+list python files but leave out the venv folder	find . -type d \( -name venv -o -name .venv \) -prune -o -type f -name '*.py' -print
+find js files ignoring node_modules and dist	find . -type d \( -name node_modules -o -name dist \) -prune -o -type f -name '*.js' -print
+find ts and tsx files excluding node_modules	find . -type d -name node_modules -prune -o -type f \( -name '*.ts' -o -name '*.tsx' \) -print
+find all css files except the minified ones	find . -type f -name '*.css' ! -name '*.min.css'
+show every file here that is not a jpg	find . -type f ! -iname '*.jpg'
+find folders with test in the name	find . -type d -iname '*test*'
+find directories called __pycache__	find . -type d -name '__pycache__'
+find hidden files in this folder and below	find . -type f -name '.*'
+which files have spaces in their names	find . -type f -name '* *'
+find files that have no extension	find . -type f ! -name '*.*'
+find a readme no matter how it's capitalized	find . -type f -iname 'readme*'
+find json files in this folder only, not in subfolders	find . -maxdepth 1 -type f -name '*.json'
+find files with a year like 2024 or 2025 in the name	find . -type f \( -name '*2024*' -o -name '*2025*' \)
+find file names that show up in more than one folder	find . -type f | sed 's|.*/||' | sort | uniq -d
+list all the symlinks under this folder	find . -type l
+show symlinks and what they point to	find . -type l -exec stat -f '%N -> %Y' {} +
+find pdfs and show their full paths	find "$PWD" -type f -iname '*.pdf'
+find files named Makefile at most 2 levels down	find . -maxdepth 2 -type f -name 'Makefile'
+find files whose name matches a regex like img_ followed by 4 digits	find -E . -type f -iregex '.*/img_[0-9]{4}\.[a-z]+'
+find files over 50mb	find . -type f -size +50M
+list files larger than 1gb in my home folder	find ~ -type f -size +1G 2>/dev/null
+find big files over 200 megabytes with their sizes	find . -type f -size +200M -exec ls -lh {} +
+find files smaller than 1 kilobyte	find . -type f -size -1k
+find files between 10 and 20 megabytes	find . -type f -size +10M -size -20M
+find pdfs bigger than 5 megs changed in the last week	find . -type f -iname '*.pdf' -size +5M -mtime -7
+find log files older than 2 weeks	find . -type f -name '*.log' -mtime +14
+what files were modified in the last 7 days	find . -type f -mtime -7
+which files changed in the past hour	find . -type f -mmin -60
+show files modified today	find . -type f -newermt "$(date +%Y-%m-%d)"
+find files I edited yesterday	find . -type f -newermt "$(date -v-1d +%Y-%m-%d)" ! -newermt "$(date +%Y-%m-%d)"
+find files created in the last 3 days	find . -type f -Btime -3
+find files I haven't opened in a year	find . -type f -atime +365
+find files newer than build.log	find . -type f -newer build.log
+find files modified between january 1 and march 31 2026	find . -type f -newermt '2026-01-01' ! -newermt '2026-04-01'
+find files not touched in the last 6 months	find . -type f -mtime +180
+recently changed files but skip node_modules and .git, last 2 days	find . -type d \( -name node_modules -o -name .git \) -prune -o -type f -mtime -2 -print
+find old downloads, zip and dmg files older than 60 days	find ~/Downloads -type f \( -iname '*.zip' -o -iname '*.dmg' \) -mtime +60
+find files owned by root in this folder	find . -type f -user root
+find files here that don't belong to me	find . ! -user "$(id -un)"
+find files with 777 permissions	find . -type f -perm 777
+find shell scripts that are not executable	find . -type f -name '*.sh' ! -perm +111
+find setuid files in /usr/bin	find /usr/bin -type f -perm -4000
+find files with 600 permissions	find . -type f -perm 600
+how many pdfs are in this folder	find . -type f -iname '*.pdf' | wc -l
+count the images in here, jpg and png	find . -type f \( -iname '*.jpg' -o -iname '*.png' \) | wc -l
+count all the folders in this directory, nested ones too	find . -mindepth 1 -type d | wc -l
+number of files in each subfolder	for d in */; do printf '%6d %s\n' "$(find "$d" -type f | wc -l)" "$d"; done
+how many python files are there not counting venv	find . -type d \( -name venv -o -name .venv \) -prune -o -type f -name '*.py' -print | wc -l
+delete all .bak files under this folder	find . -type f -name '*.bak' -delete
+remove every .pyc file in this project	find . -type f -name '*.pyc' -delete
+delete tmp files older than 7 days	find . -type f -name '*.tmp' -mtime +7 -delete
+show which tmp files older than 7 days would be deleted	find . -type f -name '*.tmp' -mtime +7
+wipe out every node_modules folder under here	find . -type d -name node_modules -prune -exec rm -rf {} +
+remove all the __pycache__ folders	find . -type d -name '__pycache__' -prune -exec rm -rf {} +
+delete empty files in the uploads folder	find uploads -type f -empty -delete
+list files biggest first	ls -lhS
+list files smallest first	ls -lhSr
+sort this folder by size	ls -lhS
+list files oldest first	ls -ltr
+sort files by the date they were created	ls -ltU
+just show the file names, one per line	ls -1
+show only the hidden files and folders here	ls -d .*
+list only the files here, not folders	find . -maxdepth 1 -type f
+list the zip files in this folder newest first	ls -lt *.zip
+show file sizes in a readable format	ls -lh
+list everything in subfolders too	ls -R
+list files in natural number order so file10 comes after file9	ls | sort -V
+show files with full date and time including seconds	ls -lT
+what's the oldest file in Downloads	ls -tr ~/Downloads | head -n 1
+show the 5 newest files here	ls -t | head -n 5
+what is the biggest file in this folder	find . -maxdepth 1 -type f -exec stat -f '%z %N' {} + | sort -rn | head -n 1
+how many things are in this folder	ls -1 | wc -l
+show the folder structure, directories only	find . -type d | sort
+show this folder as a tree	find . -name .git -prune -o -print | sort | sed -e 's|[^/]*/|  |g'
+list files with their modification dates	stat -f '%Sm %N' *
+how big is video.mov	ls -lh video.mov
+exact size of data.csv in bytes	stat -f %z data.csv
+how big is the photos folder	du -sh photos
+how large is each subfolder	du -sh */ | sort -rh
+what's taking up space in my Downloads	du -sh ~/Downloads/* | sort -rh | head -n 15
+combined size of the src and photos folders	du -ch src photos | tail -n 1
+size of this project without node_modules	du -sh -I node_modules .
+total size of all the jpgs	find . -type f -iname '*.jpg' -exec stat -f %z {} + | awk '{s+=$1} END {printf "%.1f MB\n", s/1048576}'
+which file types use the most space	find . -type f -name '*.*' -exec stat -f '%z %N' {} + | awk '{size=$1; sub(/.*\./, ""); s[$0]+=size} END {for (e in s) printf "%.1f MB %s\n", s[e]/1048576, e}' | sort -rn
+folders under here bigger than 500mb	du -h -t 500M . | sort -rh
+5 biggest pdfs	find . -type f -iname '*.pdf' -exec stat -f '%z %N' {} + | sort -rn | head -n 5
+how full is my disk in percent	df -h /System/Volumes/Data | awk 'NR==2 {print $5}'
+largest files in my Documents folder	find ~/Documents -type f -exec stat -f '%z %N' {} + | sort -rn | head -n 10
+duplicate report.docx as report-copy.docx	cp -n report.docx report-copy.docx
+copy notes.txt into the archive folder	cp -n notes.txt archive/
+copy the photos folder to photos-2026 and keep dates and permissions	cp -Rp photos photos-2026
+copy everything inside assets into public	cp -R assets/. public/
+gather all the pdfs from subfolders into one folder called all-pdfs	mkdir -p all-pdfs && find . -path ./all-pdfs -prune -o -type f -iname '*.pdf' -exec cp -n {} all-pdfs/ \;
+copy all jpgs to ../export and keep the folder structure	mkdir -p ../export && rsync -am --include='*/' --include='*.jpg' --exclude='*' ./ ../export/
+copy only new or changed files from src to backup/src	mkdir -p backup/src && rsync -au src/ backup/src/
+copy the project folder without node_modules	rsync -a --exclude node_modules project/ project-copy/
+sync the photos folder to photos-backup and remove anything extra there	rsync -a --delete photos/ photos-backup/
+back up config.yml before I edit it	cp -p config.yml config.yml.bak
+move every csv into a folder called data	mkdir -p data && mv -n *.csv data/
+move jpg and png files to the images folder	mkdir -p images && mv -n *.jpg *.png images/
+move files older than 30 days into archive	mkdir -p archive && find . -maxdepth 1 -type f -mtime +30 -exec mv -n {} archive/ \;
+move everything out of the inbox folder into this one	mv -n inbox/* .
+move files bigger than 10mb into a folder called large	mkdir -p large && find . -maxdepth 1 -type f -size +10M -exec mv -n {} large/ \;
+sort files into folders by extension	for f in *.*; do [ -f "$f" ] && mkdir -p "${f##*.}" && mv -n "$f" "${f##*.}/"; done
+rename the folder photos to pictures	mv -n photos pictures
+change the extension of all txt files to md	for f in *.txt; do mv -n "$f" "${f%.txt}.md"; done
+bulk rename .htm to .html in subfolders too	find . -type f -name '*.htm' -exec sh -c 'for f; do mv -n "$f" "${f%.htm}.html"; done' sh {} +
+add _old to the end of every txt filename before the extension	for f in *.txt; do mv -n "$f" "${f%.txt}_old.txt"; done
+remove the prefix IMG_ from all the file names	for f in IMG_*; do mv -n "$f" "${f#IMG_}"; done
+replace dashes with underscores in the csv file names	for f in *-*.csv; do mv -n "$f" "${f//-/_}"; done
+number all the jpgs as vacation-001.jpg, vacation-002.jpg and so on	n=1; for f in *.jpg; do mv -n "$f" "$(printf 'vacation-%03d.jpg' "$n")"; n=$((n+1)); done
+change uppercase .JPG extensions to lowercase	for f in *.JPG; do mv "$f" "${f%.JPG}.jpg"; done
+take -final out of all the docx file names	for f in *-final*.docx; do mv -n "$f" "${f//-final/}"; done
+put the modified date in front of each pdf name	for f in *.pdf; do mv -n "$f" "$(stat -f %Sm -t %Y-%m-%d "$f")-$f"; done
+preview renaming all txt files to md without doing it	for f in *.txt; do echo "$f -> ${f%.txt}.md"; done
+make a hard link to data.csv called data-link.csv	ln data.csv data-link.csv
+update the symlink current to point to releases/v43	ln -sfn releases/v43 current
+follow the link current all the way to the real path	readlink -f current
+remove the symlink current but not what it points to	rm current
+create empty files a.md b.md and c.md	touch a.md b.md c.md
+make 10 empty files named test1.txt to test10.txt	touch test{1..10}.txt
+set up folders src tests and docs inside a folder called myapp	mkdir -p myapp/{src,tests,docs}
+make a folder named with today's date	mkdir "$(date +%Y-%m-%d)"
+set the modified date of notes.txt to january 1 2026 noon	touch -t 202601011200 notes.txt
+let everyone read report.docx but only me edit it	chmod 644 report.docx
+make the private folder accessible only to me	chmod 700 private
+stop other people from reading anything in the private folder	chmod -R go-rwx private
+make config.yml writable again	chmod u+w config.yml
+give the group write access to the shared folder and everything in it	chmod -R g+w shared
+make every .sh file under here executable	find . -type f -name '*.sh' -exec chmod +x {} +
+give run.sh the same permissions as deploy.sh	chmod "$(stat -f %Lp deploy.sh)" run.sh
+who owns data.csv	stat -f %Su data.csv
+show permissions of everything here as numbers	stat -f '%Lp %N' *
+are a.txt and b.txt identical	cmp -s a.txt b.txt && echo 'identical' || echo 'different'
+check whether two files are the same, a.txt and c.txt	cmp -s a.txt c.txt && echo 'identical' || echo 'different'
+compare old.txt and new.txt ignoring whitespace	diff -w old.txt new.txt
+diff old.txt and new.txt ignoring upper and lower case	diff -i old.txt new.txt
+compare old.txt with new.txt but ignore blank lines	diff -B old.txt new.txt
+compare folder v1 and v2 and show the actual changes	diff -ru v1 v2
+which files are in v1 but missing from v2	comm -23 <(cd v1 && find . -type f | sort) <(cd v2 && find . -type f | sort)
+what files do folders v1 and v2 have in common	comm -12 <(cd v1 && find . -type f | sort) <(cd v2 && find . -type f | sort)
+compare the directories v1 and v2 but skip node_modules	diff -rq -x node_modules v1 v2
+compare the lists a.txt and b.txt regardless of order	diff <(sort a.txt) <(sort b.txt)
+lines that are in both a.txt and b.txt	comm -12 <(sort a.txt) <(sort b.txt)
+lines only in b.txt and not a.txt	comm -13 <(sort a.txt) <(sort b.txt)
+save the difference between old.txt and new.txt as a patch	diff -u old.txt new.txt > changes.patch
+apply the patch fix.patch to old.txt	patch old.txt < fix.patch
+which files in photos are missing or different in photos-backup	rsync -rcn --out-format='%n' photos/ photos-backup/
+search for import requests in python files only	grep -rn --include='*.py' 'import requests' .
+grep for useState in js and tsx files but not node_modules	grep -rn --include='*.js' --include='*.tsx' --exclude-dir=node_modules 'useState' .
+which yaml files mention postgres	grep -rl --include='*.yml' --include='*.yaml' 'postgres' .
+search inside markdown files for the word roadmap, any case	grep -rinw --include='*.md' 'roadmap' .
+find the text hello world in any file, ignoring case	grep -rinI 'hello world' .
+find every console.log in my js files	grep -rnF --include='*.js' --exclude-dir=node_modules 'console.log' .
+list the files that have TODO or FIXME in them	grep -rlIE --exclude-dir=node_modules --exclude-dir=.git 'TODO|FIXME' .
+which python files don't have import logging	grep -rL --include='*.py' 'import logging' .
+how many times does TODO appear in the whole project	grep -rohI --exclude-dir=node_modules --exclude-dir=.git 'TODO' . | wc -l
+count the lines with TODO in each file	grep -rcI --exclude-dir=node_modules --exclude-dir=.git 'TODO' . | grep -v ':0$'
+search the code for password but skip minified js	grep -rniI --exclude='*.min.js' --exclude-dir=node_modules 'password' .
+which files contain both redis and timeout	grep -rlI --null 'redis' . | xargs -0 grep -l 'timeout'
+lines in app.log that have both user and failed	grep 'user' app.log | grep 'failed'
+show the 5 lines after each Exception in app.log	grep -A 5 'Exception' app.log
+show 2 lines before every ERROR in app.log	grep -B 2 'ERROR' app.log
+show just the first match for ERROR in app.log	grep -m 1 'ERROR' app.log
+what line number is main( on in main.py	grep -nF 'main(' main.py
+lines starting with # in README.md	grep -n '^#' README.md
+lines ending with a semicolon in main.js	grep -n ';$' main.js
+pull all the urls out of page.html	grep -Eo "https?://[^\"'<> ]+" page.html | sort -u
+extract phone numbers like 555-123-4567 from contacts.txt	grep -Eo '[0-9]{3}-[0-9]{3}-[0-9]{4}' contacts.txt
+find all hex colors used in the css files	grep -rhoE --include='*.css' '#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}' . | sort -u
+find lines with non-ascii characters in notes.txt	LC_ALL=C grep -n '[^ -~[:space:]]' notes.txt
+show lines from app.log containing any word listed in words.txt	grep -F -f words.txt app.log
+find all function definitions in python files	grep -rnE --include='*.py' '^[[:space:]]*def ' .
+search for fetchUser but leave out the tests and build folders	grep -rnI --exclude-dir=tests --exclude-dir=build 'fetchUser' .
+show line 42 of main.py	sed -n '42p' main.py
+show the last 50 lines of app.log	tail -n 50 app.log
+print the last line of data.csv	tail -n 1 data.csv
+print lines 5 through 10 of app.log with line numbers	awk 'NR>=5 && NR<=10 {print NR ": " $0}' app.log
+show me lines 100-150 of big.csv	sed -n '100,150p' big.csv
+show everything from line 30 to the end of main.py	tail -n +30 main.py
+skip the first 10 lines of big.csv	tail -n +11 big.csv
+show the lines around line 25 of main.py	sed -n '20,30p' main.py
+print all but the last line of notes.txt	sed '$d' notes.txt
+show the first and last line of big.csv	sed -n '1p;$p' big.csv
+print everything after the line that says BEGIN in build.log	sed '1,/BEGIN/d' build.log
+show build.log up to the first line with FAILED	sed '/FAILED/q' build.log
+show main.py with line numbers	cat -n main.py
+pick one random line from names.txt	sort -R names.txt | head -n 1
+find and replace foo with bar in notes.txt	sed -i '' 's/foo/bar/g' notes.txt
+swap every tab for 4 spaces in main.py	sed -i '' $'s/\t/    /g' main.py
+replace color with colour in all the markdown files	find . -type f -name '*.md' -exec sed -i '' 's/color/colour/g' {} +
+replace foo with bar in notes.txt no matter the case	sed -i '' 's/foo/bar/gI' notes.txt
+replace only the whole word cat with dog in story.txt	sed -i '' 's/[[:<:]]cat[[:>:]]/dog/g' story.txt
+change api.old.com to api.new.com across the project except node_modules	grep -rlIF --null --exclude-dir=node_modules --exclude-dir=.git 'api.old.com' . | xargs -0 sed -i '' 's/api\.old\.com/api.new.com/g'
+show what replacing foo with bar would look like without saving	sed 's/foo/bar/g' notes.txt
+delete every line containing DEBUG from app.log	sed -i '' '/DEBUG/d' app.log
+remove blank lines from notes.txt	sed -i '' '/^[[:space:]]*$/d' notes.txt
+delete line 5 of list.txt	sed -i '' '5d' list.txt
+delete lines 10 to 20 from list.txt	sed -i '' '10,20d' list.txt
+remove the last line of list.txt	sed -i '' '$d' list.txt
+put a # in front of every line in list.txt	sed -i '' 's/^/# /' list.txt
+add a comma to the end of every line in names.txt	sed -i '' 's/$/,/' names.txt
+comment out the line with DEBUG=true in .env	sed -i '' 's/^DEBUG=true/# &/' .env
+uncomment the PORT line in .env	sed -i '' 's/^#[[:space:]]*PORT=/PORT=/' .env
+set PORT to 8080 in .env	sed -i '' 's/^PORT=.*/PORT=8080/' .env
+change port: 3000 to port: 4000 in config.yml	sed -i '' 's/port: 3000/port: 4000/' config.yml
+swap /usr/local/bin for /opt/bin in run.sh	sed -i '' 's|/usr/local/bin|/opt/bin|g' run.sh
+insert the line import os after the first line of main.py	sed -i '' $'1a\\\nimport os\n' main.py
+squeeze repeated blank lines in notes.txt into one	cat -s notes.txt
+remove all the html tags from page.html	sed 's/<[^>]*>//g' page.html
+turn the line breaks in names.txt into spaces	paste -sd ' ' - < names.txt
+turn a comma separated line in tags.txt into one per line	tr ',' '\n' < tags.txt
+change semicolons to commas in euro.csv	sed -i '' 's/;/,/g' euro.csv
+strip windows carriage returns from all csv files here	sed -i '' $'s/\r$//' *.csv
+make story.txt all lowercase	tr '[:upper:]' '[:lower:]' < story.txt
+add the text of footer.txt to the end of notes.txt	cat footer.txt >> notes.txt
+combine part1.txt and part2.txt into full.txt	cat part1.txt part2.txt > full.txt
+merge all the log files in logs into one file	cat logs/*.log > combined.log
+wrap long lines in story.txt at 80 characters	fold -s -w 80 story.txt
+what are the column names in sales.csv	head -n 1 sales.csv | tr ',' '\n' | nl
+how many rows are in sales.csv not counting the header	tail -n +2 sales.csv | wc -l
+show just the region column of sales.csv by name	awk -F, 'NR==1 {for (i=1; i<=NF; i++) if ($i == "region") c=i; next} {print $c}' sales.csv
+unique values in column 2 of sales.csv	tail -n +2 sales.csv | cut -d, -f2 | sort -u
+count how many rows there are for each region in sales.csv, region is column 2	tail -n +2 sales.csv | cut -d, -f2 | sort | uniq -c | sort -rn
+total of column 4 for each region in sales.csv, region is column 2	awk -F, 'NR>1 {s[$2]+=$4} END {for (k in s) print k "," s[k]}' sales.csv
+average of column 4 in sales.csv skipping the header	awk -F, 'NR>1 {s+=$4; n++} END {if (n) print s/n}' sales.csv
+average amount per region in sales.csv, region column 2 and amount column 4	awk -F, 'NR>1 {s[$2]+=$4; n[$2]++} END {for (k in s) print k "," s[k]/n[k]}' sales.csv
+highest value in column 4 of sales.csv	tail -n +2 sales.csv | cut -d, -f4 | sort -rn | head -n 1
+min and max of the fourth column in sales.csv	awk -F, 'NR==2 {min=max=$4} NR>1 {if ($4<min) min=$4; if ($4>max) max=$4} END {print "min " min ", max " max}' sales.csv
+median of column 4 in sales.csv	tail -n +2 sales.csv | cut -d, -f4 | sort -n | awk '{a[NR]=$1} END {if (NR) print (NR % 2) ? a[(NR+1)/2] : (a[NR/2] + a[NR/2+1]) / 2}'
+rows in sales.csv where the region is West, keep the header	awk -F, 'NR==1 || $2 == "West"' sales.csv
+filter sales.csv to rows where column 4 is between 500 and 2000	awk -F, 'NR>1 && $4 >= 500 && $4 <= 2000' sales.csv
+rows of sales.csv dated march 2026, the date is column 1	awk -F, '$1 >= "2026-03-01" && $1 <= "2026-03-31"' sales.csv
+top 5 rows of sales.csv by amount in column 4	tail -n +2 sales.csv | sort -t, -k4,4rn | head -n 5
+sort sales.csv by column 4 highest first and keep the header	(head -n 1 sales.csv; tail -n +2 sales.csv | sort -t, -k4,4rn)
+sort sales.csv by region then by amount, columns 2 and 4	(head -n 1 sales.csv; tail -n +2 sales.csv | sort -t, -k2,2 -k4,4n)
+drop the third column from sales.csv	cut -d, -f1,2,4- sales.csv
+combine all the csv files in exports into one with a single header	awk 'FNR==1 && NR!=1 {next} {print}' exports/*.csv > combined.csv
+convert sales.csv to tab separated	tr ',' '\t' < sales.csv > sales.tsv
+turn contacts.tsv into a csv	jq -rR 'split("\t") | @csv' contacts.tsv > contacts.csv
+convert sales.csv to json	jq -Rn '[inputs | split(",")] | .[0] as $h | .[1:] | map([$h, .] | transpose | map({(.[0]): .[1]}) | add)' sales.csv
+rows in customers.csv where the email in column 3 is missing	awk -F, 'NR>1 && $3 == ""' customers.csv
+find rows in customers.csv with the wrong number of columns	awk -F, 'NR==1 {n=NF} NF != n {print FNR ": " $0}' customers.csv
+which emails appear more than once in customers.csv, column 3	awk -F, 'NR>1 && $3 != "" {print $3}' customers.csv | sort | uniq -d
+show customers.csv without rows that repeat the id in column 1	awk -F, '!seen[$1]++' customers.csv
+join customers.csv and orders.csv on the first column	join -t, <(tail -n +2 customers.csv | sort -t, -k1,1) <(tail -n +2 orders.csv | sort -t, -k1,1)
+add a row number column to the front of names.csv	awk -v OFS=, '{print NR, $0}' names.csv
+split sales.csv into one file per region, column 2	awk -F, 'NR==1 {h=$0; next} !($2 in seen) {seen[$2]=1; print h > ($2 ".csv")} {print > ($2 ".csv")}' sales.csv
+show the keys at the top level of config.json	jq -r 'keys[]' config.json
+how many items are in the array in items.json	jq length items.json
+get the database host from config.json	jq -r .database.host config.json
+check if config.json is valid json	jq empty config.json && echo 'valid'
+set port to 8080 in config.json	jq '.port = 8080' config.json > config.tmp && mv config.tmp config.json
+remove the debug key from config.json	jq 'del(.debug)' config.json > config.tmp && mv config.tmp config.json
+sort items.json by price, highest first	jq 'sort_by(.price) | reverse' items.json
+items in items.json that cost more than 20	jq '.[] | select(.price > 20)' items.json
+add up all the prices in items.json	jq 'map(.price) | add' items.json
+the most expensive item in items.json	jq 'max_by(.price)' items.json
+count items in items.json by status	jq -r '.[].status' items.json | sort | uniq -c | sort -rn
+find items in items.json whose name contains lamp	jq '.[] | select(.name | test("lamp"; "i"))' items.json
+just the name and price of each item in items.json	jq 'map({name, price})' items.json
+first 3 entries of items.json	jq '.[:3]' items.json
+list all the different statuses in items.json	jq -r '[.[].status] | unique[]' items.json
+convert items.json to a csv with a header row	jq -r '["name","price"], (.[] | [.name, .price]) | @csv' items.json
+merge defaults.json with config.json, config wins	jq -s '.[0] * .[1]' defaults.json config.json
+combine several json array files into one array	jq -s add page1.json page2.json > all.json
+turn names.txt into a json array	jq -R . names.txt | jq -s .
+turn events.ndjson with one object per line into a json array	jq -s . events.ndjson
+get the message field from every line of events.ndjson	jq -r .message events.ndjson
+show only error events from events.ndjson	jq -c 'select(.level == "error")' events.ndjson
+list the dependencies in package.json	jq -r '.dependencies | keys[]' package.json
+sort names.txt alphabetically	sort names.txt
+alphabetize names.txt and save it back to the same file	sort names.txt > names.tmp && mv names.tmp names.txt
+sort names.txt in reverse, z to a	sort -r names.txt
+sort words.txt ignoring case and drop duplicates	sort -fu words.txt
+get rid of duplicate lines in list.txt	sort -u list.txt
+dedupe list.txt and save the result to unique.txt	sort -u list.txt > unique.txt
+count how many times each line appears in list.txt	sort list.txt | uniq -c | sort -rn
+lines that occur only once in list.txt	sort list.txt | uniq -u
+sort data.txt by the second column as numbers	sort -k2,2n data.txt
+sort names.txt by line length	awk '{print length, $0}' names.txt | sort -n | cut -d' ' -f2-
+sort versions.txt by version number	sort -V versions.txt
+how many words are in story.txt	wc -w story.txt
+total lines in all the txt files here	cat *.txt | wc -l
+line count for each python file, longest first	find . -type f -name '*.py' -exec wc -l {} \; | sort -rn
+how many times does the word the show up in story.txt	grep -oiw 'the' story.txt | wc -l
+10 most common words in story.txt	tr -cs '[:alpha:]' '\n' < story.txt | tr '[:upper:]' '[:lower:]' | grep . | sort | uniq -c | sort -rn | head -n 10
+what's the longest line in story.txt	awk 'length > max {max=length; line=$0} END {print max ": " line}' story.txt
+add up all the numbers in scores.txt	awk '{s+=$1} END {print s}' scores.txt
+average of the numbers in scores.txt	awk '{s+=$1; n++} END {if (n) print s/n}' scores.txt
+running total of scores.txt	awk '{s+=$1; print $1, s}' scores.txt
+print the last column of data.txt	awk '{print $NF}' data.txt
+show column 3 of data.tsv	cut -f3 data.tsv
+put names.txt and scores.txt side by side	paste names.txt scores.txt
+sum column 2 grouped by column 1 in data.txt	awk '{s[$1]+=$2} END {for (k in s) print k, s[k]}' data.txt
+line up the columns in data.txt	column -t data.txt
+take 5 random lines from list.txt	awk 'BEGIN {srand()} {printf "%.9f\t%s\n", rand(), $0}' list.txt | sort -n | head -n 5 | cut -f2-
+follow app.log but only show errors	tail -f app.log | grep --line-buffered 'ERROR'
+show the last 200 lines of app.log and keep following	tail -n 200 -f app.log
+tail all the logs in the logs folder at once	tail -f logs/*.log
+follow app.log and save the errors to errors.txt	tail -f app.log | grep --line-buffered 'ERROR' | tee -a errors.txt
+show the last 20 errors in app.log	grep 'ERROR' app.log | tail -n 20
+how many errors per hour in app.log	grep 'ERROR' app.log | cut -c1-13 | sort | uniq -c
+log lines from app.log between 14:00 and 15:00	awk '$2 >= "14:00:00" && $2 < "15:00:00"' app.log
+count lines by log level in app.log	grep -Eo 'DEBUG|INFO|WARN|ERROR' app.log | sort | uniq -c | sort -rn
+most common error messages in app.log	grep 'ERROR' app.log | sed 's/.*ERROR //' | sort | uniq -c | sort -rn | head -n 10
+how many requests got each status code in access.log	awk '{print $9}' access.log | sort | uniq -c | sort -rn
+show requests that returned a 500 in access.log	awk '$9 == 500' access.log
+which pages are requested most in access.log	awk '{print $7}' access.log | sort | uniq -c | sort -rn | head -n 10
+when was the last error in app.log	grep 'ERROR' app.log | tail -n 1 | cut -c1-19
+encode photo.jpg as base64 into photo.b64	base64 -i photo.jpg -o photo.b64
+decode photo.b64 back to an image	base64 -D -i photo.b64 -o decoded.jpg
+base64 the text hello world	printf '%s' 'hello world' | base64
+url encode the text hello world & more	printf '%s' 'hello world & more' | jq -sRr @uri
+md5 of data.csv	md5 data.csv
+get the sha1 checksum of archive.zip	shasum archive.zip
+just the sha256 hash of data.csv without the filename	shasum -a 256 data.csv | cut -d' ' -f1
+check the downloaded files against SHA256SUMS	shasum -a 256 -c SHA256SUMS
+write sha256 checksums for every zip to SHA256SUMS	shasum -a 256 *.zip > SHA256SUMS
+checksum every file under photos	find photos -type f -exec shasum -a 256 {} +
+sha256 of the string hello	printf '%s' 'hello' | shasum -a 256
+find duplicate files by their contents	find . -type f ! -empty -exec shasum -a 256 {} + | sort | awk 'seen[$1]++ {if (seen[$1]==2) print prev; print} {prev=$0}'
+show mystery.dat in hex	xxd mystery.dat | head -n 20
+turn the hex 68656c6c6f into text	printf '%s' '68656c6c6f' | xxd -r -p
+what encoding is legacy.txt	file -I legacy.txt
+convert utf16.txt from utf-16 to utf-8	iconv -f UTF-16 -t UTF-8 utf16.txt > utf8.txt
+convert settings.plist to json	plutil -convert json -o settings.json settings.plist
+zip the photos folder	zip -r photos.zip photos
+compress the project folder into a zip	zip -r project.zip project
+zip a.txt and b.txt together into notes.zip	zip notes.zip a.txt b.txt
+zip the project folder without node_modules	zip -r project.zip project -x 'project/node_modules/*'
+zip project but leave out the .git and node_modules folders	zip -r project.zip project -x '*/.git/*' '*/node_modules/*'
+zip everything in this folder except the mp4 files	zip -r everything.zip . -x '*.mp4'
+zip up all the pdfs in this folder	zip pdfs.zip *.pdf
+put every csv from here and subfolders in a zip	find . -type f -name '*.csv' | zip csvs.zip -@
+zip the jpgs in photos without keeping the folder path	zip -j flat.zip photos/*.jpg
+zip the photos folder with maximum compression	zip -9 -r photos.zip photos
+zip the photos folder in pieces of 100mb	zip -r -s 100m photos.zip photos
+make a separate zip for each folder here	for d in */; do zip -r "${d%/}.zip" "$d"; done
+add notes.txt to the existing archive.zip	zip archive.zip notes.txt
+remove secret.txt from archive.zip	zip -d archive.zip 'secret.txt'
+is archive.zip corrupted	unzip -t archive.zip
+zip the logs folder with today's date in the name	zip -r "logs-$(date +%Y-%m-%d).zip" logs
+unpack archive.zip into a new folder called unpacked	unzip archive.zip -d unpacked
+extract just readme.txt from archive.zip	unzip archive.zip readme.txt
+extract only the txt files from archive.zip	unzip archive.zip '*.txt' -d texts
+unzip archive.zip and overwrite existing files without asking	unzip -o archive.zip
+unzip archive.zip but don't overwrite anything I already have	unzip -n archive.zip
+unzip every zip file in the zips folder into its own folder	for f in zips/*.zip; do unzip "$f" -d "${f%.zip}"; done
+read readme.txt inside archive.zip without extracting it	unzip -p archive.zip readme.txt
+how many files are in archive.zip	zipinfo -1 archive.zip | grep -vc '/$'
+compress the photos folder to a tgz	tar -czf photos.tgz photos
+make a plain uncompressed tar of photos	tar -cf photos.tar photos
+create a tar.bz2 of the logs folder	tar -cjf logs.tar.bz2 logs
+create a tar.xz of the logs folder	tar -cJf logs.tar.xz logs
+archive the project folder as tar.gz but exclude node_modules and dist	tar -czf project.tar.gz --exclude node_modules --exclude dist project
+tar the project folder and skip all log files	tar -czf project.tar.gz --exclude '*.log' project
+make a dated tar.gz backup of my Documents folder	tar -czf "documents-$(date +%Y-%m-%d).tar.gz" -C ~ Documents
+tar gzip the photos folder without the mac ._ files	COPYFILE_DISABLE=1 tar -czf photos.tar.gz photos
+make a tar.gz of only the csv files under here	find . -type f -name '*.csv' -print0 | tar -czf csvs.tar.gz --null -T -
+untar backup.tar.gz into a folder called restore	mkdir -p restore && tar -xzf backup.tar.gz -C restore
+unpack site.tgz	tar -xzf site.tgz
+extract logs.tar.bz2	tar -xjf logs.tar.bz2
+extract logs.tar.xz into the old folder	mkdir -p old && tar -xJf logs.tar.xz -C old
+extract only the conf files from backup.tar.gz	tar -xzf backup.tar.gz --include '*.conf'
+extract photos.tar	tar -xf photos.tar
+unpack a 7z file called stuff.7z	mkdir -p stuff && tar -xf stuff.7z -C stuff
+print etc/nginx.conf from backup.tar.gz without extracting	tar -xzOf backup.tar.gz etc/nginx.conf
+list the files in photos.tar with sizes and dates	tar -tvf photos.tar
+how many files are in backup.tar.gz	tar -tzf backup.tar.gz | grep -vc '/$'
+gzip every log file in the logs folder	gzip logs/*.log
+gzip logs older than 7 days	find . -type f -name '*.log' -mtime +7 -exec gzip {} +
+compress big.csv with gzip as small as possible and keep the original	gzip -9 -k big.csv
+unzip dump.sql.gz but keep the gz file	gunzip -k dump.sql.gz
+decompress all the gz files in the zips folder	gunzip zips/*.gz
+test if dump.sql.gz is intact	gzip -t dump.sql.gz && echo 'ok'
+how many lines are in app.log.gz	gzcat app.log.gz | wc -l
+first 10 lines of app.log.gz	gzcat app.log.gz | head -n 10
+compress data.csv with bzip2 and keep the original	bzip2 -k data.csv
+decompress words-2025.txt.bz2	bunzip2 words-2025.txt.bz2
+split video.mov into 100mb chunks	split -b 100m video.mov video.mov.part_
+put the split pieces video.mov.part_aa, part_ab and so on back together	cat video.mov.part_* > video.mov
+which macos version am I running	sw_vers -productVersion
+what model is this mac	system_profiler SPHardwareDataType | awk -F': ' '/Model Name/ {print $2}'
+find my mac's serial number	system_profiler SPHardwareDataType | awk '/Serial Number/ {print $NF}'
+is this mac apple silicon or intel	uname -m
+how much memory is free right now	memory_pressure -Q
+show current cpu usage	top -l 2 -n 0 | grep 'CPU usage' | tail -n 1
+what's the load average	sysctl -n vm.loadavg
+when did this mac last boot	sysctl -n kern.boottime
+what's my screen resolution	system_profiler SPDisplaysDataType | grep Resolution
+list usb devices	system_profiler SPUSBHostDataType
+what usb stuff is plugged in	system_profiler SPUSBHostDataType
+list bluetooth devices	system_profiler SPBluetoothDataType
+which bluetooth headphones and mice are connected	system_profiler SPBluetoothDataType | awk '/^ +Connected:/ {f = 1} /Not Connected:/ {f = 0} f'
+list audio input and output devices	system_profiler SPAudioDataType
+list printers	lpstat -p -d
+list every installed app with its version	system_profiler SPApplicationsDataType
+what version of Safari do I have	mdls -raw -name kMDItemVersion /Applications/Safari.app
+battery health and cycle count	system_profiler SPPowerDataType | grep -E 'Cycle Count|Condition|Maximum Capacity'
+how many charge cycles has my battery been through	system_profiler SPPowerDataType | grep 'Cycle Count'
+is my macbook charging	pmset -g batt
+is the ssd healthy, check smart status	diskutil info disk0 | grep 'SMART Status'
+is filevault turned on	fdesetup status
+is system integrity protection enabled	csrutil status
+what's this computer called	scutil --get ComputerName
+rename this mac to studio-mini	sudo scutil --set ComputerName studio-mini && sudo scutil --set LocalHostName studio-mini && sudo scutil --set HostName studio-mini
+install all macos updates and restart if needed	sudo softwareupdate --install --all --restart
+show power and sleep settings	pmset -g
+when did my mac last go to sleep or wake up	pmset -g log | grep -E '[-+][0-9]{4} (Sleep|Wake) ' | tail -n 10
+turn off the display right now	pmset displaysleepnow
+keep the screen on while I give a presentation	caffeinate -d
+stop the display from sleeping for 45 minutes	caffeinate -d -t 2700
+prevent sleep until I press ctrl c	caffeinate -i
+stay awake until process 7719 finishes	caffeinate -i -w 7719
+make the screen turn off after 10 minutes on battery	sudo pmset -b displaysleep 10
+never sleep when plugged in	sudo pmset -c sleep 0
+turn on low power mode	sudo pmset -a lowpowermode 1
+turn off low power mode	sudo pmset -a lowpowermode 0
+wake the mac every weekday at 7:30 am	sudo pmset repeat wakeorpoweron MTWRF 07:30:00
+cancel the scheduled wake and sleep times	sudo pmset repeat cancel
+restart the mac	osascript -e 'tell application "System Events" to restart'
+reboot right now without asking	sudo shutdown -r now
+shut down the computer	osascript -e 'tell application "System Events" to shut down'
+log me out	osascript -e 'tell application "System Events" to log out'
+copy the contents of notes.txt to the clipboard	pbcopy < notes.txt
+copy a list of the files here to the clipboard	ls | pbcopy
+copy the last command I ran to the clipboard	fc -ln -1 | pbcopy
+paste the clipboard into a file called snippet.txt	pbpaste > snippet.txt
+show what's on my clipboard	pbpaste
+count the words on my clipboard	pbpaste | wc -w
+empty the clipboard	pbcopy < /dev/null
+stop showing hidden files in finder	defaults write com.apple.finder AppleShowAllFiles -bool false && killall Finder
+always show file extensions in finder	defaults write NSGlobalDomain AppleShowAllExtensions -bool true && killall Finder
+keep folders on top when sorting by name in finder	defaults write com.apple.finder _FXSortFoldersFirst -bool true && killall Finder
+make finder use list view by default	defaults write com.apple.finder FXPreferredViewStyle -string Nlsv && killall Finder
+don't warn me when I change a file extension	defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false && killall Finder
+hide all the icons on my desktop	defaults write com.apple.finder CreateDesktop -bool false && killall Finder
+bring my desktop icons back	defaults write com.apple.finder CreateDesktop -bool true && killall Finder
+automatically delete trash items after 30 days	defaults write com.apple.finder FXRemoveOldTrashItems -bool true && killall Finder
+stop making .DS_Store files on network drives	defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+restart finder	killall Finder
+close all finder windows	osascript -e 'tell application "Finder" to close every window'
+stop the dock from hiding	defaults write com.apple.dock autohide -bool false && killall Dock
+move the dock to the right side	defaults write com.apple.dock orientation -string right && killall Dock
+make the dock icons smaller, 36 pixels	defaults write com.apple.dock tilesize -int 36 && killall Dock
+don't show recent apps in the dock	defaults write com.apple.dock show-recents -bool false && killall Dock
+restart the dock	killall Dock
+switch to dark mode	osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+switch to light mode	osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false'
+make the keyboard repeat faster	defaults write NSGlobalDomain KeyRepeat -int 2 && defaults write NSGlobalDomain InitialKeyRepeat -int 15
+turn off autocorrect	defaults write NSGlobalDomain NSAutomaticSpellingCorrectionEnabled -bool false
+turn off natural scrolling	defaults write NSGlobalDomain com.apple.swipescrolldirection -bool false
+always show scroll bars	defaults write NSGlobalDomain AppleShowScrollBars -string Always
+show all the dock settings	defaults read com.apple.dock
+what apps open at login	osascript -e 'tell application "System Events" to get the name of every login item'
+stop Dropbox from opening at login	osascript -e 'tell application "System Events" to delete login item "Dropbox"'
+launch Calculator	open -a Calculator
+open invoice.pdf in Preview	open -a Preview invoice.pdf
+open index.html in Safari	open -a Safari index.html
+open https://news.example.com in Google Chrome	open -a 'Google Chrome' https://news.example.com
+edit todo.txt in TextEdit	open -e todo.txt
+open config.json in my default text editor	open -t config.json
+open budget.xlsx with its default app	open budget.xlsx
+open all the pdfs in this folder	open *.pdf
+open system settings	open -a 'System Settings'
+go to the wifi settings page	open 'x-apple.systempreferences:com.apple.wifi-settings-extension'
+quit Safari	osascript -e 'quit app "Safari"'
+quit and reopen Mail	osascript -e 'quit app "Mail"' && sleep 2 && open -a Mail
+is Safari running	pgrep -x Safari > /dev/null && echo yes || echo no
+which app is in front right now	osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'
+list the apps that are open	osascript -e 'tell application "System Events" to get name of every process whose background only is false'
+get the url of the current safari tab	osascript -e 'tell application "Safari" to get URL of current tab of front window'
+run my shortcut called Morning Routine	shortcuts run 'Morning Routine'
+list my shortcuts	shortcuts list
+capture the whole screen to screen.png	screencapture screen.png
+screenshot a single window	screencapture -w window.png
+take a picture of a window without the shadow	screencapture -w -o window.png
+let me select an area and save the screenshot as crop.png	screencapture -i crop.png
+take a screenshot silently without the shutter sound	screencapture -x quiet.png
+take a screenshot as a jpg	screencapture -t jpg screen.jpg
+screenshot my second monitor	screencapture -D 2 second.png
+copy a full screenshot to the clipboard	screencapture -c
+start a screen recording and save it to demo.mov	screencapture -v demo.mov
+record the screen with microphone audio for 30 seconds	screencapture -V 30 -g talk.mov
+make screenshots save as jpg instead of png	defaults write com.apple.screencapture type -string jpg
+send me a notification with a sound when tests are done	osascript -e 'display notification "Tests are done" with title "Terminal" sound name "Glass"'
+show a popup message saying time for lunch	osascript -e 'display dialog "Time for lunch" buttons {"OK"} default button 1'
+notify me when make test finishes, pass or fail	make test; osascript -e 'display notification "make test finished" with title "Terminal"'
+set a 10 minute timer that plays a sound	sleep 600 && afplay /System/Library/Sounds/Glass.aiff
+remind me in 25 minutes to take a break	sleep 1500 && osascript -e 'display notification "Take a break" with title "Reminder" sound name "Glass"'
+read notes.txt out loud	say -f notes.txt
+what voices can the mac speak with	say -v '?'
+turn speech.txt into an audio file	say -f speech.txt -o speech.aiff
+mute the sound	osascript -e 'set volume output muted true'
+unmute the mac	osascript -e 'set volume output muted false'
+what's the volume at	osascript -e 'output volume of (get volume settings)'
+turn the volume up by 10	osascript -e 'set volume output volume ((output volume of (get volume settings)) + 10)'
+max volume	osascript -e 'set volume output volume 100'
+spotlight search for files named budget in Documents	mdfind -onlyin ~/Documents -name budget
+find documents that contain the words lease agreement with spotlight	mdfind 'kMDItemTextContent == "*lease agreement*"cd'
+use spotlight to find files over 1gb	mdfind 'kMDItemFSSize > 1000000000'
+which files did I open in the last week, using spotlight	mdfind -onlyin ~ 'kMDItemLastUsedDate >= $time.now(-604800)'
+where was installer.dmg downloaded from	mdls -name kMDItemWhereFroms installer.dmg
+how many pages is thesis.pdf	mdls -raw -name kMDItemNumberOfPages thesis.pdf
+is spotlight indexing turned on	mdutil -s /
+rebuild the spotlight index	sudo mdutil -E /
+show details about my startup disk	diskutil info /
+list only external drives	diskutil list external
+unmount the drive PHOTOS but don't eject it	diskutil unmount /Volumes/PHOTOS
+safely remove every external drive	osascript -e 'tell application "Finder" to eject (every disk whose ejectable is true)'
+the drive SCRATCH won't eject, force it	diskutil unmount force /Volumes/SCRATCH
+what's using the drive SCRATCH and stopping it from ejecting	lsof +f -- /Volumes/SCRATCH
+rename the usb stick UNTITLED to MUSIC	diskutil rename /Volumes/UNTITLED MUSIC
+check my startup disk for errors	diskutil verifyVolume /
+erase disk4 and format it as exfat named PHOTOS	diskutil eraseDisk ExFAT PHOTOS disk4
+wipe the usb drive disk6 and make it apfs called Work	diskutil eraseDisk APFS Work disk6
+format disk4 as fat32 for a camera, call it CAMERA	diskutil eraseDisk FAT32 CAMERA MBRFormat disk4
+write ubuntu.iso to the usb stick disk4	diskutil unmountDisk disk4 && sudo dd if=ubuntu.iso of=/dev/rdisk4 bs=4m status=progress
+open the disk image tools.dmg from the command line	diskutil image attach tools.dmg
+mount an iso file called windows.iso	hdiutil attach windows.iso
+create an empty 2gb disk image called scratch.dmg	diskutil image create blank --size 2g --volumeName Scratch scratch.dmg
+make an encrypted disk image that asks for a password	diskutil image create blank --encrypt --size 1g --volumeName Private private.dmg
+turn the folder Photos2025 into a compressed dmg	hdiutil create -volname Photos2025 -srcfolder Photos2025 -format UDZO Photos2025.dmg
+check that installer.dmg isn't corrupted	hdiutil verify installer.dmg
+start a time machine backup now	tmutil startbackup
+stop the time machine backup that's running	tmutil stopbackup
+how far along is my time machine backup	tmutil status
+where does time machine back up to	tmutil destinationinfo
+when was my last time machine backup	sudo tmutil latestbackup
+list all my time machine backups	sudo tmutil listbackups
+use the drive VAULT for time machine	sudo tmutil setdestination /Volumes/VAULT
+don't back up the folder ~/Movies/raw with time machine	tmutil addexclusion ~/Movies/raw
+is Downloads excluded from time machine	tmutil isexcluded ~/Downloads
+was setup.pkg downloaded, does it have the quarantine flag	xattr -p com.apple.quarantine setup.pkg
+find everything in Downloads that is quarantined	find ~/Downloads -xattrname com.apple.quarantine
+allow a downloaded script tool.sh to run by removing quarantine	xattr -d com.apple.quarantine tool.sh
+would gatekeeper let Safari.app open	spctl --assess --type execute --verbose /Applications/Safari.app
+is gatekeeper on	spctl --status
+who signed Safari.app	codesign -dv --verbose=4 /Applications/Safari.app 2>&1 | grep Authority
+is setup.pkg signed	pkgutil --check-signature setup.pkg
+install setup.pkg from the terminal	sudo installer -pkg setup.pkg -target /
+make zoom ask for microphone permission again	tccutil reset Microphone us.zoom.xos
+is the mac firewall on	/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+turn on the firewall	sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+list running launchd jobs that aren't from apple	launchctl list | grep -v com.apple
+load the launch agent com.example.sync.plist	launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.sync.plist
+unload the launch agent com.example.sync	launchctl bootout gui/$(id -u)/com.example.sync
+restart the launch agent com.example.sync	launchctl kickstart -k gui/$(id -u)/com.example.sync
+check a launchd plist com.example.sync.plist for mistakes	plutil -lint com.example.sync.plist
+print Info.plist in a readable form	plutil -p Info.plist
+turn photo.heic into a jpeg	sips -s format jpeg photo.heic --out photo.jpg
+change picture.webp to png	sips -s format png picture.webp --out picture.png
+convert every png in this folder to jpg	for f in *.png; do sips -s format jpeg "$f" --out "${f%.png}.jpg"; done
+save photo.jpg as heic to take less space	sips -s format heic photo.jpg --out photo.heic
+scale cover.png to exactly 640 by 480	sips -z 480 640 cover.png --out cover-640x480.png
+flip selfie.jpg horizontally	sips -f horizontal selfie.jpg --out selfie-flipped.jpg
+make a favicon.ico from logo.png	sips -s format ico -z 64 64 logo.png --out favicon.ico
+turn the first page of flyer.pdf into a png	sips -s format png flyer.pdf --out flyer.png
+make a 600 pixel thumbnail of slides.pdf	qlmanage -t -s 600 -o . slides.pdf
+combine part1.pdf and part2.pdf into merged.pdf	osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) { const out = $.PDFDocument.alloc.init; a.slice(1).forEach(f => { const d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(f)); for (let i = 0; i < d.pageCount; i++) out.insertPageAtIndex(d.pageAtIndex(i), out.pageCount) }); out.writeToFile(a[0]) }' merged.pdf part1.pdf part2.pdf
+extract the text from paper.pdf	osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) { return $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])).string.js }' paper.pdf > paper.txt
+make a pdf out of notes.txt	cupsfilter notes.txt > notes.pdf 2>/dev/null
+print the text of resume.docx in the terminal	textutil -convert txt -stdout resume.docx
+merge chapter1.docx and chapter2.docx into book.docx	textutil -cat docx -output book.docx chapter1.docx chapter2.docx
+how long is the video clip.mov and what codec is it	avmediainfo clip.mov
+shrink clip.mov to 720p	avconvert -s clip.mov -o clip-720p.mp4 -p Preset1280x720
+compress clip.mov into a small file for email	avconvert -s clip.mov -o clip-small.mp4 -p PresetMediumQuality
+save just the first 8 seconds of clip.mov as intro.mp4	avconvert -s clip.mov -o intro.mp4 -p PresetHighestQuality --duration 8
+convert memo.m4a to a 16 khz mono wav	afconvert -f WAVE -d LEI16@16000 -c 1 --mix memo.m4a memo.wav
+what sample rate and bitrate is song.wav	afinfo song.wav
+who am I logged in as	id -un
+who is logged into this mac	who
+list the user accounts on this mac	dscl . -list /Users | grep -v '^_'
+who are the admins on this mac	dscl . -read /Groups/admin GroupMembership
+am I an administrator	dseditgroup -o checkmember -m "$(id -un)" admin
+create a new user account called maria	sudo sysadminctl -addUser maria -fullName 'Maria' -password -
+make maria an admin	sudo dseditgroup -o edit -a maria -t user admin
+delete the user oldaccount but keep their home folder	sudo sysadminctl -deleteUser oldaccount -keepHome
+change my account password	passwd
+who owns config.yml	stat -f '%Su:%Sg' config.yml
+make the folder secrets private so only I can get in	chmod -R go-rwx secrets
+remove execute permission from notes.txt	chmod a-x notes.txt
+what time is it in Tokyo	TZ=Asia/Tokyo date
+current time in new york and london	for z in America/New_York Europe/London; do TZ=$z date "+$z %H:%M"; done
+what time zone is this mac in	readlink /etc/localtime | sed 's|.*/zoneinfo/||'
+change the time zone to Europe/Paris	sudo systemsetup -settimezone Europe/Paris
+if it's 3pm on 18 december 2026 in Los Angeles what time is it in London	TZ=Europe/London date -r "$(TZ=America/Los_Angeles date -j -f '%Y-%m-%d %H:%M:%S' '2026-12-18 15:00:00' +%s)"
+what's the date 90 days from now	date -v+90d +%Y-%m-%d
+what date is two weeks from today	date -v+2w '+%A %d %B %Y'
+what day of the week is 14 march 2027	date -j -f %Y-%m-%d 2027-03-14 +%A
+how many days until 1 june 2027	echo $(( ($(date -j -f '%Y-%m-%d %H:%M:%S' '2027-06-01 12:00:00' +%s) - $(date -j -f '%Y-%m-%d %H:%M:%S' "$(date +%Y-%m-%d) 12:00:00" +%s) + 43200) / 86400 ))
+days between 2026-11-02 and 2027-03-20	echo $(( ($(date -ju -f '%Y-%m-%d %H:%M:%S' '2027-03-20 00:00:00' +%s) - $(date -ju -f '%Y-%m-%d %H:%M:%S' '2026-11-02 00:00:00' +%s)) / 86400 ))
+turn 2026-12-25 09:30 into a unix timestamp	date -j -f '%Y-%m-%d %H:%M:%S' '2026-12-25 09:30:00' +%s
+convert the millisecond timestamp 1767225600123 to a date	date -r $((1767225600123 / 1000))
+show a calendar for this month	cal
+what is 18% of 84.50	echo '84.50 * 0.18' | bc -l
+divide 17 by 3 with two decimals	echo 'scale=2; 17 / 3' | bc
+convert 5 miles to kilometers	units -t '5 miles' km
+72 fahrenheit in celsius	units -t '72 degF' degC
+pick a random number between 1 and 100	jot -r 1 1 100
+find the process id of Finder	pgrep -x Finder
+look for running processes with python in the command	pgrep -fil python
+is there a process called postgres running	pgrep -x postgres > /dev/null && echo running || echo 'not running'
+which processes are hogging the cpu	ps -Aceo pid,pcpu,comm -r | head -n 11
+what's eating all my ram	ps -Amceo pid,rss,comm | head -n 11
+how much memory is Safari using altogether	ps -axo rss,command | awk '/Safari/ && !/awk/ {s+=$1} END {printf "%.0f MB\n", s/1024}'
+keep an eye on cpu usage of process 7719	top -pid 7719
+stop process 7719 nicely	kill 7719
+kill 7719, and force it if it won't quit within 5 seconds	kill 7719; sleep 5; kill -0 7719 2>/dev/null && kill -9 7719
+pause process 7719 without killing it	kill -STOP 7719
+resume the paused process 7719	kill -CONT 7719
+Photoshop is frozen, force quit it	pkill -9 -f 'Adobe Photoshop'
+end all python scripts called worker.py	pkill -f worker.py
+run ./import.sh in the background	./import.sh &
+keep ./import.sh going after I close the terminal	nohup ./import.sh > import.log 2>&1 &
+list background jobs in this shell	jobs -l
+run ./import.sh at low priority so it doesn't slow the mac	taskpolicy -b ./import.sh
+how long does ./import.sh take to run	time ./import.sh
+give ./import.sh 2 minutes then kill it	timeout 2m ./import.sh
+run df -h over and over every 10 seconds, like watch	while true; do clear; df -h; sleep 10; done
+wait for process 7719 to finish then say so	while kill -0 7719 2>/dev/null; do sleep 2; done; echo 'process 7719 is done'
+retry ./import.sh up to 5 times until it works	for i in {1..5}; do ./import.sh && break; sleep 3; done
+save everything ./import.sh prints to out.log and still see it	./import.sh 2>&1 | tee out.log
+list my cron jobs	crontab -l
+run /usr/local/bin/backup.sh every night at 2am with cron	(crontab -l 2>/dev/null; echo '0 2 * * * /usr/local/bin/backup.sh') | crontab -
+find recent crash reports	ls -lt ~/Library/Logs/DiagnosticReports | head -n 10
+show recent log messages from Finder	/usr/bin/log show --last 5m --style compact --predicate 'process == "Finder"'
+what is using port 8080	lsof -nP -iTCP:8080 -sTCP:LISTEN
+which process id has port 9000	lsof -ti tcp:9000 -sTCP:LISTEN
+free up port 3001	lsof -ti tcp:3001 -sTCP:LISTEN | xargs kill
+show open ports and the programs behind them	lsof -nP -iTCP -sTCP:LISTEN
+is port 6379 taken	lsof -nP -iTCP:6379 -sTCP:LISTEN || echo 'port 6379 is free'
+show every established network connection	lsof -nP -iTCP -sTCP:ESTABLISHED
+which ports between 8000 and 8100 are open on 192.168.1.20	nc -zv -G 1 192.168.1.20 8000-8100 2>&1 | grep succeeded
+wait for localhost:8080 to come up then open it in the browser	until nc -z localhost 8080; do sleep 1; done; open http://localhost:8080
+what's my ip address on wifi	ipconfig getifaddr en0
+show all ip addresses of this mac	ifconfig | grep 'inet '
+what is my external ip	curl -s https://api.ipify.org
+get my mac address	networksetup -getmacaddress Wi-Fi
+show my subnet mask and router	networksetup -getinfo Wi-Fi
+renew my dhcp lease	sudo ipconfig set en0 DHCP
+give wifi a fixed ip of 192.168.1.60	networksetup -setmanual Wi-Fi 192.168.1.60 255.255.255.0 192.168.1.1
+go back to dhcp on wifi	networksetup -setdhcp Wi-Fi
+is wifi on	networksetup -getairportpower en0
+switch wifi off	networksetup -setairportpower en0 off
+enable wifi	networksetup -setairportpower en0 on
+connect to the wifi network CafeGuest with the password in $WIFI_PASSWORD	networksetup -setairportnetwork en0 CafeGuest "$WIFI_PASSWORD"
+which wifi networks does this mac remember	networksetup -listpreferredwirelessnetworks en0
+forget the wifi network CafeGuest	networksetup -removepreferredwirelessnetwork en0 CafeGuest
+how strong is my wifi signal	system_profiler SPAirPortDataType | grep -m 1 'Signal / Noise'
+is my vpn connected	scutil --nc list
+connect the vpn called Office	scutil --nc start Office
+disconnect the Office vpn	scutil --nc stop Office
+send wifi web traffic through a proxy at 10.0.0.5 port 3128	networksetup -setwebproxy Wi-Fi 10.0.0.5 3128 && networksetup -setsecurewebproxy Wi-Fi 10.0.0.5 3128
+turn the wifi proxy off	networksetup -setwebproxystate Wi-Fi off && networksetup -setsecurewebproxystate Wi-Fi off
+use google dns on wifi	networksetup -setdnsservers Wi-Fi 8.8.8.8 8.8.4.4
+what dns is set for wifi	networksetup -getdnsservers Wi-Fi
+find the nameservers for example.org	dig +short NS example.org
+look up txt records for example.org	dig +short TXT example.org
+reverse dns lookup for 9.9.9.9	dig +short -x 9.9.9.9
+point myapp.test at my own machine in the hosts file	echo '127.0.0.1 myapp.test' | sudo tee -a /etc/hosts
+show my hosts file	cat /etc/hosts
+am I online	ping -c 1 -t 5 1.1.1.1 > /dev/null && echo online || echo offline
+is the server 192.168.1.20 up	ping -c 3 -t 5 192.168.1.20
+trace the network route to example.org	traceroute example.org
+show network traffic per app	nettop -P -L 1 -J bytes_in,bytes_out
+connect to the file share media on nas.local	open smb://nas.local/media
+grab https://downloads.example.org/app.dmg	curl -fLO https://downloads.example.org/app.dmg
+download a file and call it report.pdf from https://files.example.org/r/881	curl -fL -o report.pdf https://files.example.org/r/881
+continue the interrupted download of https://downloads.example.org/big.iso	curl -fL -C - -O https://downloads.example.org/big.iso
+resume a half finished download	curl -fL -C - -O https://downloads.example.org/dataset.tar.gz
+save https://files.example.org/guide.pdf into my Downloads folder	curl -fL --output-dir ~/Downloads -O https://files.example.org/guide.pdf
+fetch several files at once	curl -fL --parallel --remote-name-all https://files.example.org/a.csv https://files.example.org/b.csv
+download https://downloads.example.org/big.iso but limit the speed to 2 megabytes a second	curl -fL --limit-rate 2M -O https://downloads.example.org/big.iso
+keep retrying the download if it fails	curl -fL --retry 5 --retry-delay 3 -O https://downloads.example.org/app.dmg
+how big is the file at https://downloads.example.org/big.iso	curl -fsIL -o /dev/null -w '%header{content-length}\n' https://downloads.example.org/big.iso
+check the http headers of https://shop.example.org following redirects	curl -sIL https://shop.example.org
+show request and response headers for https://shop.example.org	curl -sv -o /dev/null https://shop.example.org
+is the website https://shop.example.org up or down	curl -fsSL -o /dev/null --max-time 10 https://shop.example.org && echo up || echo down
+break down where the time goes loading https://shop.example.org	curl -s -o /dev/null -w 'dns %{time_namelookup}s\nconnect %{time_connect}s\ntls %{time_appconnect}s\nfirst byte %{time_starttransfer}s\ntotal %{time_total}s\n' https://shop.example.org
+give up on https://slow.example.org after 10 seconds	curl --max-time 10 https://slow.example.org
+get json from https://api.example.org/v1/orders and pretty print it	curl -fsS https://api.example.org/v1/orders | jq .
+send the json file order.json to https://api.example.org/v1/orders	curl --json @order.json https://api.example.org/v1/orders
+make a post request with json name=kim to https://api.example.org/v1/people	curl --json '{"name":"kim"}' https://api.example.org/v1/people
+send a delete request for order 42	curl -X DELETE https://api.example.org/v1/orders/42
+submit a web form with name and email fields	curl -d 'name=Kim' --data-urlencode 'email=kim@example.org' https://www.example.org/contact
+search an api with a query that has spaces	curl -s -G --data-urlencode 'q=red running shoes' https://api.example.org/v1/search
+call https://api.example.org/v1/me with a bearer token from $ACCESS_TOKEN	curl -H "Authorization: Bearer $ACCESS_TOKEN" https://api.example.org/v1/me
+log in to https://intranet.example.org with user kim and the password in $SITE_PASSWORD	curl -u "kim:$SITE_PASSWORD" https://intranet.example.org/
+send my api key from $SERVICE_KEY in an X-API-Key header	curl -H "X-API-Key: $SERVICE_KEY" https://api.example.org/v1/status
+show the ssl certificate details for shop.example.org	openssl s_client -connect shop.example.org:443 -servername shop.example.org </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+connect to the server web2.example.org as admin	ssh admin@web2.example.org
+run uptime on web2.example.org over ssh	ssh admin@web2.example.org uptime
+log in to 10.0.0.12 through the jump host bastion.example.org	ssh -J admin@bastion.example.org admin@10.0.0.12
+tail a log on the server over ssh	ssh -t admin@web2.example.org 'tail -f /var/log/syslog'
+open a tunnel so localhost:8443 reaches 10.0.0.8 port 443 through web2.example.org	ssh -N -L 8443:10.0.0.8:443 admin@web2.example.org
+run an ssh tunnel in the background from port 6380 to redis on the server	ssh -f -N -L 6380:localhost:6379 admin@web2.example.org
+let the server reach my local port 3000, reverse tunnel	ssh -N -R 8080:localhost:3000 admin@web2.example.org
+make a socks proxy through my server on port 1080	ssh -N -D 1080 admin@web2.example.org
+stop my ssh session from timing out	ssh -o ServerAliveInterval=60 admin@web2.example.org
+debug why ssh to web2.example.org fails	ssh -vvv admin@web2.example.org
+check that ssh key login works on web2.example.org without a password prompt	ssh -o BatchMode=yes -o ConnectTimeout=5 admin@web2.example.org true && echo works || echo failed
+create an ssh key just for work called id_work	ssh-keygen -t ed25519 -f ~/.ssh/id_work -C 'work laptop'
+change the passphrase on my ssh key	ssh-keygen -p -f ~/.ssh/id_ed25519
+show my public ssh key	cat ~/.ssh/id_ed25519.pub
+install my id_work key on web2.example.org port 2200	ssh-copy-id -i ~/.ssh/id_work.pub -p 2200 admin@web2.example.org
+allow ssh into this mac, turn on remote login	sudo systemsetup -setremotelogin on
+upload site.zip to web2.example.org on ssh port 2200	scp -P 2200 site.zip admin@web2.example.org:/srv/
+copy error.log from the server to this folder	scp admin@web2.example.org:/var/log/app/error.log .
+send the folder assets to the server with scp	scp -r assets admin@web2.example.org:/srv/site/
+open an sftp session on port 2200	sftp -P 2200 admin@web2.example.org
+sync the local folder site to the server on port 2200	rsync -avz -e 'ssh -p 2200' site/ admin@web2.example.org:/srv/site/
+pull the photos folder from the server with rsync	rsync -avz admin@web2.example.org:/srv/photos/ photos/
+resume a big rsync upload of video.mov that got cut off	rsync -avP video.mov admin@web2.example.org:/srv/media/
+sync folder a to folder b but never overwrite newer files	rsync -av --update a/ b/
+copy only jpg files from camera to sorted keeping subfolders	rsync -avm --include='*/' --include='*.jpg' --exclude='*' camera/ sorted/
+start a web server in this folder on port 9000	python3 -m http.server 9000
+serve the public folder on port 8081 only to this mac	python3 -m http.server 8081 --bind 127.0.0.1 --directory public
+share this folder over http and tell me the address for other devices	echo "http://$(ipconfig getifaddr en0):8000" && python3 -m http.server 8000
+listen on port 9999 and print whatever gets sent	nc -l 9999
+chop the first 5 seconds off clip.mov	avconvert -s clip.mov -o clip-trimmed.mov -p PresetHighestQuality --start 5
+refresh homebrew's package list without upgrading anything	brew update
+upgrade all my homebrew stuff	brew upgrade
+get brew up to date and install the newest version of every package	brew update && brew upgrade
+which homebrew formulas have newer versions available	brew outdated
+are any of my brew casks outdated	brew outdated --cask
+upgrade just ripgrep with brew	brew upgrade ripgrep
+update the firefox cask	brew upgrade --cask firefox
+upgrade brew command line packages but leave the apps alone	brew upgrade --formula
+what would brew upgrade do, don't actually upgrade	brew upgrade --dry-run
+uninstall wget with homebrew	brew uninstall wget
+remove the obsidian cask along with its settings and leftovers	brew uninstall --zap --cask obsidian
+see what brew cleanup would delete	brew cleanup --dry-run
+what version of homebrew do I have	brew --version
+where did brew put openssl@3	brew --prefix openssl@3
+show installed brew packages with version numbers	brew list --versions
+list the apps I installed through brew casks	brew list --cask
+show the dependencies of imagemagick as a tree in brew	brew deps --tree imagemagick
+stop the redis service in brew	brew services stop redis
+restart mysql through homebrew	brew services restart mysql
+shut down every service homebrew is running	brew services stop --all
+is the postgresql@16 brew service up	brew services info postgresql@16
+which brew packages are pinned	brew list --pinned
+add the hashicorp tap to homebrew	brew tap hashicorp/tap
+which brew taps do I have	brew tap
+search homebrew for apps called something like notes	brew search --cask notes
+check whether everything in my Brewfile is installed	brew bundle check --file=Brewfile --verbose
+get wget and tree from homebrew	brew install wget tree
+install the dependencies for this node project	npm install
+add express to this project	npm install express
+install prettier globally with npm	npm install --global prettier
+remove moment from my npm dependencies	npm uninstall moment
+update the npm packages within the ranges in package.json	npm update
+bump react to the latest version with npm	npm install react@latest
+install exactly version 4.17.21 of lodash	npm install --save-exact lodash@4.17.21
+list my globally installed npm packages	npm list --global --depth=0
+show the top level npm packages in this project	npm list --depth=0
+what scripts can I run from package.json	npm run
+run the npm tests	npm test
+run the lint script and pass it --fix	npm run lint -- --fix
+start a new node project with the default settings	npm init -y
+run eslint on src without installing it globally	npx eslint src
+fix npm vulnerabilities without breaking changes	npm audit fix
+what files would end up in my npm package if I published it	npm pack --dry-run
+delete packages from node_modules that aren't in package.json	npm prune
+clear the npm cache	npm cache clean --force
+add a start script to package.json that runs node server.js	npm pkg set scripts.start='node server.js'
+run the tests for just the api workspace with npm	npm test --workspace=api
+install dependencies with pnpm	pnpm install
+pnpm install but fail if the lockfile is out of date	pnpm install --frozen-lockfile
+add zod with pnpm	pnpm add zod
+add vitest as a dev dependency using pnpm	pnpm add --save-dev vitest
+remove dayjs with pnpm	pnpm remove dayjs
+which pnpm packages are outdated	pnpm outdated
+move every pnpm dependency to its latest version even past the ranges	pnpm update --latest
+build every package in my pnpm workspace	pnpm --recursive run build
+run dev for only the web package in this pnpm monorepo	pnpm --filter web run dev
+why is semver in my pnpm project	pnpm why semver
+install packages with yarn	yarn install
+add axios using yarn	yarn add axios
+add jest as a dev dependency with yarn	yarn add --dev jest
+remove classnames with yarn	yarn remove classnames
+which version of node am I on	node --version
+run server.js with node	node server.js
+restart server.js whenever the code changes	node --watch server.js
+run app.js with the variables from .env	node --env-file=.env app.js
+check server.js for syntax errors without running it	node --check server.js
+print the result of a javascript expression like 0.1 + 0.2	node -p '0.1 + 0.2'
+give node 4gb of memory for npm run build	NODE_OPTIONS=--max-old-space-size=4096 npm run build
+which python version do I have	python3 --version
+create a virtualenv called env	python3 -m venv env
+activate the virtual environment in .venv	source .venv/bin/activate
+get out of the python virtual environment	deactivate
+wipe the .venv virtual environment and recreate it empty	python3 -m venv --clear .venv
+which virtual environment is active	echo "${VIRTUAL_ENV:-none}"
+install requests with pip	python3 -m pip install requests
+install flask version 3.0.3 with pip	python3 -m pip install 'flask==3.0.3'
+upgrade pandas with pip	python3 -m pip install --upgrade pandas
+upgrade pip itself	python3 -m pip install --upgrade pip
+uninstall numpy with pip	python3 -m pip uninstall numpy
+which python packages have updates	python3 -m pip list --outdated
+what python packages are installed	python3 -m pip list
+which version of django is installed	python3 -m pip show django
+install this python project in editable mode	python3 -m pip install -e .
+run the pytest tests matching login and stop at the first failure	python3 -m pytest -x -k login
+run the unittest tests in the tests folder	python3 -m unittest discover -s tests
+run main.py	python3 main.py
+which python executable is python3 really using	python3 -c 'import sys; print(sys.executable)'
+delete all the __pycache__ folders under here	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+show all docker containers even the stopped ones	docker ps -a
+list my docker images	docker images
+is docker running	docker info >/dev/null 2>&1 && echo 'running' || echo 'not running'
+open docker desktop	open -a Docker
+start the stopped container called db	docker start db
+restart the web container	docker restart web
+stop the container named redis	docker stop redis
+delete the stopped container old-api	docker rm old-api
+force remove the worker container even though it's running	docker rm -f worker
+delete the docker image webapp:old	docker rmi webapp:old
+last 50 log lines from the db container with timestamps	docker logs --tail 50 --timestamps db
+api container logs from the last 10 minutes	docker logs --since 10m api
+watch cpu and memory use of my containers live	docker stats
+how much memory is each container using right now	docker stats --no-stream
+open psql as postgres inside the db container	docker exec -it db psql -U postgres
+run npm test inside the web container	docker exec web npm test
+copy /app/config.json out of the api container	docker cp api:/app/config.json .
+what's the ip address of the db container	docker inspect -f '{{range .NetworkSettings.Networks}}{{println .IPAddress}}{{end}}' db
+show the environment variables in the api container	docker exec api env
+which ports does the web container publish	docker port web
+why did the worker container exit	docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.Error}}' worker
+build the webapp docker image without the cache	docker build --no-cache -t webapp .
+build an image from Dockerfile.prod and tag it webapp:prod	docker build -f Dockerfile.prod -t webapp:prod .
+build the webapp image for intel linux	docker build --platform linux/amd64 -t webapp .
+start a temporary ubuntu container with a shell	docker run --rm -it ubuntu bash
+open a shell in a node 22 container with this folder mounted at /app	docker run --rm -it -v "$PWD":/app -w /app node:22 bash
+list docker volumes	docker volume ls
+delete the docker volume pgdata	docker volume rm pgdata
+remove every docker volume no container uses, even named ones	docker volume prune --all
+clean up stopped containers, unused networks, dangling images and build cache in docker	docker system prune
+remove all docker images that no container uses	docker image prune --all
+clear the docker build cache	docker builder prune
+run docker compose in this terminal so I can see the output	docker compose up
+take down the docker compose stack	docker compose down
+stop the compose services but keep the containers	docker compose stop
+docker compose down and delete the volumes too	docker compose down --volumes
+follow the logs of the worker service in compose	docker compose logs -f worker
+what's running in this compose project	docker compose ps
+get a shell in the compose web service	docker compose exec web sh
+run npm run migrate in a one-off compose api container	docker compose run --rm api npm run migrate
+restart only the redis service in docker compose	docker compose restart redis
+rebuild the compose images from scratch	docker compose build --no-cache
+check that my compose file is valid	docker compose config --quiet
+start compose in the background with compose.prod.yml	docker compose -f compose.prod.yml up -d
+build this project with its makefile	make
+run the test target in the makefile	make test
+run make using all my cpu cores	make -j "$(sysctl -n hw.ncpu)"
+what would make install do, without running it	make -n install
+run make in the docs folder	make -C docs
+list the targets in this Makefile	grep -E '^[A-Za-z0-9_.-]+:([^=]|$)' Makefile | cut -d: -f1
+compile my rust project	cargo build
+make an optimized release build with cargo	cargo build --release
+run my rust program and pass it --port 8080	cargo run -- --port 8080
+run the rust tests	cargo test
+type check my rust code without building it	cargo check
+lint my rust code with clippy	cargo clippy
+format my rust code	cargo fmt
+add serde with the derive feature to my rust project	cargo add serde --features derive
+update the dependencies in Cargo.lock	cargo update
+start a new rust project called parser	cargo new parser
+run the go program in this folder	go run .
+build ./cmd/server into bin/server with go	go build -o bin/server ./cmd/server
+run all the go tests	go test ./...
+run only the go test called TestLogin with verbose output	go test -v -run '^TestLogin$' ./...
+show go test coverage	go test -cover ./...
+clean up go.mod and go.sum	go mod tidy
+start a go module called example.com/inventory	go mod init example.com/inventory
+format all the go code here	gofmt -w .
+build this go program for linux arm64	GOOS=linux GOARCH=arm64 go build
+build this swift package	swift build
+run the swift package tests	swift test
+start a new swift command line project in this folder	swift package init --type executable
+which version of swift is installed	swift --version
+install the xcode command line tools	xcode-select --install
+where are the active xcode developer tools	xcode-select -p
+switch command line tools to the full Xcode app	sudo xcode-select -s /Applications/Xcode.app
+which xcode version is active	xcodebuild -version
+list my ios simulators	xcrun simctl list devices
+delete xcode's derived data	rm -rf ~/Library/Developer/Xcode/DerivedData
+show the schema of shop.db	sqlite3 shop.db .schema
+show the first 10 rows of the orders table in shop.db	sqlite3 -box shop.db 'SELECT * FROM orders LIMIT 10;'
+how many rows are in the users table in app.db	sqlite3 app.db 'SELECT count(*) FROM users;'
+export the orders table from shop.db to orders.csv	sqlite3 -header -csv shop.db 'SELECT * FROM orders;' > orders.csv
+import products.csv into a products table in shop.db	sqlite3 shop.db '.import --csv products.csv products'
+dump app.db to app.sql	sqlite3 app.db .dump > app.sql
+back up app.db safely while something is using it	sqlite3 app.db '.backup app-backup.db'
+is app.db corrupted	sqlite3 app.db 'PRAGMA integrity_check;'
+connect to the postgres database called shop	psql -d shop
+list my postgres databases	psql -l
+list the tables in the postgres database shop	psql -d shop -c '\dt'
+describe the orders table in the postgres database shop	psql -d shop -c '\d orders'
+run migrate.sql on the postgres database shop and stop on errors	psql -d shop -v ON_ERROR_STOP=1 -f migrate.sql
+export the orders table from postgres database shop to a csv	psql -d shop -c '\copy orders TO orders.csv WITH (FORMAT csv, HEADER)'
+create a postgres database called staging	createdb staging
+dump the postgres database shop to shop.sql	pg_dump -d shop -f shop.sql
+show my last 20 commands	history -20
+show my whole command history with dates	history -i 1
+which commands do I use the most	history 1 | awk '{print $2}' | sort | uniq -c | sort -rn | head -n 10
+list my shell aliases	alias
+what is the alias ll set to	alias ll
+make gs a shortcut for git status in this terminal	alias gs='git status'
+save an alias gs for git status in my zshrc	echo "alias gs='git status'" >> ~/.zshrc
+show all my environment variables	printenv
+what is the EDITOR environment variable set to	printenv EDITOR
+set NODE_ENV to production in this terminal	export NODE_ENV=production
+unset the variable NODE_ENV	unset NODE_ENV
+always set EDITOR to vim in new terminals	echo 'export EDITOR=vim' >> ~/.zshrc
+load the variables from .env into this shell	set -a; source ./.env; set +a
+run ./server.sh with DEBUG set to 1 just this once	DEBUG=1 ./server.sh
+add ~/bin to my PATH for this session	export PATH="$HOME/bin:$PATH"
+add ~/.local/bin to my PATH permanently	echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+show every python3 on my PATH	which -a python3
+which command runs when I type ls, is it an alias	type ls
+is ffmpeg installed	command -v ffmpeg >/dev/null && echo 'installed' || echo 'not installed'
+did the last command work, show its exit status	echo $?
+run npm test and tell me if it passed or failed	npm test && echo 'passed' || echo 'failed'
+how long does ./build.sh take to run	time ./build.sh
+run ./check.sh 5 times	repeat 5 ./check.sh
+run ./flaky.sh over and over until it fails	while ./flaky.sh; do :; done
+keep retrying ./upload.sh every 10 seconds until it works	until ./upload.sh; do sleep 10; done
+refresh docker ps every 2 seconds like watch	while true; do clear; docker ps; sleep 2; done
+run ./report.sh in 30 minutes	sleep 1800 && ./report.sh
+run a command on every txt file here, like wc -l	for f in *.txt; do wc -l "$f"; done
+run shellcheck on every shell script under this folder	find . -type f -name '*.sh' -exec shellcheck {} +
+edit my cron jobs	crontab -e
+show the background jobs in this terminal	jobs -l
+bring the background job back to the foreground	fg
+start a tmux session called work	tmux new-session -s work
+open the tmux session work, or create it if it doesn't exist	tmux new-session -A -s work
+list my tmux sessions	tmux ls
+reattach to the tmux session called work	tmux attach -t work
+go back to my last tmux session	tmux attach
+leave tmux but keep everything running	tmux detach
+end the tmux session called scratch	tmux kill-session -t scratch
+split this tmux pane side by side	tmux split-window -h
+split the tmux pane top and bottom	tmux split-window -v
+run npm run dev in a detached tmux session called dev	tmux new-session -d -s dev 'npm run dev'
+kill all tmux sessions	tmux kill-server
