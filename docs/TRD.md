@@ -34,7 +34,7 @@ meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, lo
 
 Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. In an early test, the note disappeared after the user edited the line.
 
-Animating a note while a request is running has not been tested yet.
+The spinner shown while waiting for a provider also goes in `POSTDISPLAY`. Animating it while a request is running has not been tested yet. Check that Ctrl-C still works and that it doesn't slow the request down. See [While waiting for a provider](PRD.md#while-waiting-for-a-provider) for what it shows.
 
 ## Calling providers
 

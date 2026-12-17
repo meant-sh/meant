@@ -34,18 +34,16 @@ meant.sh never runs a command you haven't seen. When it changes your line, press
 
 A note under the prompt shows the keys and your original line. The usual zsh undo key also brings your text back.
 
-While you wait for a model, the note says which provider meant.sh is asking. Press Ctrl-C to stop waiting and keep your line:
+While you wait for a model, a small spinner next to your line shows which provider meant.sh is asking:
 
 ```text
-$ show me the last 5 commits
-  Asking anthropic... Ctrl-C to stop
+$ show me the last 5 commits  ⠹ anthropic
 ```
 
-If that provider fails and you have listed another, the note changes:
+Press Ctrl-C to stop waiting and keep your line. After a few seconds, the spinner also shows how long you've waited and reminds you of that key. If a provider fails and you have listed another, it shows both:
 
 ```text
-$ show me the last 5 commits
-  anthropic timed out. Asking together... Ctrl-C to stop
+$ show me the last 5 commits  ⠹ together · anthropic timed out
 ```
 
 ## Destructive commands
