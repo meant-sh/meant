@@ -199,6 +199,31 @@ Run `curl` with `-q` as its first option so it ignores the user's `.curlrc`.
 1. Which Claude model should be the default, and which Together AI model should be suggested? This needs a test of accuracy, speed, and cost on the same requests, including requests with masked values.
 2. How does `fm` fit in once hosted providers exist? The default order, and the rules above about using `fm` only when the user lists it, were written when `fm` was an optional extra. Now it is the main provider, so they need another look. People who use only `fm` must not have their text sent anywhere after an update.
 
+## Other ways to install
+
+The first release only supports Homebrew, which most Mac developers have. These matter more once meant.sh runs on Linux, where fewer people use it.
+
+Never require Oh My Zsh or any other plugin manager. It would shut out people who don't use one, and meant.sh has no need for it.
+
+### Oh My Zsh
+
+The folder must be called `meant`, or Oh My Zsh won't find the plugin:
+
+```sh
+git clone https://github.com/meant-sh/meant.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
+```
+
+Then add `meant` to the `plugins=(...)` line in `~/.zshrc`. See [Working with plugin managers](TRD.md#working-with-plugin-managers) for the conflicts to handle.
+
+### Another plugin manager or none
+
+Most zsh plugin managers can load `meant-sh/meant` directly. To install it by hand:
+
+```sh
+git clone https://github.com/meant-sh/meant.git ~/.local/share/meant
+echo 'source ~/.local/share/meant/meant.plugin.zsh' >> ~/.zshrc
+```
+
 ## Linux
 
 Later versions should work on Linux wherever zsh does, including inside WSL on Windows. `fm` only works on macOS, so this needs another provider first.

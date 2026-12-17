@@ -43,16 +43,11 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 
 ## Installing
 
-Support these ways to install. Show Homebrew first in the [README](../README.md#install) and on the website.
+Install with Homebrew, from a tap used only for this project. Its repo is `meant-sh/homebrew-tap`, because Homebrew needs the `homebrew-` prefix.
 
-1. A Homebrew tap used only for this project. Its repo is `meant-sh/homebrew-tap`, because Homebrew needs the `homebrew-` prefix.
-2. Oh My Zsh, as a custom plugin.
-3. Other zsh plugin managers.
-4. `git clone` and one `source` line.
+Other ways to install can come later. See [Other ways to install](ROADMAP.md#other-ways-to-install).
 
-Never require Oh My Zsh or any other plugin manager. It would shut out people who don't use one, and meant.sh has no need for it.
-
-Don't offer an install command that downloads a script and runs it, such as `curl https://meant.sh | zsh`. It asks people to run code they haven't seen, which is what meant.sh promises not to do. The website should show the steps above instead.
+Don't offer an install command that downloads a script and runs it, such as `curl https://meant.sh | zsh`. It asks people to run code they haven't seen, which is what meant.sh promises not to do. The website should show the Homebrew command instead.
 
 ### First use
 

@@ -26,35 +26,13 @@ Press Enter as you always do. If the line isn't a valid command, meant.sh replac
 
 You need macOS 27 or later.
 
-**Homebrew**
-
 ```sh
 brew install meant-sh/tap/meant
 ```
 
-Then add the `source` line it prints to your `~/.zshrc`.
+Add the `source` line it prints to your `~/.zshrc`.
 
-**Oh My Zsh**
-
-```sh
-git clone https://github.com/meant-sh/meant.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
-```
-
-Then add `meant` to the `plugins=(...)` line in your `~/.zshrc`.
-
-<details>
-<summary>Without a plugin manager</summary>
-
-```sh
-git clone https://github.com/meant-sh/meant.git ~/.local/share/meant
-echo 'source ~/.local/share/meant/meant.plugin.zsh' >> ~/.zshrc
-```
-
-Most other zsh plugin managers can load `meant-sh/meant` directly.
-
-</details>
-
-Last, accept Apple's terms for the model and open a new terminal:
+Then accept Apple's terms for the model and open a new terminal:
 
 ```sh
 sudo fm license
