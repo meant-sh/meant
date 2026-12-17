@@ -1,23 +1,20 @@
 ---
-description: How to write rules, skills, AGENTS.md and CLAUDE.md files so they are easy for a human to follow and precise for agents
-globs: .agents/rules/**, .agents/skills/**, **/AGENTS.md, **/CLAUDE.md
+description: How to write documentation so it is easy for a human to follow and precise for agents. Use when writing or editing any Markdown file, including README.md, docs, rules, skills, AGENTS.md and CLAUDE.md
+globs: **/*.md
 alwaysApply: false
 paths:
-  - '.agents/rules/**'
-  - '.agents/skills/**'
-  - '**/AGENTS.md'
-  - '**/CLAUDE.md'
+  - '**/*.md'
 ---
 
-# Writing rules, skills and AGENTS.md
+# Writing documentation
 
-People read these files as well as agents. Someone new to the repo should be able to read one once and know what to do. Write the way you'd explain it to a teammate.
+Someone new to the project should be able to read a page once and know what to do. Write the way you'd explain it to a teammate.
 
-This applies to new files and to any section you change, including the `description` in the frontmatter.
+This applies to all documentation, such as `README.md`, `tests/README.md` and anything else written in Markdown. Agent rules, skills, `AGENTS.md` and `CLAUDE.md` are documentation too. People read them as well as agents.
+
+Follow this in new files and in any section you change. That includes the `description` in a rule or skill's frontmatter.
 
 It covers prose only. Don't restyle code blocks, commands, frontmatter keys, quoted on-screen text or the files in a skill's `scripts/` or `assets/`.
-
-Edit rules in `.agents/rules`. `.claude/rules` is a symlink to that directory, so don't add separate copies there.
 
 ## Keep it easy to follow
 
@@ -31,7 +28,7 @@ If a reader has to reread a sentence to work out what it means, rewrite it in pl
 - Put one idea in each sentence. If a sentence needs a semicolon or an aside in parentheses to hold together, split it. A colon is fine before a list, an example or code.
 - Use short paragraphs. Use a list for options to choose from, separate rules a reader will scan, or steps in order. Number the steps. Don't break one line of reasoning into bullets.
 - Give a concrete example where a reader might guess wrong. "`$cmd file` is never read-only" is clearer than "treat dynamic commands with caution".
-- For facts that change, name the file or section that holds them. Don't copy counts, test scores, default values or word lists that will go stale.
+- Keep facts that change in one place, like default values, test scores and word lists. Everywhere else, name the file or section that holds them. Copies go stale.
 - Write file paths from the repo root so a reader can open them directly. If you shorten them, say what they are relative to at the top of the same section.
 - Put a link to more detail after the instruction as its own short sentence, like "See the Providers section of `README.md`."
 - Say each thing once per file. Don't end a section with a summary of what it just said.
@@ -54,7 +51,11 @@ Keep every instruction and every link. Plain rewrites tend to drop details, so c
 
 Keep how strong each instruction is. If the old text says "never", the new text says "never", not "avoid" or "try not to". If it names a default, keep it a default.
 
-Keep the words an agent matches on in a `description`, like file types, tool names and the phrases a user would type. Keep any "also read" and "not for" parts too. Agents use the description to decide whether to load the file.
+## When you write rules and skills
+
+Put rules in `.agents/rules`. `.claude/rules` is a symlink to that directory, so don't add separate copies there.
+
+Say in the `description` what the file covers and when to use it. Agents use the description to decide whether to load the file. When you rewrite one, keep the words an agent matches on, like file types, tool names and the phrases a user would type. Keep any "also read" and "not for" parts too.
 
 ## Avoid AI-isms
 
