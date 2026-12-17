@@ -1,6 +1,6 @@
 # Working on meant.sh
 
-This file only covers what the other docs don't make obvious. Read `README.md`, `docs/PRD.md` and `docs/TRD.md` first.
+This file only covers what the other docs don't make obvious.
 
 ## When you choose between correct and fast
 
