@@ -19,7 +19,7 @@ Press Enter as you always do. If the line isn't a valid command, meant.sh replac
 - You choose the AI provider and bring your own API key.
 
 > [!NOTE]
-> meant.sh isn't released yet, and the steps below will work with the first version. There is an early prototype that only supports the [experimental `fm` provider](docs/CONFIGURATION.md#using-fm-experimental) on macOS 27. To try it, clone this repo and run `source meant.plugin.zsh` in a terminal.
+> meant.sh isn't released yet, and the steps below will work with the first version. There is an early prototype that only supports the [experimental `fm` provider](docs/CONFIGURATION.md#using-fm-experimental) on macOS 27. To try it, see [Developing meant.sh](docs/DEVELOPING.md#run-it-from-your-clone).
 
 ## Install
 
@@ -107,3 +107,4 @@ meant.sh asks for your permission before it sends anything for the first time.
 - [Configuration](docs/CONFIGURATION.md): change providers, models, timeouts and how destructive commands are handled
 - [Product requirements](docs/PRD.md): what meant.sh does and what is planned
 - [Technical requirements](docs/TRD.md): how it works inside
+- [Developing meant.sh](docs/DEVELOPING.md): run it from a clone, change it and test it
