@@ -187,7 +187,8 @@ Try only the providers in the user's list, one at a time, in order.
 | What happened | Next step |
 | --- | --- |
 | Timeout, no connection, server error, or rate limit | Try the next provider. |
-| Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. If no provider has a key, see [When no provider has an API key](#when-no-provider-has-an-api-key). |
+| No API key set | Skip the provider without a note. If no provider has a key, see [When no provider has an API key](#when-no-provider-has-an-api-key). |
+| Rejected API key, or unknown model | Try the next provider, and say so in the note. |
 | Anthropic key needs a workspace ID | Try the next provider, and say in the note to set `workspace_id`. |
 | Reply is not a usable command | Try the next provider. |
 | The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
