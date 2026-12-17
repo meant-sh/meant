@@ -20,6 +20,57 @@ It is a zsh plugin for macOS and Linux, and it works in any terminal app. On Win
 
 macOS includes everything except the API key. On Linux you may have to install some of these. The word list is usually in a package called `wamerican` on Debian and Ubuntu, or `words` on Fedora.
 
+## Installing
+
+These steps will work once the first version is released. meant.sh doesn't need Oh My Zsh or any other plugin manager.
+
+### With Oh My Zsh
+
+1. Clone the repo into a folder called `meant`. Oh My Zsh won't find the plugin under any other name.
+
+   ```sh
+   git clone https://github.com/tuxracer/meant-sh.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
+   ```
+
+2. Add `meant` to the plugins in your `~/.zshrc`:
+
+   ```sh
+   plugins=(git meant)
+   ```
+
+3. Open a new terminal window.
+
+If your `~/.zshrc` sets `ENABLE_CORRECTION="true"`, remove that line. It turns on zsh's own typo correction, which asks about the same mistakes meant.sh fixes.
+
+### With Homebrew
+
+Install meant.sh from our Homebrew tap, which works on macOS and Linux. Then add the `source` line it prints to your `~/.zshrc`. The name of the tap isn't decided yet.
+
+### With another plugin manager or none
+
+Most zsh plugin managers can load meant.sh from its GitHub address, `tuxracer/meant-sh`.
+
+To install it by hand, clone the repo and load it from your `~/.zshrc`:
+
+```sh
+git clone https://github.com/tuxracer/meant-sh.git ~/.local/share/meant
+echo 'source ~/.local/share/meant/meant.plugin.zsh' >> ~/.zshrc
+```
+
+### The first time you use it
+
+Set your API key in your `~/.zshrc` or wherever you keep your variables. See [Keeping API keys out of the file](#keeping-api-keys-out-of-the-file).
+
+The first time you type plain English, meant.sh asks before it sends anything:
+
+```text
+$ show me the last 5 commits
+  Plain English is sent to anthropic to get a command. Secrets are hidden
+  first, but some can be missed. Press y to allow, Esc to cancel
+```
+
+It asks again only when you add a provider or change the address of one.
+
 ## What happens when you press Enter
 
 | You type | What happens |

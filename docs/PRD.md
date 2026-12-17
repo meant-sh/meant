@@ -49,6 +49,29 @@ meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does,
 - If `fm` is in the list on Linux, skip it and say so in the note.
 - Don't call the project a macOS tool in docs, messages or on the website.
 
+## Installing
+
+Support these ways to install:
+
+1. Oh My Zsh, as a custom plugin.
+2. A Homebrew tap, on macOS and Linux.
+3. Other zsh plugin managers.
+4. `git clone` and one `source` line.
+
+Never require Oh My Zsh or any other plugin manager. It would shut out people who don't use one, and meant.sh has no need for it.
+
+Don't offer an install command that downloads a script and runs it, such as `curl https://meant.sh | zsh`. It asks people to run code they haven't seen, which is what meant.sh promises not to do. The website should show the steps above instead.
+
+### First use
+
+There is no separate setup step. Never print anything when the shell starts, because some prompt themes show a warning when a plugin does.
+
+The first time a line would be sent to a provider, show a note that names every provider in the user's list and says that masking can miss secrets. If `fm` is in the list, include its warning. Send nothing unless the user presses `y`. Esc cancels and leaves the line in the prompt.
+
+Remember the answer. Ask again only when a provider is added or its `base_url` changes. Keep the answer out of `config.ini`, because people share that file between computers and with each other.
+
+If something meant.sh needs is missing, such as Perl or the word list, say so at this point and name the package to install.
+
 ## User experience
 
 Whenever meant.sh changes a line, the new command waits in the prompt until the user confirms it. See [Running or canceling a suggestion](../README.md#running-or-canceling-a-suggestion) for the keys.
@@ -138,7 +161,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
-14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
+14. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
 
 **P1**
 
@@ -195,7 +218,7 @@ Sending so little has a cost. The model cannot use the current folder or file na
 
 ## Requirements for fm
 
-Repeat the warning from [Experimental: fm](../README.md#experimental-fm) in setup and in the config documentation.
+Repeat the warning from [Experimental: fm](../README.md#experimental-fm) in the first-use note and in the config documentation.
 
 Apply blocking, masking, validation, and the destructive command check to `fm` as for every provider.
 

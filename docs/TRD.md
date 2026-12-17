@@ -49,6 +49,21 @@ Start every zsh function with `emulate -L zsh`, so the user's options don't chan
 
 meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
+### Working with plugin managers
+
+Put `meant.plugin.zsh` in the root of the repo. Oh My Zsh needs the file name to match its folder name, and most other plugin managers look for a file that ends in `.plugin.zsh`.
+
+Only define functions and key bindings when the file is loaded. Loading it twice must not wrap `accept-line` twice.
+
+These parts of Oh My Zsh use the same keys or do the same job:
+
+| What | Conflict | What to do |
+| --- | --- | --- |
+| `sudo` and `thefuck` plugins | Both bind Esc pressed twice. | Bind Esc only while a suggestion is waiting, then put the old binding back. |
+| `magic-enter` plugin | It also wraps `accept-line`. | Call the widget that was there before. Test both load orders. |
+| `ENABLE_CORRECTION` setting | zsh asks about typos itself. | Recommend turning it off. |
+| `git` plugin | It adds many aliases, such as `g` for `git`. | Expand aliases in the destructive check, and never treat an alias as a typo. |
+
 ### Showing notes with color
 
 Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. In an early test, the note disappeared after the user edited the line.
