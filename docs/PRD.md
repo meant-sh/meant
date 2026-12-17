@@ -45,10 +45,10 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | --- | --- | --- |
 | Valid command | `git status` | Runs immediately. No visible difference from stock zsh. |
 | Typo | `gti status` | The line becomes `git status`, cursor at the end. Fixed locally, no model call. |
-| Plain English | `show the 10 largest files here` | A short "thinking" hint, then the line becomes the generated command. |
+| Plain English | `show the 10 largest files here` | A note says which provider meant.sh is waiting for, then the line becomes the generated command. |
 | Contains a recognized credential | `list stripe customers with sk_live_...` | Nothing is sent. The line stays in the prompt with a note saying why. |
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
-| First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note says which one answered. |
+| First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The note changes to say what went wrong and which provider it is waiting for now. Afterward it says which one answered. |
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
 | Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
@@ -80,7 +80,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](../README.md#destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
+13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show a note that names the provider and says Ctrl-C stops the request. Update it each time another provider is tried. Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. State during setup which providers plain-English requests are sent to, and that masking does not catch every secret.
 
 **P1**
