@@ -15,6 +15,16 @@
 [[ -o interactive && -o zle ]] || return 0
 (( $+_meant_dir )) && return 0
 
+# True if the user, or a program that types into a terminal, set MEANT_DISABLE
+# to anything but 0.
+_meant_is_disabled() { [[ -n $MEANT_DISABLE && $MEANT_DISABLE != 0 ]]; }
+
+# Change nothing in a shell that starts with it set.
+if _meant_is_disabled; then
+  unfunction _meant_is_disabled
+  return 0
+fi
+
 typeset -g _meant_dir=${${(%):-%x}:A:h}    # the folder this file is in
 typeset -g MEANT_VERSION=0.1.0
 
@@ -375,7 +385,9 @@ _meant_use_answer() {
 
 # Enter. Runs outside `emulate`, so other plugins see the user's own options.
 _meant_accept_line() {
-  if [[ $CONTEXT == start ]]; then
+  if _meant_is_disabled; then
+    _meant_accept=1    # turned off after the shell started
+  elif [[ $CONTEXT == start ]]; then
     _meant_decide "$options[autocd]"
   else
     _meant_accept=1    # a continuation line, select or vared

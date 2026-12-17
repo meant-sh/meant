@@ -42,6 +42,20 @@ Lines without it run as typed, including typos. `/meant` works too.
 
 You can use the prefix with `automatic = on` as well. It asks the model even if the line looks like a real command.
 
+## Turning meant.sh off in one terminal
+
+Set `MEANT_DISABLE` to turn meant.sh off without changing your config file:
+
+```sh
+export MEANT_DISABLE=1
+```
+
+Every line then runs as typed, including lines that start with `meant`. To turn it back on, run `unset MEANT_DISABLE`. Any value except `0` or an empty one turns meant.sh off.
+
+Scripts don't need this, because meant.sh only acts on lines entered at an interactive prompt. Use it for programs that type into a terminal, such as `expect`, `tmux send-keys` or an AI agent. meant.sh can't tell them apart from a person, so they could run a suggestion by accident.
+
+Set the variable in the environment of the program that starts the shell, or in `~/.zshrc` above the line that loads meant.sh. meant.sh then doesn't load at all, so you need to open a new terminal without the variable to use it again.
+
 ## Telling the model about your project
 
 meant.sh looks at which project files are in the current folder and the ones above it, up to the top of the git repo. It uses them to suggest the right command. For example, "install dependencies" becomes `pnpm install` in a project that uses pnpm, and `cargo test` is suggested for "run the tests" in a Rust project.

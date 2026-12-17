@@ -217,6 +217,16 @@ def main():
     s.enter("meant show me the commits"); check("automatic = off still answers the prefix", s.wait("% echo five commits"), s)
     s.key("Enter"); check("and the suggestion runs", ran(s, "five commits"), s)
 
+    s = Shell(before="export MEANT_DISABLE=1")
+    s.enter("ehco hello"); check("MEANT_DISABLE at startup leaves typos alone", s.wait("command not found: ehco") and "Esc" not in s.screen(), s)
+    s.enter("print functions: ${(k)functions[(I)_meant*]}"); check("MEANT_DISABLE at startup loads nothing", ran(s, "functions:"), s)
+    s = Shell(before="export MEANT_DISABLE=0")
+    s.enter("ehco hello"); check("MEANT_DISABLE=0 leaves meant.sh on", s.wait("% echo hello"), s)
+    s = Shell()
+    s.enter("export MEANT_DISABLE=1"); s.enter("ehco hello"); check("MEANT_DISABLE turns meant.sh off in a running shell", s.wait("command not found: ehco") and "Esc" not in s.screen(), s)
+    s.enter("meant show me the commits"); time.sleep(0.6); check("MEANT_DISABLE turns off the prefix", "five commits" not in s.screen() and "Enter to run" not in s.screen(), s)
+    s.enter("unset MEANT_DISABLE"); s.enter("ehco again"); check("unsetting MEANT_DISABLE turns it back on", s.wait("% echo again"), s)
+
     s = Shell(); s.enter("\\ehco skip me"); check("a backslash skips meant.sh", s.wait("command not found: ehco"), s)
     s = Shell(); s.enter("echo yay yes"); check("y types normally", ran(s, "yay yes"), s)
     s = Shell(); s.enter("for i in 1 2; do"); s.enter("echo n$i; done"); check("continuation lines work", ran(s, "n1") and ran(s, "n2"), s)
