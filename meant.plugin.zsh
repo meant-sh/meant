@@ -16,7 +16,7 @@
 (( $+_meant_dir )) && return 0
 
 typeset -g _meant_dir=${${(%):-%x}:A:h}    # the folder this file is in
-typeset -g MEANT_VERSION=0.0.0
+typeset -g MEANT_VERSION=0.1.0
 
 zmodload zsh/parameter zsh/zselect zsh/system
 autoload -Uz add-zle-hook-widget
