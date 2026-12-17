@@ -23,14 +23,6 @@ Press Enter as you always do. If the line isn't a valid command, meant.sh replac
 
 ## Install
 
-**Oh My Zsh**
-
-```sh
-git clone https://github.com/meant-sh/meant.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
-```
-
-Then add `meant` to the `plugins=(...)` line in your `~/.zshrc`.
-
 **Homebrew**
 
 ```sh
@@ -38,6 +30,14 @@ brew install meant-sh/tap/meant
 ```
 
 Then add the `source` line it prints to your `~/.zshrc`.
+
+**Oh My Zsh**
+
+```sh
+git clone https://github.com/meant-sh/meant.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/meant"
+```
+
+Then add `meant` to the `plugins=(...)` line in your `~/.zshrc`.
 
 <details>
 <summary>Without a plugin manager</summary>
