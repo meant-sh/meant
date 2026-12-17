@@ -95,7 +95,7 @@ $ show me the last 5 commits
   first, but some can be missed. Press y to allow, Esc to cancel
 ```
 
-It asks again only when you add a provider or change the address of one.
+The note names every provider you have set up. meant.sh asks again only when you add another one or change the address of one.
 
 ## What happens when you press Enter
 
@@ -175,16 +175,23 @@ If the value isn't `block`, `confirm` or `allow`, meant.sh ignores it and tells 
 
 ## Choosing providers
 
-A provider is a service that runs the AI model. By default, meant.sh uses Claude through the Anthropic API and reads your key from `ANTHROPIC_API_KEY`. You don't need a config file for that.
+A provider is a service that runs the AI model. meant.sh supports Anthropic and Together AI without a config file. Set the API key for the one you use:
 
-To change anything, create `~/.config/meant/config.ini`. Only include the settings you want to change. For example, this uses Together AI when Anthropic fails:
+| Provider | Variable |
+| --- | --- |
+| Anthropic | `ANTHROPIC_API_KEY` |
+| Together AI | `TOGETHER_API_KEY` |
+
+If you set both, meant.sh asks Anthropic first and uses Together AI when Anthropic fails. A provider without a key is skipped.
+
+To change the order or anything else, create `~/.config/meant/config.ini`. Only include the settings you want to change. For example, this asks Together AI first:
 
 ```ini
 [meant]
-providers = anthropic, together
+providers = together, anthropic
 ```
 
-meant.sh tries the providers in the order you list them, one at a time. Listing a provider is how you agree to send requests to it. A provider that isn't in the list is never used, even if it has its own section.
+meant.sh tries the providers in the order you list them, one at a time. To stop using one, leave it out of the list. A provider that isn't in the list is never used, even if it has its own section.
 
 If a provider times out, returns an error or gives an unusable answer, the next one is tried. The note tells you when a provider other than your first choice answered. See [what counts as a failure](docs/PRD.md#when-a-provider-fails).
 
@@ -192,7 +199,7 @@ If a provider times out, returns an error or gives an unusable answer, the next 
 
 ```ini
 [meant]
-providers = anthropic
+providers = anthropic, together
 destructive = confirm
 ; total_timeout: not set
 
@@ -231,7 +238,7 @@ Give it a section with `format`, `base_url` and `model`, then add its name to th
 
 ```ini
 [meant]
-providers = anthropic, work
+providers = anthropic, together, work
 
 [work]
 format = openai
@@ -286,7 +293,7 @@ meant.sh never uses `fm` unless you add it to the list:
 
 ```ini
 [meant]
-providers = anthropic, fm
+providers = anthropic, together, fm
 ```
 
 Before you use it, run `sudo fm license` to read and accept Apple's terms. meant.sh never does this for you.

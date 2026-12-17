@@ -70,9 +70,9 @@ Don't offer an install command that downloads a script and runs it, such as `cur
 
 There is no separate setup step. Never print anything when the shell starts, because some prompt themes show a warning when a plugin does.
 
-The first time a line would be sent to a provider, show a note that names every provider in the user's list and says that masking can miss secrets. If `fm` is in the list, include its warning. Send nothing unless the user presses `y`. Esc cancels and leaves the line in the prompt.
+The first time a line would be sent to a provider, show a note that names every provider that could be used and says that masking can miss secrets. Those are the providers in the list that have a key or don't need one. If `fm` is in the list, include its warning. Send nothing unless the user presses `y`. Esc cancels and leaves the line in the prompt.
 
-Remember the answer. Ask again only when a provider is added or its `base_url` changes. Keep the answer out of `config.ini`, because people share that file between computers and with each other.
+Remember the answer. Ask again only when another provider could be used, such as after the user sets a second key, or when a `base_url` changes. Keep the answer out of `config.ini`, because people share that file between computers and with each other.
 
 If something meant.sh needs is missing, such as Perl or the word list, say so at this point and name the package to install.
 
@@ -156,7 +156,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
 4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Choosing providers](../README.md#choosing-providers).
-5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
+5. Support Anthropic and Together AI with no config file. Use Anthropic first, then Together AI, and skip either one if its key is not set. The keys come from `ANTHROPIC_API_KEY` and `TOGETHER_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](TRD.md#restoring-hidden-values).
