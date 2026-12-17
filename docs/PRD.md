@@ -43,6 +43,8 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 
 meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does, including Linux inside WSL on Windows.
 
+- On macOS, support macOS 27 and later. Mac users must not have to install anything besides meant.sh.
+- On Linux, tell users which packages to install, with a command they can copy for each common distribution.
 - Every feature must work on both, except a provider that only exists on one platform. `fm` only works on macOS.
 - Suggest commands that work on the user's system. macOS and Linux often need different options for the same tool. For example, `sed -i ''` is right on macOS and `sed -i` is right on Linux.
 - Tell the model whether the user is on macOS or Linux. Don't send the Linux distribution or any version in v1.

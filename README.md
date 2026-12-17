@@ -14,11 +14,29 @@ It is a zsh plugin for macOS and Linux, and it works in any terminal app. On Win
 
 ## What you need
 
-- zsh, `curl` and Perl
-- a system word list at `/usr/share/dict/words`
-- an API key for a [provider](#choosing-providers)
+On either platform, you need an API key for a [provider](#choosing-providers).
 
-macOS includes everything except the API key. On Linux you may have to install some of these. The word list is usually in a package called `wamerican` on Debian and Ubuntu, or `words` on Fedora.
+### macOS
+
+You need macOS 27 or later. It already includes everything else meant.sh uses.
+
+### Linux
+
+You need zsh, `curl`, Perl and a system word list at `/usr/share/dict/words`. Some of these may not be installed yet.
+
+On Debian or Ubuntu, including Ubuntu in WSL:
+
+```sh
+sudo apt install zsh curl perl wamerican
+```
+
+On Fedora:
+
+```sh
+sudo dnf install zsh curl perl words
+```
+
+On other distributions, look for a package called `words` or one that provides `/usr/share/dict/words`.
 
 ## Installing
 
