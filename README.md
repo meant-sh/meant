@@ -300,7 +300,17 @@ A provider that needs an API key and has none is skipped. What happens next depe
 
 ## Privacy
 
-Only lines that meant cannot handle locally are sent to a provider. Each one goes through two steps first:
+Only lines that meant cannot handle locally are sent to a provider. Each request contains:
+
+- the line, after blocking and masking
+- the fact that the user is on macOS and uses zsh
+- fixed instructions that are the same for everyone
+
+Nothing else is sent in v1: not the current folder, file names, shell history, environment variables, installed tools, command output, or error messages. The cost is that the model cannot use them, so some requests get a more general command.
+
+Two P1 features stay within this. The one-key fix sends only the failed command, not its output. The retry after an option check also sends back the model's own command, still masked, and the name of the tool or option that does not exist.
+
+Each line goes through two steps before it is sent:
 
 1. **Block.** If the line contains a credential in a recognized format, such as an Anthropic, AWS, GitHub, or Stripe key, nothing is sent. The list should cover the keys of every supported provider.
 2. **Mask.** Any other value that looks sensitive becomes `VALUE_1`, `VALUE_2`, and so on. The real values stay on the machine and go back into the command after the model replies.
