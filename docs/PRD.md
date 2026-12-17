@@ -71,8 +71,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 1. Wrap the `accept-line` widget and classify the line before it runs.
 2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
-4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Providers](../README.md#providers).
-5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [No API key](../README.md#no-api-key).
+4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Choosing providers](../README.md#choosing-providers).
+5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](TRD.md#restoring-hidden-values).
@@ -95,6 +95,52 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 1. bash and fish ports.
 2. A long-lived helper process, if per-call startup proves too slow.
 3. Explain mode: turn the command on the line into a sentence.
+
+## When a provider fails
+
+Try only the providers in the user's list, one at a time, in order.
+
+| What happened | Next step |
+| --- | --- |
+| Timeout, no connection, server error, or rate limit | Try the next provider. |
+| Missing or rejected API key, or unknown model | Try the next provider, and say so in the note. If no provider has a key, see [When no provider has an API key](#when-no-provider-has-an-api-key). |
+| Anthropic key needs a workspace ID | Try the next provider, and say in the note to set `workspace_id`. |
+| Reply is not a usable command | Try the next provider. |
+| The model declines the request | Stop. Leave the line in the prompt. With `fm`, try the next provider instead, because it often declines harmless requests. |
+| Apple's terms for `fm` have not been accepted | Try the next provider, and say so in the note. |
+| Line blocked for containing a credential | Stop. Nothing is sent to anyone. |
+
+After a fallback, use the `destructive` setting of the provider that answered.
+
+### When no provider has an API key
+
+Skip a provider that needs an API key and has none. What happens next depends on the list:
+
+| Providers in the list | What happens |
+| --- | --- |
+| None has a key, and all need one | The line runs as typed, as if meant.sh were not installed. |
+| None has a key, but `fm` is in the list | `fm` is used, with its usual warnings and rules. |
+| None has a key, but a server that needs no key is in the list | That server is used. |
+
+Never use `fm` only because a key is missing. The user has to add it to the list.
+
+A key that is set but rejected is a failure, not a missing key. Try the next provider, and leave the line in the prompt if none works. Do the same if `fm` is in the list but cannot run.
+
+## Config file and privacy rules
+
+Read the config file only from `~/.config/meant/config.ini`, never from the current folder. Otherwise a downloaded project could redirect requests.
+
+Never add a setting that turns off credential blocking, masking, or the second Enter.
+
+Two P1 features send more than the first request does, and must stay within these limits. The one-key fix sends only the failed command, not its output. The retry after an option check also sends back the model's own command, still masked, and the name of the tool or option that does not exist.
+
+Sending so little has a cost. The model cannot use the current folder or file names, so some requests get a more general command.
+
+## Requirements for fm
+
+Repeat the warning from [Experimental: fm](../README.md#experimental-fm) in setup and in the config documentation.
+
+Apply blocking, masking, validation, and the destructive command check to `fm` as for every provider.
 
 ## Open questions
 

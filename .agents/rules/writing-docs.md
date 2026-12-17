@@ -30,6 +30,7 @@ If a reader has to reread a sentence to work out what it means, rewrite it in pl
 - Use short paragraphs. Use a list for options to choose from, separate rules a reader will scan, or steps in order. Number the steps. Don't break one line of reasoning into bullets.
 - Give a concrete example where a reader might guess wrong. "`$cmd file` is never read-only" is clearer than "treat dynamic commands with caution".
 - Keep facts that change in one place, like default values, test scores and word lists. Everywhere else, name the file or section that holds them. Copies go stale.
+- Show default values in config examples, except for the setting an example is about.
 - Write file paths from the repo root so a reader can open them directly. If you shorten them, say what they are relative to at the top of the same section.
 - Put a link to more detail after the instruction as its own short sentence, like "See the Providers section of `README.md`."
 - Say each thing once per file. Don't end a section with a summary of what it just said.
