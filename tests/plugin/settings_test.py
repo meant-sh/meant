@@ -135,6 +135,11 @@ def test_screen():
     check("Enter saves", config(s).read_text() == "[meant]\nautomatic = off\n", s)
     s.enter("ehco hello"); check("and it takes effect right away", s.wait("command not found: ehco"), s)
 
+    s = Shell(config="[meant]\nprefix = m\n")
+    for command in ("meant --settings", "m --settings"):
+        open_screen(s, command); check(f"{command} opens the screen too", "Esc cancel" in s.screen(), s)
+        s.key("Escape"); s.wait("Nothing was changed")
+
     s = Shell(before="alias g='git status'"); open_screen(s)
     s.key("Down"); s.type("g"); check("a taken prefix is explained", s.wait("already an alias for git status"), s)
     s.key("Enter"); time.sleep(0.3); check("and can't be saved", "Esc cancel" in s.screen() and not config(s).exists(), s)

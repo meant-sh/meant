@@ -18,6 +18,8 @@ meant.sh works without a config file. To change something, run `meant settings`.
   ↑↓ choose   ←→ change   r reset to default   Enter save   Esc cancel
 ```
 
+`meant --settings` works too.
+
 The screen saves to `~/.config/meant/config.ini`. It only changes the settings you changed, so your comments and everything else in the file stay.
 
 You can also edit the file yourself. Create `~/.config/meant/config.ini` and include only the settings you want to change.

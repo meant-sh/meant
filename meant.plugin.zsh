@@ -307,7 +307,7 @@ meant() {
   _meant_take_back_name
   if [[ $1 == --version ]]; then
     print -r -- "meant.sh $MEANT_VERSION"
-  elif [[ $1 == settings ]]; then
+  elif [[ $1 == (settings|--settings) ]]; then
     # The folder is gone if Homebrew updated meant.sh after this shell started.
     if [[ ! -r $_meant_dir/lib/settings.zsh ]]; then
       print -ru2 -- 'meant.sh was updated or moved. Open a new terminal and try again.'

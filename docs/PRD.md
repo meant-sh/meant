@@ -79,7 +79,7 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | A simple `rm` is blocked | `delete the old log files` | The line becomes a command that moves the files to the Trash, with a note saying how many match. Only `y` runs it. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
 | Asked for by name | `meant show me the last 5 commits` | The rest of the line goes to the model, even if it looks like a real command. `/meant` works too, and so does [a prefix the user chose](CONFIGURATION.md#using-your-own-prefix). |
-| Settings | `meant settings` | A screen opens for changing [the settings](CONFIGURATION.md). Only this exact line opens it. `meant open settings` is a request like any other. |
+| Settings | `meant settings` | A screen opens for changing [the settings](CONFIGURATION.md). Only this exact line or `meant --settings` opens it. `meant open settings` is a request like any other. |
 | Automatic help turned off | `show me the last 5 commits` | Runs as typed. With `automatic = off`, meant.sh only acts on lines that start with `meant` or the user's own prefix. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
