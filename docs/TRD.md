@@ -72,7 +72,7 @@ These parts of Oh My Zsh use the same keys or do the same job:
 
 ### Showing notes with color
 
-Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. In an early test, the note disappeared after the user edited the line.
+Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. It looks for suggestions in the background, so its answer can arrive after Enter and wipe a note. Cancel its pending lookup before showing one.
 
 The spinner shown while waiting for a provider also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
 

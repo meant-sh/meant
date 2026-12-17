@@ -64,7 +64,22 @@ _meant_show_note() {
     _meant_note+=$text
   done
   _meant_note_for=$BUFFER
+  _meant_stop_autosuggestion
   _meant_draw_note
+}
+
+# zsh-autosuggestions looks for suggestions in the background and shows them in
+# the same place as our notes. If the user types fast, its answer arrives after
+# Enter and wipes the note, so stop waiting for that answer.
+_meant_stop_autosuggestion() {
+  emulate -L zsh
+  local pending=$_ZSH_AUTOSUGGEST_ASYNC_FD
+  [[ -n $pending ]] || return 0
+  if { true <&$pending } 2>/dev/null; then
+    zle -F $pending
+    exec {pending}<&-
+  fi
+  _ZSH_AUTOSUGGEST_ASYNC_FD=''
 }
 
 # Print text cut to fit on one line of the terminal, after the note's indent.

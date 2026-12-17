@@ -87,6 +87,14 @@ def run_all(label="", **options):
     s.key("C-u"); s.enter("show me the commits"); s.wait("Enter to run"); s.key("C-_"); time.sleep(0.4)
     check(say("undo brings the text back"), "% show me the commits" in s.screen().split("\n")[-1], s)
 
+    missing = 0
+    for _ in range(8):
+        # No pause before Enter, the way people type.
+        tmux("send-keys", "-l", "gti status"); tmux("send-keys", "Enter"); time.sleep(0.6)
+        missing += "Enter to run" not in s.screen()
+        s.key("Escape"); time.sleep(0.6); s.key("C-u")
+    check(say("the note shows when typing fast"), not missing, s)
+
     s = Shell(**options)
     s.enter("show me the commits"); s.wait("Enter to run"); s.key("Left", "Left", "Left"); s.type("X")
     check(say("arrow keys still work and the note goes away"), "echo five commXits" in s.screen() or "echo five comXmits" in s.screen() and "Enter to run" not in s.screen(), s)
