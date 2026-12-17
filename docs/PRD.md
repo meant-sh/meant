@@ -190,6 +190,14 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 2. A long-lived helper process, if per-call startup proves too slow.
 3. Explain mode: turn the command on the line into a sentence.
 
+## Treating providers equally
+
+Support Anthropic and Together AI equally. Give both the same features, testing and documentation. When a doc, message or example shows how to set up one, show the other next to it in the same way. Don't present either as the main choice or as an alternative to the other.
+
+One has to come first in the default order. That order is only a default, so always say that users can change it.
+
+`fm` is the exception, because it is experimental.
+
 ## When a provider fails
 
 Try only the providers in the user's list, one at a time, in order.

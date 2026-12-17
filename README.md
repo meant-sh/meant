@@ -68,11 +68,14 @@ On other distributions, look for a package that provides `/usr/share/dict/words`
 
 </details>
 
-Last, set an API key in your `~/.zshrc` and open a new terminal:
+Last, set the API key for your provider in your `~/.zshrc` and open a new terminal:
 
-```sh
-export ANTHROPIC_API_KEY=your-key   # or TOGETHER_API_KEY
-```
+| Provider | Add this line |
+| --- | --- |
+| Anthropic | `export ANTHROPIC_API_KEY=your-key` |
+| Together AI | `export TOGETHER_API_KEY=your-key` |
+
+You only need one. If you set both, meant.sh uses the second when the first fails. You can [change the order](docs/CONFIGURATION.md#choosing-providers).
 
 ## Use
 
