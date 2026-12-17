@@ -44,7 +44,13 @@ If your `~/.zshrc` sets `ENABLE_CORRECTION="true"`, remove that line. It turns o
 
 ### With Homebrew
 
-Install meant.sh from our Homebrew tap, which works on macOS and Linux. Then add the `source` line it prints to your `~/.zshrc`. The name of the tap isn't decided yet.
+This works on macOS and Linux:
+
+```sh
+brew install tuxracer/meant/meant
+```
+
+Then add the `source` line it prints to your `~/.zshrc`.
 
 ### With another plugin manager or none
 
