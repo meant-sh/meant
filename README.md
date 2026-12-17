@@ -54,7 +54,7 @@ If a suggestion fails, press Enter to ask for another one.
 
 To skip meant.sh for one line, start the line with `\`.
 
-If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command.
+If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command. You can also [choose a shorter word](docs/CONFIGURATION.md#using-your-own-prefix), such as `m`.
 
 > [!IMPORTANT]
 > Read every command before you run it. The model makes mistakes, and meant.sh can't detect every destructive command. See [how accurate it is](docs/TRD.md#how-accurate-it-is).

@@ -73,6 +73,8 @@ _meant_precmd() {
   _meant_state=idle _meant_note='' _meant_note_styles=() _meant_note_visible=0
   _meant_ran_status=0
   _meant_restore_history_expansion
+  _meant_take_back_name
+  _meant_warn_about_taken_prefix
   if [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status; then
     _meant_ran_status=$exit_status
   else
@@ -209,28 +211,103 @@ _meant_destructive_mode() {
   [[ $REPLY == (block|confirm|allow) ]] || REPLY=$mode
 }
 
-# True unless the user only wants help when a line starts with "meant".
+# True unless the user only wants help when a line starts with a prefix.
 _meant_is_automatic() { _meant_setting meant automatic; [[ $REPLY != off ]] }
 
 # ---- The "meant" prefix -------------------------------------------------------
 
-# If a line starts with "meant " or "/meant ", set REPLY to the rest of it.
-# Options such as `meant --version` are for the command below.
-_meant_without_prefix() {
+# Set REPLY to the user's own prefix, such as m, or to nothing. A value that
+# isn't a plain name is ignored, because zsh could give it another meaning.
+_meant_own_prefix() {
+  emulate -L zsh
+  _meant_setting meant prefix
+  _meant_is_valid_prefix "$REPLY" && return 0
+  REPLY=''
+  return 1
+}
+
+# True for a letter followed by letters, numbers, - or _. It may start with /.
+_meant_is_valid_prefix() {
   emulate -L zsh
   setopt extended_glob
-  [[ $1 == (#b)[[:space:]]#(/|)meant[[:space:]]##([^[:space:]-]*) ]] || return 1
-  REPLY=$match[2]
+  [[ $1 == (/|)[[:alpha:]][[:alnum:]_-]# && $1 != (/|)meant ]]
+}
+
+# True if zsh already runs something by this name. The real command wins then,
+# so a prefix can't stop the user from running it.
+_meant_is_prefix_taken() {
+  emulate -L zsh
+  if [[ $1 == /* ]]; then [[ -e $1 ]]; return; fi
+  (( ${reswords[(Ie)$1]} )) || _meant_is_command "$1"
+}
+
+typeset -g _meant_taken_prefix=''      # a taken prefix the user just typed
+typeset -g _meant_warned_prefix=''     # the one we already warned about
+typeset -g _meant_lent_name=''         # see _meant_lend_name
+
+# If a line starts with "meant", "/meant" or the user's own prefix, set reply to
+# the prefix and the rest of the line.
+_meant_split_prefix() {
+  emulate -L zsh
+  setopt extended_glob
+  # The first word goes in $match[1] and everything after it in $match[2].
+  [[ $1 == (#b)[[:space:]]#([^[:space:]]##)(|[[:space:]]##(*)) ]] || return 1
+  local word=$match[1] rest=$match[3]
+  if [[ $word != (/|)meant ]]; then
+    _meant_own_prefix && [[ $word == "$REPLY" ]] || return 1
+    if _meant_is_prefix_taken "$word"; then _meant_taken_prefix=$word; return 1; fi
+  fi
+  reply=("$word" "${rest%%[[:space:]]#}")
+}
+
+# If a line asks for help, such as "meant show me the commits", set REPLY to the
+# request. `meant` alone and `meant --version` are not requests.
+_meant_without_prefix() {
+  emulate -L zsh
+  local -a reply
+  _meant_split_prefix "$1" || return 1
+  [[ -n $reply[2] && $reply[2] != -* ]] || return 1
+  REPLY=$reply[2]
+}
+
+# Let a line such as `m` or `m --version` run the meant command below. The name
+# only exists while that line runs, so it can't get in the way of a real command.
+_meant_lend_name() {
+  emulate -L zsh
+  [[ $1 == meant ]] && return
+  _meant_lent_name=$1
+  functions[$1]='meant "$@"'
+}
+
+_meant_take_back_name() {
+  emulate -L zsh
+  [[ -n $_meant_lent_name ]] || return 0
+  unfunction -- "$_meant_lent_name" 2>/dev/null
+  _meant_lent_name=''
+}
+
+# Say once per terminal that the user's prefix now belongs to a real command.
+_meant_warn_about_taken_prefix() {
+  emulate -L zsh
+  local prefix=$_meant_taken_prefix
+  _meant_taken_prefix=''
+  [[ -n $prefix && $prefix != $_meant_warned_prefix ]] || return 0
+  _meant_warned_prefix=$prefix
+  print -ru2 -- "meant.sh: $prefix is also a command, so it can't be your prefix. Use meant, or choose another prefix."
 }
 
 # What runs if someone types `meant` with nothing after it. Having a real
 # command also stops syntax highlighting from marking the prefix as a mistake.
 meant() {
+  emulate -L zsh
+  _meant_take_back_name
   if [[ $1 == --version ]]; then
     print -r -- "meant.sh $MEANT_VERSION"
   else
-    print -r -- 'Type what you want after "meant", then press Enter. For example:'
-    print -r -- '  meant show me the last 5 commits'
+    local REPLY
+    _meant_own_prefix && ! _meant_is_prefix_taken "$REPLY" || REPLY=meant
+    print -r -- "Type what you want after \"$REPLY\", then press Enter. For example:"
+    print -r -- "  $REPLY show me the last 5 commits"
   fi
 }
 
@@ -498,6 +575,14 @@ _meant_decide() {
     esac
     _meant_reset
     _meant_line=$BUFFER
+
+    # `meant` alone, or with one of its own options, runs like any command.
+    local -a reply
+    if _meant_split_prefix "$BUFFER" && ! _meant_without_prefix "$BUFFER"; then
+      _meant_lend_name "$reply[1]"
+      _meant_accept=1
+      return
+    fi
 
     # "meant ..." always asks for help, even if the rest is a valid command.
     local asked_for_help=0

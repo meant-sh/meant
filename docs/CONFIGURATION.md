@@ -9,6 +9,7 @@ meant.sh works without a config file. To change something, create `~/.config/mea
 automatic = on
 project_context = on
 destructive = confirm
+; prefix: not set
 
 [fm]
 timeout = 10
@@ -18,6 +19,7 @@ destructive = block
 | Setting | What it does |
 | --- | --- |
 | `automatic` in `[meant]` | Whether meant.sh looks at every line. See [Asking for help only when you want it](#asking-for-help-only-when-you-want-it). |
+| `prefix` in `[meant]` | Your own word to use in place of `meant`. See [Using your own prefix](#using-your-own-prefix). |
 | `project_context` in `[meant]` | Whether the model is told about the current project. See [Telling the model about your project](#telling-the-model-about-your-project). |
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
@@ -41,6 +43,25 @@ meant show me the last 5 commits
 Lines without it run as typed, including typos. `/meant` works too.
 
 You can use the prefix with `automatic = on` as well. It asks the model even if the line looks like a real command.
+
+### Using your own prefix
+
+To type something shorter than `meant`, choose your own prefix:
+
+```ini
+[meant]
+prefix = m
+```
+
+Then use it the same way:
+
+```sh
+m show me the last 5 commits
+```
+
+`meant` and `/meant` keep working. Your prefix has to start with a letter and can contain letters, numbers, `-` and `_`. You can put a `/` in front, as in `/m`. meant.sh ignores any other value.
+
+Choose a name that isn't a command, an alias or a function. If it is one, the real command runs and meant.sh shows a note once per terminal.
 
 ## Turning meant.sh off in one terminal
 

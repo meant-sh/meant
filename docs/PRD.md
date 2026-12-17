@@ -78,8 +78,8 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | Result detected as destructive | `delete all node_modules folders here` | The command is blocked, and the line stays with a note saying why. The `destructive` setting can change this. |
 | A simple `rm` is blocked | `delete the old log files` | The line becomes a command that moves the files to the Trash, with a note saying how many match. Only `y` runs it. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
-| Asked for by name | `meant show me the last 5 commits` | The rest of the line goes to the model, even if it looks like a real command. `/meant` works too. |
-| Automatic help turned off | `show me the last 5 commits` | Runs as typed. With `automatic = off`, meant.sh only acts on lines that start with `meant`. |
+| Asked for by name | `meant show me the last 5 commits` | The rest of the line goes to the model, even if it looks like a real command. `/meant` works too, and so does [a prefix the user chose](CONFIGURATION.md#using-your-own-prefix). |
+| Automatic help turned off | `show me the last 5 commits` | Runs as typed. With `automatic = off`, meant.sh only acts on lines that start with `meant` or the user's own prefix. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
 These behaviors hold whenever meant.sh handles a line:
@@ -153,7 +153,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 12. Check the long options in a generated command against the tool's manual before showing it. Correct a misspelled one, such as `--maxcount`. If an option does not exist, ask the model once more and say why. If it is still wrong, show the command with a warning. Do the same when the command names a script, target or service that the project does not have, or when the command leaves out an exact name from the request, such as a file or a host.
 13. When a suggestion fails after the user runs it, offer to try another command. Enter asks the model again, with the command that failed and its exit status. Typing anything else skips it. Don't offer this when the user stopped the command, or when a tool such as `grep` only found nothing.
 14. Wait 10 seconds for `fm` by default. While waiting, show the spinner described in [While waiting for an answer](#while-waiting-for-an-answer). Ctrl-C cancels the request and leaves the line in the prompt unchanged. If `fm` does not return a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
-15. Act on any line that starts with `meant` or `/meant`. With `automatic = off`, act on nothing else, including typos.
+15. Act on any line that starts with `meant`, `/meant` or the prefix the user chose. If the chosen prefix is also a real command, run the command and say so once per terminal. With `automatic = off`, act on nothing else, including typos.
 
 **P1**
 
