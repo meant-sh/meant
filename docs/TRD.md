@@ -96,6 +96,8 @@ Measure the rule on a blind set of real commands and English requests. A blind s
 
 ## Checking for destructive commands
 
+This check is best effort and will miss some destructive commands. Never describe it as a guarantee in docs or messages.
+
 Check the text of every command meant.sh suggests, including typo fixes, before showing it. The result is read-only, destructive, or not sure. Anything meant.sh does not recognize is "not sure", never read-only. See the Destructive commands section of `README.md` for what the user sees.
 
 1. Split the command into parts with zsh's own parser, so both halves of `cd build && rm -rf *` are checked.

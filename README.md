@@ -133,30 +133,32 @@ $ show me the last 5 commits  ⠹ together · anthropic timed out
 
 ## Destructive commands
 
-Some commands delete files or throw away work. When meant.sh suggests one it recognizes, Enter does nothing. You have to type `y`:
+Some commands delete files or throw away work. meant.sh tries to detect these before it shows you a suggestion.
+
+**Detection is best effort. It will miss some destructive commands, so read every command before you run it.** It can't see what a script, a `make` target or an `npm` script does, and it doesn't know every command that affects a remote system. It doesn't check commands you type yourself.
+
+When meant.sh detects a destructive command, Enter does nothing. You have to type `y`:
 
 ```text
 $ git reset --hard HEAD~3
   DESTRUCTIVE: throws away commits and changes. Type y to run, Esc to cancel
 ```
 
-Every suggestion gets one of three results:
+The check gives every suggestion one of three results:
 
 | Result | Examples | To run it |
 | --- | --- | --- |
-| Read-only | `ls`, `git log`, `grep`, `df` | Enter |
-| Destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | `y`, unless you change the setting below |
+| Looks read-only | `ls`, `git log`, `grep`, `df` | Enter |
+| Detected as destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | `y`, unless you change the setting below |
 | Not sure | `npm run clean`, `./deploy.sh`, anything meant.sh doesn't recognize | Enter, with a note such as "may change things" |
-
-Read every command before you run it. The check can miss things. It can't see what a script, a `make` target or an `npm` script does, and it doesn't know every command that affects a remote system. It also doesn't check commands you type yourself.
 
 See [how the check works](docs/TRD.md#checking-for-destructive-commands).
 
 ### Changing what happens
 
-Set `destructive` in the config file:
+Set `destructive` in the config file. It only affects commands that were detected, so even `block` can let a destructive command through.
 
-| Value | What happens to a destructive suggestion |
+| Value | What happens to a suggestion detected as destructive |
 | --- | --- |
 | `block` | It isn't put in the prompt. Your line stays, with a note saying what was blocked and why. |
 | `confirm` (default) | It's shown with a warning, and only `y` runs it. |
@@ -298,7 +300,7 @@ providers = anthropic, together, fm
 
 Before you use it, run `sudo fm license` to read and accept Apple's terms. meant.sh never does this for you.
 
-Destructive commands from `fm` are blocked by default. Every command it writes is marked in the note, for example "from fm, experimental, check carefully".
+Commands from `fm` that are detected as destructive are blocked by default. Detection is best effort and not perfect, so a destructive command can still get through. Every command `fm` writes is marked in the note, for example "from fm, experimental, check carefully".
 
 See [how accurate it was in tests](docs/TRD.md#why-it-stays-experimental).
 

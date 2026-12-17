@@ -24,7 +24,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - Never run a command the user has not seen.
 - Add no perceptible delay to commands that are already valid.
 - Keep API keys and other secrets from being sent to the model by accident.
-- Make destructive commands obvious before they run.
+- Detect destructive commands where possible, and make them obvious before they run.
 - Let users choose which model providers to use, and in what order.
 - Be a serious tool that is also pleasant to use. See [Look and feel](#look-and-feel).
 - Keep valid commands and local typo fixes working offline and without an API key.
@@ -38,6 +38,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - Windows outside WSL.
 - Reliable results from on-device or local models. Apple's `fm` is available as an [experimental provider](../README.md#experimental-fm), and users can point a provider at a local server, but v1 does not recommend either.
 - A guarantee that every secret is caught. See [Privacy](../README.md#privacy).
+- A guarantee that every destructive command is detected. See [Destructive commands](../README.md#destructive-commands).
 
 ## Platforms
 
@@ -89,7 +90,7 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | Contains a sensitive-looking value | `extract payroll.zip, the password is Winter2026!` | The value is sent as `VALUE_1` and put back locally. A note says how many values were masked. |
 | First provider fails | `show the 10 largest files here` | The next provider in the list is tried. The spinner shows the new provider and what went wrong with the last one. Afterward the note says which one answered. |
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
-| Destructive result | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
+| Result detected as destructive | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
 | Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
@@ -125,6 +126,7 @@ Follow these limits:
 - Turn color off when the `NO_COLOR` variable is set.
 - Never let an animation delay anything. Stop it as soon as the answer arrives or the user presses a key.
 - Show nothing extra for a valid command. It must look the same as it does in zsh without meant.sh.
+- Never suggest that detection is perfect. Say "detected as destructive", not "destructive commands are blocked". Never call a command "safe".
 - Keep the wording plain and calm. Don't joke in warnings or errors.
 
 ### While waiting for a provider
@@ -161,8 +163,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](TRD.md#restoring-hidden-values).
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
-10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](../README.md#destructive-commands).
-11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
+10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle the ones detected as destructive as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](../README.md#destructive-commands).
+11. Require a second Enter for every replaced line. No setting disables this. A command detected as destructive needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 14. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
