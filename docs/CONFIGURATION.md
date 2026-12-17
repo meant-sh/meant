@@ -2,6 +2,25 @@
 
 You don't need a config file to use a built-in provider. Read this page when you want to change how meant.sh behaves.
 
+## Asking for help only when you want it
+
+By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, turn that off:
+
+```ini
+[meant]
+automatic = off
+```
+
+Then start a line with `meant` to ask for a command:
+
+```sh
+meant show me the last 5 commits
+```
+
+Lines without it run as typed, including typos. `/meant` works too.
+
+You can use the prefix with `automatic = on` as well. It asks the model even if the line looks like a real command.
+
 ## Choosing providers
 
 A provider is a service that runs the AI model. These are built in, so they work without a config file. Set the API key for the one you use:
@@ -29,6 +48,7 @@ If a provider times out, returns an error or gives an unusable answer, the next 
 ```ini
 [meant]
 providers = anthropic, together
+automatic = on
 destructive = confirm
 ; total_timeout: not set
 

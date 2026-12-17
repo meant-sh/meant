@@ -6,7 +6,7 @@ File paths are relative to the repo root.
 
 ## What the prototype covers
 
-The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
+The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `automatic` and `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
 
 These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and direct cookbook answers for `fm`. The model is not yet asked whether its own command changes anything, only whether the request asks for that.
 

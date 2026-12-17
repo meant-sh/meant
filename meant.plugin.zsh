@@ -194,6 +194,31 @@ _meant_destructive_mode() {
   [[ $REPLY == (block|confirm|allow) ]] || REPLY=$mode
 }
 
+# True unless the user only wants help when a line starts with "meant".
+_meant_is_automatic() { _meant_setting meant automatic; [[ $REPLY != off ]] }
+
+# ---- The "meant" prefix -------------------------------------------------------
+
+# If a line starts with "meant " or "/meant ", set REPLY to the rest of it.
+# Options such as `meant --version` are for the command below.
+_meant_without_prefix() {
+  emulate -L zsh
+  setopt extended_glob
+  [[ $1 == (#b)[[:space:]]#(/|)meant[[:space:]]##([^[:space:]-]*) ]] || return 1
+  REPLY=$match[2]
+}
+
+# What runs if someone types `meant` with nothing after it. Having a real
+# command also stops syntax highlighting from marking the prefix as a mistake.
+meant() {
+  if [[ $1 == --version ]]; then
+    print -r -- "meant.sh $MEANT_VERSION"
+  else
+    print -r -- 'Type what you want after "meant", then press Enter. For example:'
+    print -r -- '  meant show me the last 5 commits'
+  fi
+}
+
 # ---- Suggestions --------------------------------------------------------------
 
 # Put a command in the prompt and wait for the user. $3 is extra text for the
@@ -273,8 +298,9 @@ _meant_ask() {
   if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl to hide secrets'; return; fi
   if [[ ! -r /usr/share/dict/words ]]; then _meant_fail 'meant.sh needs the word list at /usr/share/dict/words'; return; fi
 
-  # Say what went wrong if this is another try.
   local request=$_meant_line
+  _meant_without_prefix "$_meant_line" && request=$REPLY
+  # Say what went wrong if this is another try.
   [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"
 
   _meant_setting fm timeout
@@ -392,8 +418,19 @@ _meant_decide() {
     _meant_reset
     _meant_line=$BUFFER
 
-    _meant_classify "$BUFFER" $auto_cd
-    case $REPLY in
+    # "meant ..." always asks for help, even if the rest is a valid command.
+    local asked_for_help=0
+    if _meant_without_prefix "$BUFFER"; then
+      asked_for_help=1
+      _meant_classify "$REPLY" $auto_cd
+      [[ $REPLY == run ]] && REPLY=ask
+    else
+      _meant_classify "$BUFFER" $auto_cd
+    fi
+    local decision=$REPLY
+    if [[ $decision != run ]] && (( ! asked_for_help )) && ! _meant_is_automatic; then decision=run; fi
+
+    case $decision in
       (run) _meant_accept=1 ;;
       (typo) _meant_accept=0; _meant_offer "$reply[1]" typo ;;
       (ask) _meant_accept=0; _meant_ask ;;

@@ -91,6 +91,8 @@ If the command is detected as destructive, such as `rm` or `git reset --hard`, y
 
 To skip meant.sh for one line, start the line with `\`.
 
+If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command.
+
 > [!IMPORTANT]
 > Read every command before you run it. AI models make mistakes, and meant.sh can't detect every destructive command.
 

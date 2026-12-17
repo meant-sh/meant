@@ -20,7 +20,7 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 
 - Work in any terminal emulator by living entirely in zsh.
 - Work the same on macOS and Linux. Windows users can run it inside WSL. See [Platforms](#platforms).
-- Accept valid shell, typos, and plain English on the same line, with no prefix or hotkey required.
+- Accept valid shell, typos, and plain English on the same line, with no prefix or hotkey required by default.
 - Never run a command the user has not seen.
 - Add no perceptible delay to commands that are already valid.
 - Keep API keys and other secrets from being sent to the model by accident.
@@ -102,7 +102,8 @@ Whenever meant.sh changes a line, the new command waits in the prompt until the 
 | Every provider fails | `show the 10 largest files here` | Nothing runs. The line stays in the prompt with a note saying why. Pressing Enter again runs it as typed. |
 | Result detected as destructive | `delete all node_modules folders here` | The line becomes the generated command, with a warning. Enter does nothing, and `y` runs it. The `destructive` setting can change this. |
 | Plain English that starts with a real command | `make a folder called x` | Treated as plain English, not run as `make`. See [how it is recognized](TRD.md#recognizing-plain-english-that-starts-with-a-command). |
-| Forced translation | Anything, then the force key | Skips classification and sends the line to the model. |
+| Asked for by name | `meant show me the last 5 commits` | The rest of the line goes to the model, even if it looks like a real command. `/meant` works too. Blocking and masking still apply. |
+| Automatic help turned off | `show me the last 5 commits` | Runs as typed. With `automatic = off`, meant.sh only acts on lines that start with `meant`. |
 | Bypass | A line starting with `\` | Runs as typed, always. |
 
 These behaviors hold whenever meant.sh handles a line:
@@ -179,13 +180,13 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 13. Check the long options in a generated command against the tool's manual before showing it. Correct a misspelled one, such as `--maxcount`. If an option does not exist, ask the model once more and say why. If it is still wrong, show the command with a warning.
 14. When a suggestion fails after the user runs it, offer to try another command. Enter asks the model again, with the command that failed and its exit status. Typing anything else skips it. Don't offer this when the user stopped the command, or when a tool such as `grep` only found nothing.
 15. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
-16. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
+16. Act on any line that starts with `meant` or `/meant`. With `automatic = off`, act on nothing else, including typos.
+17. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
 
 **P1**
 
 1. After a command the user typed fails, offer a one-key fix on the next prompt.
-2. A force key that sends the current line to the model regardless of classification. Blocking and masking still apply.
-3. Warn when a command changes files but the request only asked to see something.
+2. Warn when a command changes files but the request only asked to see something.
 
 **P2**
 
