@@ -20,7 +20,7 @@ Press Enter as you always do. If the line isn't a valid command, meant.sh replac
 - Nothing you type leaves your Mac, and it works offline.
 
 > [!NOTE]
-> meant.sh isn't released yet, and the steps below will work with the first version. To try it today, see [Developing meant.sh](docs/DEVELOPING.md#run-it-from-your-clone).
+> This is an early version. About 3 in 10 suggestions were wrong [in our tests](docs/TRD.md#how-accurate-it-is).
 
 ## Install
 
