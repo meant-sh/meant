@@ -1,6 +1,6 @@
 # meant.sh: technical requirements
 
-This document says how meant.sh works inside and why. See `docs/PRD.md` for what meant.sh must do, and `README.md` for how to use and configure it.
+This document says how meant.sh works inside and why. See `docs/PRD.md` for what meant.sh must do, and `docs/CONFIGURATION.md` for its settings.
 
 File paths are relative to the repo root.
 
@@ -98,7 +98,7 @@ Measure the rule on a blind set of real commands and English requests. A blind s
 
 This check is best effort and will miss some destructive commands. Never describe it as a guarantee in docs or messages.
 
-Check the text of every command meant.sh suggests, including typo fixes, before showing it. The result is read-only, destructive, or not sure. Anything meant.sh does not recognize is "not sure", never read-only. See the Destructive commands section of `README.md` for what the user sees.
+Check the text of every command meant.sh suggests, including typo fixes, before showing it. The result is read-only, destructive, or not sure. Anything meant.sh does not recognize is "not sure", never read-only. See [what the user sees](CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 
 1. Split the command into parts with zsh's own parser, so both halves of `cd build && rm -rf *` are checked.
 2. Remove quoting and expand aliases, so `"rm"` and an alias such as `g` for `git` are recognized.
@@ -149,7 +149,7 @@ A rejected reply counts as unusable, so try the next provider. Run the destructi
 
 ## Supporting fm
 
-`fm` is the command for Apple's on-device model. See the Experimental: fm section of `README.md` for the warning and what the user sees.
+`fm` is the command for Apple's on-device model. See [Using fm](CONFIGURATION.md#using-fm-experimental) for the warning and what the user sees.
 
 ### Why it stays experimental
 

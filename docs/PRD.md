@@ -2,7 +2,7 @@
 
 Dec 15, 2026, updated Dec 16, 2026 · @Derek
 
-This document says what meant.sh must do and for whom. See `README.md` for how to use and configure it, and `docs/TRD.md` for how it works inside.
+This document says what meant.sh must do and for whom. See `README.md` for how to use it, `docs/CONFIGURATION.md` for its settings, and `docs/TRD.md` for how it works inside.
 
 ## Summary
 
@@ -36,9 +36,9 @@ v1 succeeds if one prompt line accepts valid shell, a typo, or plain English wit
 - A chat interface or command explanations.
 - bash and fish support.
 - Windows outside WSL.
-- Reliable results from on-device or local models. Apple's `fm` is available as an [experimental provider](../README.md#experimental-fm), and users can point a provider at a local server, but v1 does not recommend either.
+- Reliable results from on-device or local models. Apple's `fm` is available as an [experimental provider](CONFIGURATION.md#using-fm-experimental), and users can point a provider at a local server, but v1 does not recommend either.
 - A guarantee that every secret is caught. See [Privacy](../README.md#privacy).
-- A guarantee that every destructive command is detected. See [Destructive commands](../README.md#destructive-commands).
+- A guarantee that every destructive command is detected. See [Destructive commands](CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 
 ## Platforms
 
@@ -73,13 +73,21 @@ There is no separate setup step. Never print anything when the shell starts, bec
 
 The first time a line would be sent to a provider, show a note that names every provider that could be used and says that masking can miss secrets. Those are the providers in the list that have a key or don't need one. If `fm` is in the list, include its warning. Send nothing unless the user presses `y`. Esc cancels and leaves the line in the prompt.
 
+For example:
+
+```text
+$ show me the last 5 commits
+  Plain English is sent to anthropic to get a command. Secrets are hidden
+  first, but some can be missed. Press y to allow, Esc to cancel
+```
+
 Remember the answer. Ask again only when another provider could be used, such as after the user sets a second key, or when a `base_url` changes. Keep the answer out of `config.ini`, because people share that file between computers and with each other.
 
 If something meant.sh needs is missing, such as Perl or the word list, say so at this point and name the package to install.
 
 ## User experience
 
-Whenever meant.sh changes a line, the new command waits in the prompt until the user confirms it. See [Running or canceling a suggestion](../README.md#running-or-canceling-a-suggestion) for the keys.
+Whenever meant.sh changes a line, the new command waits in the prompt until the user confirms it. See [Use](../README.md#use) for the keys. If the user edits a suggestion, check it for destructive commands again before it runs.
 
 | Flow | You type | What happens on Enter |
 | --- | --- | --- |
@@ -157,13 +165,13 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 1. Wrap the `accept-line` widget and classify the line before it runs.
 2. Pass valid commands through using zsh built-ins only, with no process spawn. Recognize plain English that starts with a real command, such as `make a folder called x`, under the same limit.
 3. Fix command-name typos locally by edit distance against known commands, aliases, and functions.
-4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Choosing providers](../README.md#choosing-providers).
+4. Send anything else to the first provider in the user's list and replace the line with exactly one command. See [Choosing providers](CONFIGURATION.md#choosing-providers).
 5. Support Anthropic and Together AI with no config file. Use Anthropic first, then Together AI, and skip either one if its key is not set. The keys come from `ANTHROPIC_API_KEY` and `TOGETHER_API_KEY`. If no provider in the list can be used because none has an API key, valid commands and local typo fixes still work, and other lines run as typed. `fm` needs no key, so if it is in the list it is used instead. See [When no provider has an API key](#when-no-provider-has-an-api-key).
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
 8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](TRD.md#restoring-hidden-values).
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
-10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle the ones detected as destructive as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](../README.md#destructive-commands).
+10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle the ones detected as destructive as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A command detected as destructive needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
 13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
@@ -213,6 +221,18 @@ Never use `fm` only because a key is missing. The user has to add it to the list
 
 A key that is set but rejected is a failure, not a missing key. Try the next provider, and leave the line in the prompt if none works. Do the same if `fm` is in the list but cannot run.
 
+## What is sent to a provider
+
+Send only lines that meant.sh cannot handle on the user's computer. Each request contains:
+
+- the line, after blocking and masking
+- whether the user is on macOS or Linux, and that the shell is zsh
+- fixed instructions that are the same for everyone
+
+Never send anything else. That includes the current folder, file names, shell history, environment variables, installed tools, command output and error messages.
+
+Every provider gets the same masked text, so trying a second one never reveals more.
+
 ## Config file and privacy rules
 
 Read the config file only from `~/.config/meant/config.ini`, never from the current folder. Otherwise a downloaded project could redirect requests.
@@ -225,7 +245,7 @@ Sending so little has a cost. The model cannot use the current folder or file na
 
 ## Requirements for fm
 
-Repeat the warning from [Experimental: fm](../README.md#experimental-fm) in the first-use note and in the config documentation.
+Repeat the warning from [Using fm](CONFIGURATION.md#using-fm-experimental) in the first-use note and in the config documentation.
 
 Apply blocking, masking, validation, and the destructive command check to `fm` as for every provider.
 
