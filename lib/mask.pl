@@ -342,15 +342,23 @@ sub result {
     });
 }
 
-binmode STDIN;
-if (@ARGV && $ARGV[0] eq '--batch') {
-    while (my $row = <STDIN>) {
-        print result($json->decode($row)->{text}), "\n";
+# Run as a script. lib/suggest.pl loads this file for mask() instead.
+sub run_mask {
+    binmode STDIN;
+    if (@ARGV && $ARGV[0] eq '--batch') {
+        while (my $row = <STDIN>) {
+            print result($json->decode($row)->{text}), "\n";
+        }
     }
+    else {
+        my $input = do { local $/; <STDIN> } // '';
+        my $line = decode('UTF-8', $input, FB_CROAK);
+        chomp $line;
+        print result($line), "\n";
+    }
+    return;
 }
-else {
-    my $input = do { local $/; <STDIN> } // '';
-    my $line = decode('UTF-8', $input, FB_CROAK);
-    chomp $line;
-    print result($line), "\n";
-}
+
+run_mask() unless caller;
+
+1;

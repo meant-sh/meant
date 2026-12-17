@@ -1,0 +1,15 @@
+#!/bin/zsh -f
+# Stands in for fm in tests. Answers depend only on the request.
+request=$(cat)
+case $request in
+  (*slowly*) sleep 30 ;;
+  (*patiently*) sleep 2; print 'echo waited' ;;
+  (*commits*) print 'echo five commits' ;;
+  (*secretfile*|*VALUE_1*) print "echo VALUE_1" ;;
+  (*quoted*) print "sh -c 'echo VALUE_1'" ;;
+  (*wipe*) print 'rm -rf precious' ;;
+  (*broken*) print 'echo "unfinished' ;;
+  (*nothing*) ;;
+  (*license*) exit 69 ;;
+  (*) print 'echo default answer' ;;
+esac

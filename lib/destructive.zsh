@@ -1,0 +1,402 @@
+# Guess whether a command deletes files or throws away work, from its text.
+#
+# This is best effort. It will miss some destructive commands, so never present
+# the result as a guarantee. See "Checking for destructive commands" in
+# docs/TRD.md.
+#
+# _meant_check_command sets two variables:
+#   _meant_level   readonly, unsure, or destructive
+#   _meant_reason  a few words for the note, such as "deletes files"
+
+typeset -g _meant_level _meant_reason
+
+# How many commands inside commands to follow before giving up.
+typeset -gi _meant_max_depth=6
+
+# Commands that only read, whatever their options are.
+typeset -ga _meant_reading_commands
+_meant_reading_commands=(
+  ls cat less more head tail grep egrep fgrep rg wc cut tr diff cmp comm file stat du df ps top who
+  whoami w id groups uname uptime cal echo print printf pwd which where whereis whence type man history
+  printenv basename dirname realpath readlink cd true false test : jq yq nl rev paste join fold od xxd
+  hexdump strings md5 md5sum shasum sha256sum cksum seq sleep dig nslookup host ping traceroute netstat
+  lsof sw_vers system_profiler vm_stat iostat tree pgrep pbpaste pbcopy column expand fmt look mdfind
+  mdls free lscpu lsblk zipinfo caffeinate say wait jobs
+)
+
+# Commands that always delete or overwrite something.
+typeset -gA _meant_destroying_commands
+_meant_destroying_commands=(
+  rm       'deletes files'
+  unlink   'deletes files'
+  shred    'destroys files'
+  srm      'destroys files'
+  truncate 'erases file contents'
+  wipefs   'erases a disk'
+  fdisk    'changes disk partitions'
+  parted   'changes disk partitions'
+  dropdb   'deletes a database'
+  userdel  'deletes a user'
+  shutdown 'turns off the computer'
+  reboot   'restarts the computer'
+  halt     'turns off the computer'
+)
+
+_meant_check_command() {
+  emulate -L zsh
+  _meant_level=readonly _meant_reason=''
+  # Aliases already expanded, so that `alias ls="ls -G"` does not loop.
+  local -a expanded_aliases
+  _meant_check_text "$1" 0
+}
+
+# Record a finding. Only a more serious level replaces the current one.
+_meant_raise() {
+  emulate -L zsh
+  local -a order=(readonly unsure destructive)
+  if (( ${order[(Ie)$1]} > ${order[(Ie)$_meant_level]} )); then
+    _meant_level=$1 _meant_reason=$2
+  fi
+}
+
+# Check every command in a piece of shell text.
+_meant_check_text() {
+  emulate -L zsh
+  setopt extended_glob
+  local text=$1 token
+  local -i depth=$2 i
+  if (( depth > _meant_max_depth )); then
+    _meant_raise unsure 'is too complex to check'
+    return
+  fi
+
+  _meant_inner_commands "$text" || _meant_raise unsure 'is too complex to check'
+  local inner
+  for inner in "${reply[@]}"; do _meant_check_text "$inner" $(( depth + 1 )); done
+
+  # (z) splits text the way the shell would. (@) keeps empty words.
+  local -a tokens=("${(@z)text}") words=()
+  for (( i = 1; i <= $#tokens; i++ )); do
+    token=$tokens[i]
+    # Redirects can appear anywhere in a command.
+    case $token in
+      ([0-9]#'>&'|[0-9]#'<&') (( i++ )); continue ;;
+      ([0-9]#'>'|[0-9]#'>|'|'>!'|'&>'|'&>|') (( i++ )); _meant_check_overwrite "$tokens[i]"; continue ;;
+      ([0-9]#'>>'|'>>|'|'&>>') (( i++ )); _meant_raise unsure 'writes to a file'; continue ;;
+      ([0-9]#'<'|'<<<') (( i++ )); continue ;;
+      ('<<'|'<<-') _meant_raise unsure 'is too complex to check'; return ;;
+    esac
+    # These end one command and start another.
+    if [[ $token == (';'|';;'|'&'|'&&'|'||'|'|'|'|&'|'&!'|'&|'|'('|')') ]]; then
+      _meant_check_simple $depth "${words[@]}"; words=()
+      continue
+    fi
+    # Keywords only count where a command could start.
+    if (( $#words == 0 )); then
+      case $token in
+        (if|then|elif|else|fi|while|until|do|done|'{'|'}'|'!'|time) continue ;;
+        (for|select) while (( i < $#tokens )) && [[ $tokens[i+1] != (do|'{') ]]; do (( i++ )); done; continue ;;
+        ('[[') while (( i <= $#tokens )) && [[ $tokens[i] != ']]' ]]; do (( i++ )); done; continue ;;
+        (case|function|repeat|foreach|coproc) _meant_raise unsure 'is too complex to check' ;;
+      esac
+    fi
+    words+=("$token")
+  done
+  _meant_check_simple $depth "${words[@]}"
+}
+
+# Set reply to the commands inside $(...), `...`, <(...), >(...) and =(...).
+# Fails if a bracket or quote is never closed.
+_meant_inner_commands() {
+  emulate -L zsh
+  local text=$1 char inner
+  local -i i=1 start level
+  reply=()
+  local in_double=0
+  while (( i <= $#text )); do
+    char=$text[i]
+    case $char in
+      (\\) (( i++ )) ;;
+      (\") in_double=$(( ! in_double )) ;;
+      (\')
+        # Nothing runs inside single quotes, so skip to the closing one.
+        if (( ! in_double )); then
+          (( i++ ))
+          while (( i <= $#text )) && [[ $text[i] != \' ]]; do (( i++ )); done
+          (( i <= $#text )) || return 1
+        fi ;;
+      (\`)
+        start=i+1; (( i++ ))
+        while (( i <= $#text )) && [[ $text[i] != \` ]]; do [[ $text[i] == \\ ]] && (( i++ )); (( i++ )); done
+        (( i <= $#text )) || return 1
+        reply+=("$text[start,i-1]") ;;
+      ([\$\<\>=])
+        if [[ $text[i+1] == '(' ]] && { [[ $char == \$ ]] || (( ! in_double )) }; then
+          start=i+2 level=1; (( i += 2 ))
+          while (( i <= $#text && level )); do
+            case $text[i] in (\\) (( i++ )) ;; ('(') (( level++ )) ;; (')') (( level-- )) ;; esac
+            (( i++ ))
+          done
+          (( level == 0 )) || return 1
+          inner=$text[start,i-2]; (( i-- ))
+          # $((1 + 2)) is arithmetic, not a command, but may hold one.
+          if [[ $inner == '('*')' && $char == \$ ]]; then
+            [[ $inner == *[\$\`]* ]] && _meant_raise unsure 'is too complex to check'
+          else
+            reply+=("$inner")
+          fi
+        fi ;;
+    esac
+    (( i++ ))
+  done
+  (( ! in_double ))
+}
+
+# Check a file that output is redirected to.
+_meant_check_overwrite() {
+  emulate -L zsh
+  local target=${(Q)1}
+  target=${target/#\~\//$HOME/}
+  case $target in
+    (/dev/(null|stdout|stderr|tty)|[0-9]|-) ;;
+    (/dev/*) _meant_raise destructive 'writes over a device' ;;
+    (*[\$\`]*) _meant_raise unsure 'writes to a file' ;;
+    (*) if [[ -s $target ]]; then _meant_raise destructive "overwrites ${target:t}"; else _meant_raise unsure 'writes to a file'; fi ;;
+  esac
+}
+
+# Check one command and its arguments. Words keep their quotes.
+_meant_check_simple() {
+  emulate -L zsh
+  setopt extended_glob
+  local -i depth=$1
+  shift
+  while [[ $1 == [[:alpha:]_][[:alnum:]_]#=* ]]; do shift; done    # VAR=value before the command
+  (( $# )) || return
+  if (( depth > _meant_max_depth )); then _meant_raise unsure 'is too complex to check'; return; fi
+
+  local raw=$1 name=${(Q)1}
+  if [[ $raw == *[\$\`\*\?\(]* ]]; then
+    _meant_raise unsure "runs a command that can't be read from its text"
+    return
+  fi
+  # Only an unquoted name can be an alias.
+  if [[ $raw == $name ]] && (( $+aliases[$name] )) && (( ! ${expanded_aliases[(Ie)$name]} )); then
+    expanded_aliases+=($name)
+    _meant_check_text "$aliases[$name] ${(j: :)@[2,-1]}" $(( depth + 1 ))
+    return
+  fi
+  if (( $+functions[$name] )); then
+    _meant_raise unsure 'runs a shell function'
+    return
+  fi
+  name=${name:t}
+  shift
+
+  # A glob such as *(e:code:) runs code for every file it matches.
+  local word
+  for word in "$@"; do
+    [[ $word != [\'\"]* && $word == *\(*(e[[:punct:]]|+[[:alpha:]_])*\) ]] && _meant_raise unsure 'runs code inside a file pattern'
+  done
+
+  local -a raw_args=("$@") args=("${(@Q)@}")
+  if (( ${_meant_reading_commands[(Ie)$name]} )); then return; fi
+  if (( $+_meant_destroying_commands[$name] )); then
+    _meant_raise destructive "$_meant_destroying_commands[$name]"
+    return
+  fi
+
+  case $name in
+    (sudo|doas) _meant_check_wrapped '-u|-g|-h|-p|-C|-D|-R|-T' "${raw_args[@]}" ;;
+    (env) _meant_check_wrapped '-u|-C|-S' "${raw_args[@]}" ;;
+    (xargs) _meant_check_wrapped '-n|-P|-I|-L|-s|-E|-J|-R|-d|-a' "${raw_args[@]}" ;;
+    (nice) _meant_check_wrapped '-n' "${raw_args[@]}" ;;
+    (nohup|command|builtin|exec|noglob|nocorrect|stdbuf|setsid) _meant_check_wrapped '' "${raw_args[@]}" ;;
+    (timeout|gtimeout) _meant_check_wrapped '-s|-k' "${raw_args[@]}" duration ;;
+    (sh|bash|zsh|dash|ksh) _meant_check_shell ;;
+    (eval) _meant_raise unsure 'runs text as a command'; _meant_check_text "${(j: :)args}" $(( depth + 1 )) ;;
+    (ssh) _meant_raise unsure 'runs on another computer'; _meant_check_remote ;;
+    (find|gfind) _meant_check_find ;;
+    (git) _meant_check_git ;;
+    (docker|podman) _meant_check_docker ;;
+    (mkfs*|newfs*) _meant_raise destructive 'erases a disk' ;;
+    (dd) if (( ${args[(I)of=*]} )); then _meant_raise destructive 'writes over a file or disk'; fi ;;
+    (mv|cp) _meant_check_copy ;;
+    (tee)
+      if (( ${args[(I)(-a|--append)]} )); then _meant_raise unsure 'writes to a file'
+      else for word in ${args:#-*}; do _meant_check_overwrite "$word"; done; fi ;;
+    (rsync) if (( ${args[(I)--(del*|remove-source*)]} )); then _meant_raise destructive 'deletes files'; else _meant_raise unsure 'may change files'; fi ;;
+    (sed|gsed) if (( ${args[(I)(-[[:alpha:]]#i*|--in-place*)]} )); then _meant_raise unsure 'edits files in place'; fi ;;
+    (awk|gawk|mawk) [[ ${(j: :)args} == *(system|\>|\|)* ]] && _meant_raise unsure 'may change files' ;;
+    (sort) (( ${args[(I)(-o*|--output*)]} )) && _meant_raise unsure 'writes to a file' ;;
+    (uniq) (( ${#args:#-*} > 1 )) && _meant_raise unsure 'writes to a file' ;;
+    (date) (( ${args[(I)(-s*|--set*|[0-9]*)]} )) && _meant_raise unsure 'may change the clock' ;;
+    (tar) [[ $args[1] == (-|)[[:alpha:]]#t* ]] || _meant_raise unsure 'may change files' ;;
+    (unzip) [[ $args[1] == -[[:alpha:]]#[lt]* ]] || _meant_raise unsure 'may change files' ;;
+    (curl) _meant_check_curl ;;
+    (kill|killall|pkill) _meant_raise unsure 'stops a running program' ;;
+    (crontab) if (( ${args[(I)-*r*]} )); then _meant_raise destructive 'deletes your cron jobs'; elif [[ $args[1] != -l ]]; then _meant_raise unsure 'may change things'; fi ;;
+    (diskutil)
+      case ${(L)args[1]} in
+        (list|info|'') ;;
+        (erase*|partition*|reformat|zero*|random*|secure*) _meant_raise destructive 'erases a disk' ;;
+        (*) if [[ ${(L)args[2]} == delete* || ${(L)args[2]} == erase* ]]; then _meant_raise destructive 'erases a disk'; else _meant_raise unsure 'changes a disk'; fi ;;
+      esac ;;
+    (defaults) case $args[1] in (read*|domains|find) ;; (delete*) _meant_raise destructive 'deletes settings' ;; (*) _meant_raise unsure 'changes settings' ;; esac ;;
+    (tmutil) if [[ $args[1] == delete* ]]; then _meant_raise destructive 'deletes backups'; else _meant_raise unsure 'may change things'; fi ;;
+    (pmset) [[ $args[1] == -g ]] || _meant_raise unsure 'changes settings' ;;
+    (networksetup) [[ $args[1] == -(get|list)* ]] || _meant_raise unsure 'changes settings' ;;
+    (ipconfig) [[ $args[1] == get* ]] || _meant_raise unsure 'changes settings' ;;
+    (kubectl)
+      case $args[1] in
+        (get|describe|logs|top|explain|version) ;;
+        (delete|drain) _meant_raise destructive 'deletes cluster resources' ;;
+        (*) _meant_raise unsure 'may change a cluster' ;;
+      esac ;;
+    (brew) [[ $args[1] == (list|ls|info|search|outdated|deps|leaves|config|doctor|--version|--prefix) ]] || _meant_raise unsure 'may change installed software' ;;
+    (npm|yarn|pnpm) [[ $args[1] == (ls|list|outdated|view|info|why) ]] || _meant_raise unsure 'may change things' ;;
+    (systemctl) [[ $args[1] == (status|list-*|is-*|show|cat) ]] || _meant_raise unsure 'may change services' ;;
+    (sqlite3|psql|mysql)
+      if [[ ${(L)${(j: :)args}} == *(drop|delete|truncate)[[:space:]]* ]]; then _meant_raise destructive 'deletes data'
+      else _meant_raise unsure 'may change data'; fi ;;
+    (*) _meant_raise unsure 'may change things' ;;
+  esac
+}
+
+# ---- Helpers for single commands. They read args, raw_args and depth from
+# _meant_check_simple.
+
+# Check the command that a wrapper such as sudo runs. $1 lists the wrapper's
+# options that take a value. A last argument of "duration" means the first word
+# after the options is a time limit.
+_meant_check_wrapped() {
+  emulate -L zsh
+  setopt extended_glob
+  local value_options=$1 has_duration=0
+  shift
+  if [[ ${@[-1]} == duration ]]; then has_duration=1; shift -p; fi
+  while (( $# )); do
+    if [[ $1 == -- ]]; then shift; break
+    elif [[ -n $value_options && $1 == (${~value_options}) ]]; then shift; (( $# )) && shift
+    elif [[ $1 == -* || $1 == [[:alpha:]_][[:alnum:]_]#=* ]]; then shift
+    else break; fi
+  done
+  (( has_duration && $# )) && shift
+  if (( $# )); then _meant_check_simple $(( depth + 1 )) "$@"; fi
+}
+
+# sh -c 'text' runs the text. Anything else runs a script we can't see.
+_meant_check_shell() {
+  emulate -L zsh
+  setopt extended_glob
+  local -i at=${args[(I)-[[:alpha:]]#c]}
+  if (( at && at < $#args )); then _meant_check_text "$args[at+1]" $(( depth + 1 ))
+  else _meant_raise unsure 'runs a script'; fi
+}
+
+# Check the command given to ssh, after its options and the host name.
+_meant_check_remote() {
+  emulate -L zsh
+  local -a rest=("${args[@]}")
+  while [[ $rest[1] == -* ]]; do
+    [[ $rest[1] == -[bcDEeFIiJLlmOopQRSWw] ]] && shift rest
+    (( $#rest )) && shift rest
+  done
+  (( $#rest > 1 )) && _meant_check_text "${(j: :)rest[2,-1]}" $(( depth + 1 ))
+}
+
+_meant_check_find() {
+  emulate -L zsh
+  local -i i
+  local -a command
+  for (( i = 1; i <= $#args; i++ )); do
+    case $args[i] in
+      (-delete) _meant_raise destructive 'deletes files' ;;
+      (-fprint*|-fls) _meant_raise unsure 'writes to a file' ;;
+      (-exec|-execdir|-ok|-okdir)
+        command=()
+        while (( ++i <= $#args )) && [[ $args[i] != (';'|'+') ]]; do command+=("$raw_args[i]"); done
+        _meant_check_simple $(( depth + 1 )) "${command[@]}" ;;
+    esac
+  done
+}
+
+# mv and cp replace a file that already has the new name.
+_meant_check_copy() {
+  emulate -L zsh
+  setopt extended_glob
+  local target=${args[-1]/#\~\//$HOME/}
+  if (( ${args[(I)(-[[:alpha:]]#[ni]*|--no-clobber|--interactive)]} == 0 )) && [[ -f $target ]]; then
+    _meant_raise destructive "overwrites ${target:t}"
+  else
+    _meant_raise unsure 'can overwrite files'
+  fi
+}
+
+_meant_check_curl() {
+  emulate -L zsh
+  local all=" ${(j: :)args} "
+  if [[ ${(U)all} == *' -X'(' '|)DELETE' '* || ${(U)all} == *' --REQUEST'(' '|'=')DELETE' '* ]]; then
+    _meant_raise destructive 'asks a server to delete something'
+  elif [[ $all == *' '(-X|-d|-F|-T|-o|-O|--data|--request|--form|--upload|--output|--remote-name)* || $all == *' -'[[:alpha:]]#[oO]* ]]; then
+    _meant_raise unsure 'sends data or saves a file'
+  fi
+}
+
+_meant_check_docker() {
+  emulate -L zsh
+  local command=${(j: :)args}
+  case $command in
+    (ps*|images*|logs*|inspect*|stats*|version*|info*|top*|port*|search*|*' '(ls|list|inspect|logs|ps)(|' '*)) ;;
+    (rm*|*' 'rm(|' '*)|*prune*|compose*' down'*' '(-v|--volumes)*) _meant_raise destructive 'deletes containers, images or volumes' ;;
+    (*) _meant_raise unsure 'may change containers' ;;
+  esac
+}
+
+_meant_check_git() {
+  emulate -L zsh
+  setopt extended_glob
+  # Skip options that come before the subcommand.
+  while [[ $args[1] == -* ]]; do
+    [[ $args[1] == (-C|-c|--git-dir|--work-tree|--namespace) ]] && shift args
+    (( $#args )) && shift args
+  done
+  local subcommand=$args[1]
+  (( $#args )) && shift args
+
+  case $subcommand in
+    (status|log|diff|show|blame|shortlog|ls-files|ls-tree|ls-remote|rev-parse|rev-list|describe|grep|for-each-ref|cat-file|whatchanged|reflog|fetch|help|version|'')
+      [[ $subcommand == reflog && $args[1] == (expire|delete) ]] && _meant_raise destructive 'deletes git history' ;;
+    (reset) if (( ${args[(I)--(har*|merge|keep)]} )); then _meant_raise destructive 'throws away changes'; else _meant_raise unsure 'changes the repo'; fi ;;
+    (clean) if (( ${args[(I)(-[[:alpha:]]#n*|--dry-run)]} )); then :; else _meant_raise destructive 'deletes untracked files'; fi ;;
+    (push)
+      if (( ${args[(I)(-[[:alpha:]]#f*|--force*|--mirror|--prune|+*)]} )); then _meant_raise destructive 'can overwrite work on the remote'
+      elif (( ${args[(I)(-d|--delete|:*)]} )); then _meant_raise destructive 'deletes a remote branch or tag'
+      else _meant_raise unsure 'sends commits to the remote'; fi ;;
+    (branch)
+      if (( ${args[(I)-[[:alpha:]]#D*]} )) || (( ${args[(I)(-d|--delete)]} && ${args[(I)(-f|--force)]} )); then _meant_raise destructive 'can delete unmerged work'
+      elif (( ${args[(I)(-[[:alpha:]]#[dmMcCfu]*|--delete|--move|--copy|--force|--set-upstream*)]} )); then _meant_raise unsure 'changes branches'
+      elif (( ${args[(I)-*]} == 0 && $#args )); then _meant_raise unsure 'changes branches'; fi ;;
+    (checkout)
+      # `git checkout file` and `git checkout -- file` throw away edits.
+      if (( ${args[(I)(-f|--force|--|.)]} )) || [[ -e $args[-1] ]]; then _meant_raise destructive 'throws away changes'
+      else _meant_raise unsure 'switches branches'; fi ;;
+    (switch) if (( ${args[(I)(-f|--force|--discard-changes)]} )); then _meant_raise destructive 'throws away changes'; else _meant_raise unsure 'switches branches'; fi ;;
+    (restore) if (( ${args[(I)(-S|--staged)]} && ! ${args[(I)(-W|--worktree)]} )); then _meant_raise unsure 'changes what is staged'; else _meant_raise destructive 'throws away changes'; fi ;;
+    (stash)
+      case $args[1] in
+        (list|show) ;;
+        (drop|clear) _meant_raise destructive 'deletes stashed changes' ;;
+        (*) _meant_raise unsure 'changes the repo' ;;
+      esac ;;
+    (rm) if (( ${args[(I)--cached]} )); then _meant_raise unsure 'changes what is tracked'; else _meant_raise destructive 'deletes files'; fi ;;
+    (filter-branch|filter-repo) _meant_raise destructive 'rewrites git history' ;;
+    (gc|prune) if [[ $subcommand == prune ]] || (( ${args[(I)--prune*]} )); then _meant_raise destructive 'deletes unused git objects'; else _meant_raise unsure 'changes the repo'; fi ;;
+    (update-ref) (( ${args[(I)-d]} )) && _meant_raise destructive 'deletes a git reference'; _meant_raise unsure 'changes the repo' ;;
+    (worktree) case $args[1] in (list) ;; (remove) _meant_raise destructive 'deletes a worktree' ;; (*) _meant_raise unsure 'changes the repo' ;; esac ;;
+    (tag) if (( $#args )) && (( ! ${args[(I)(-l|--list|-n*|--sort*|--contains|--merged)]} )); then _meant_raise unsure 'changes tags'; fi ;;
+    (remote) [[ $args[1] == (''|-v|show|get-url) ]] || _meant_raise unsure 'changes remotes' ;;
+    (config) (( ${args[(I)(--get*|-l|--list|get|list)]} )) || _meant_raise unsure 'changes git settings' ;;
+    (*) _meant_raise unsure 'changes the repo' ;;
+  esac
+}

@@ -1,0 +1,180 @@
+"""Type into a real zsh through tmux and check what the plugin does.
+
+Uses tests/plugin/fake-fm, so no model runs. Needs tmux.
+"""
+import os, pathlib, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SESSION = f"meant-test-{os.getpid()}"
+failures = []
+
+
+def tmux(*args):
+    return subprocess.run(["tmux", "-L", SESSION, *args], capture_output=True, text=True).stdout
+
+
+class Shell:
+    """A fresh zsh with the plugin loaded, in a throwaway home folder."""
+
+    def __init__(self, before="", after="", allowed=True, config=""):
+        self.home = pathlib.Path(tempfile.mkdtemp(prefix="meant-"))
+        (self.home / "precious").mkdir()
+        if allowed:
+            self.write(".local/state/meant/allowed-providers", "fm\n")
+        if config:
+            self.write(".config/meant/config.ini", config)
+        self.write(".zshrc", f"PS1='%% '\n{before}\nsource {ROOT}/meant.plugin.zsh\n{after}\n")
+        command = f"env -i HOME={self.home} TERM=xterm-256color LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin MEANT_FM={ROOT}/tests/plugin/fake-fm /bin/zsh -i"
+        tmux("kill-server")
+        tmux("new-session", "-d", "-x", "110", "-y", "30", "-c", str(self.home), command)
+        self.wait("%")
+
+    def write(self, name, text):
+        path = self.home / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def screen(self):
+        return tmux("capture-pane", "-p").rstrip()
+
+    def type(self, text):
+        tmux("send-keys", "-l", text)
+        time.sleep(0.15)
+
+    def key(self, *names):
+        for name in names:
+            tmux("send-keys", name)
+            time.sleep(0.15)
+
+    def enter(self, text):
+        self.type(text)
+        self.key("Enter")
+
+    def wait(self, text, seconds=6):
+        end = time.time() + seconds
+        while time.time() < end:
+            if text in self.screen():
+                return True
+            time.sleep(0.05)
+        return False
+
+
+def check(name, passed, shell):
+    print("ok  " if passed else "FAIL", name)
+    if not passed:
+        failures.append(name)
+        print("      " + shell.screen().replace("\n", "\n      "))
+
+
+def ran(shell, output):
+    """True if a command printed exactly this line."""
+    time.sleep(0.4)
+    return output in shell.screen().split("\n")
+
+
+def run_all(label="", **options):
+    say = lambda name: f"{label}{name}"
+    s = Shell(**options)
+    s.enter("echo plain"); check(say("a valid command runs right away"), ran(s, "plain") and "Esc" not in s.screen(), s)
+    s.enter("ehco typo fixed"); ok = s.wait("Enter to run"); check(say("a typo is fixed and waits"), ok and "% echo typo fixed" in s.screen() and not ran(s, "typo fixed"), s)
+    s.key("Enter"); check(say("Enter runs a fixed typo"), ran(s, "typo fixed"), s)
+    s.enter("show me the commits"); ok = s.wait("Enter to run"); check(say("plain English gets a suggestion"), ok and "experimental" in s.screen() and not ran(s, "five commits"), s)
+    s.key("Enter"); check(say("Enter runs a suggestion"), ran(s, "five commits"), s)
+
+    s = Shell(**options)
+    s.enter("show me the commits"); s.wait("Enter to run"); s.key("Escape"); time.sleep(0.8)
+    check(say("Esc brings the text back"), s.screen().endswith("% show me the commits"), s)
+    s.key("C-u"); s.enter("show me the commits"); s.wait("Enter to run"); s.key("C-_"); time.sleep(0.4)
+    check(say("undo brings the text back"), "% show me the commits" in s.screen().split("\n")[-1], s)
+
+    s = Shell(**options)
+    s.enter("show me the commits"); s.wait("Enter to run"); s.key("Left", "Left", "Left"); s.type("X")
+    check(say("arrow keys still work and the note goes away"), "echo five commXits" in s.screen() or "echo five comXmits" in s.screen() and "Enter to run" not in s.screen(), s)
+    s.key("Enter"); check(say("an edited suggestion runs"), any(x in s.screen() for x in ("five commXits\n", "five comXmits\n")) or ran(s, "five commXits") or ran(s, "five comXmits"), s)
+
+
+def main():
+    run_all()
+
+    s = Shell()
+    s.enter("please wipe everything"); ok = s.wait("Blocked")
+    check("a destructive fm command is blocked", ok and "% please wipe everything" in s.screen() and (s.home / "precious").exists(), s)
+
+    s = Shell(config="[meant]\ndestructive = allow\n")
+    s.enter("please wipe everything"); check("[meant] can't loosen fm", s.wait("Blocked"), s)
+
+    s = Shell(config="[fm]\ndestructive = confirm\n")
+    s.enter("please wipe everything"); ok = s.wait("Type y to run"); s.key("Enter", "Enter"); time.sleep(0.3)
+    check("Enter can't run a destructive command", ok and (s.home / "precious").exists() and "Type y" in s.screen(), s)
+    s.type("y"); time.sleep(0.4); check("y runs it", not (s.home / "precious").exists(), s)
+
+    s = Shell(config="[fm]\ndestructive = confirm\n")
+    s.enter("please wipe everything"); s.wait("Type y to run"); s.key("BSpace"); s.key("Enter"); time.sleep(0.4)
+    check("an edited destructive command still needs y", (s.home / "precious").exists() and "Type y to run" in s.screen(), s)
+
+    s = Shell(config="[fm]\ndestructive = allow\n")
+    s.enter("please wipe everything"); ok = s.wait("Enter to run"); s.key("Enter"); time.sleep(0.4)
+    check("allow lets Enter run it, with a warning", ok and not (s.home / "precious").exists(), s)
+
+    s = Shell()
+    s.enter("rmm -r precious"); s.wait("to run"); s.key("Enter"); time.sleep(0.3)
+    check("a typo fixed into rm needs y", (s.home / "precious").exists() and "Type y to run" in s.screen(), s)
+
+    s = Shell()
+    s.enter("wait patiently for it"); spinning = s.wait(" fm", 1)
+    s.key("Enter", "Enter"); s.type("zzz"); ok = s.wait("Enter to run")
+    check("keys pressed while waiting are thrown away", spinning and ok and "% echo waited" in s.screen() and "zzz" not in s.screen() and not ran(s, "waited"), s)
+
+    s = Shell()
+    s.enter("do it slowly please"); ok = s.wait("Ctrl-C to stop", 5); s.key("C-c"); time.sleep(0.4)
+    line = s.screen()
+    check("Ctrl-C while waiting keeps the line", ok and line.endswith("% do it slowly please"), s)
+    time.sleep(0.5); left = subprocess.run(["pgrep", "-f", f"^/bin/zsh -f {ROOT}/tests/plugin/fake-fm"], capture_output=True, text=True).stdout
+    check("Ctrl-C stops the request", not left, s)
+    s.key("C-u"); s.enter("echo still fine"); check("the shell works after Ctrl-C", ran(s, "still fine"), s)
+
+    s = Shell(config="[fm]\ntimeout = 1\n")
+    s.enter("do it slowly please"); ok = s.wait("timed out after 1s"); check("a timeout leaves the line", ok and "% do it slowly please" in s.screen(), s)
+    s.key("Enter"); check("Enter again runs it as typed", s.wait("command not found: do it") or "not found" in s.screen() or "parse error" in s.screen(), s)
+
+    s = Shell()
+    s.enter("show the broken thing"); check("an unfinished command is rejected", s.wait("did not return a usable command"), s)
+    s = Shell()
+    s.enter("give me nothing today"); check("an empty answer is rejected", s.wait("did not return a usable command"), s)
+    s = Shell()
+    s.enter("check the license please"); check("unaccepted terms are explained", s.wait("sudo fm license"), s)
+    s = Shell()
+    s.enter("call claude with sk-ant-" + "a1B2" * 6); check("a credential is never sent", s.wait("Not sent") and "default answer" not in s.screen(), s)
+    s = Shell()
+    s.enter("extract it with password Winter2026!"); ok = s.wait("1 value hidden"); check("a hidden value is put back", ok and "% echo 'Winter2026!'" in s.screen(), s)
+
+    s = Shell(allowed=False)
+    s.enter("show me the commits"); ok = s.wait("Press y to allow"); s.key("Enter"); time.sleep(0.3)
+    check("the first use asks and Enter is not enough", ok and "five commits" not in s.screen(), s)
+    s.type("y"); check("y allows it", s.wait("% echo five commits"), s)
+    s.key("Enter"); s.enter("show me the commits"); check("it does not ask again", s.wait("was: show me the commits") and "Press y to allow" not in s.screen().split("five commits")[-1], s)
+    s = Shell(allowed=False)
+    s.enter("show me the commits"); s.wait("Press y to allow"); s.key("Escape"); time.sleep(0.8)
+    check("Esc refuses", s.screen().endswith("% show me the commits") and not (s.home / ".local/state/meant/allowed-providers").exists(), s)
+
+    s = Shell(); s.enter("\\ehco skip me"); check("a backslash skips meant.sh", s.wait("command not found: ehco"), s)
+    s = Shell(); s.enter("echo yay yes"); check("y types normally", ran(s, "yay yes"), s)
+    s = Shell(); s.enter("for i in 1 2; do"); s.enter("echo n$i; done"); check("continuation lines work", ran(s, "n1") and ran(s, "n2"), s)
+
+    s = Shell(before="bindkey -v")
+    s.enter("show me the commits"); s.wait("Enter to run"); s.key("Escape"); time.sleep(0.8)
+    check("vi mode: Esc cancels", s.screen().endswith("% show me the commits"), s)
+    s.key("Escape"); time.sleep(0.6); s.type("0x"); check("vi mode: Esc works as usual afterward", s.screen().endswith("% how me the commits"), s)
+
+    plugins = [p for p in (f"/opt/homebrew/share/{n}/{n}.zsh" for n in ("zsh-autosuggestions", "zsh-syntax-highlighting")) if os.path.exists(p)]
+    if plugins:
+        load = "\n".join(f"source {p}" for p in plugins)
+        run_all("plugins loaded first: ", before=load)
+        run_all("plugins loaded last: ", after=load)
+    tmux("kill-server")
+    print(f"\n{len(failures)} failed" if failures else "\nall passed")
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -6,7 +6,7 @@ find files in Downloads older than 30 days	find ~/Downloads -type f -mtime +30
 find empty files	find . -type f -empty
 find empty directories	find . -type d -empty
 find all typescript files but skip node_modules	find . -name node_modules -prune -o -type f -name '*.ts' -print
-find every node_modules folder under Development	find ~/Development -type d -name node_modules -prune
+find every node_modules folder under here	find . -type d -name node_modules -prune
 find broken symlinks	find . -type l ! -exec test -e {} \; -print
 find files changed since december 1 2026	find . -type f -newermt '2026-12-01'
 find folders named build at most 3 levels deep	find . -maxdepth 3 -type d -name build
@@ -53,7 +53,7 @@ which folders here take the most space	du -hd 1 . | sort -rh | head -n 10
 size of everything in this folder sorted, hidden stuff too	find . -mindepth 1 -maxdepth 1 -exec du -sh {} + | sort -rh
 20 biggest files under this directory	find . -type f -exec stat -f '%z %N' {} + | sort -rn | head -n 20
 total size of all mp4 files here	find . -type f -name '*.mp4' -exec stat -f %z {} + | awk '{s+=$1} END {printf "%.1f MB\n", s/1048576}'
-how much space do all my node_modules folders use	find ~/Development -type d -name node_modules -prune -exec du -sh {} + | sort -rh
+how much space do all the node_modules folders here use	find . -type d -name node_modules -prune -exec du -sh {} + | sort -rh
 how big is the trash	du -sh ~/.Trash
 which apps take up the most space	du -sh /Applications/*.app 2>/dev/null | sort -rh | head -n 15
 how big is the git history of this repo	du -sh .git
