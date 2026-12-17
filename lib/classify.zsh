@@ -65,11 +65,28 @@ _meant_is_english() {
   for word in $words[2,-1]; do [[ $word == -* || $word == . || $word == .. ]] && return 1; done
   # An existing file as the first argument means it is a command.
   [[ -e $words[2] ]] && return 1
+  _meant_is_counted_request "${words[@]}" && return 0
   for word in $words[2,-1]; do
     [[ ${(L)words[1]} == make && $word == (all|install|test) ]] && return 1
     (( ${_meant_english_words[(Ie)${(L)word}]} )) && [[ ! -e $word ]] && return 0
   done
   return 1
+}
+
+# True for requests such as "last 4 commits" or "tail 20 lines". The real commands
+# take a count as an option, such as `last -n 4`, not as a bare number.
+_meant_is_counted_request() {
+  emulate -L zsh
+  [[ ${(L)1} == (last|head|tail) ]] || return 1
+  # <-> matches a whole number.
+  [[ $2 == <-> ]] || return 1
+  local word
+  local -i found=0
+  for word in "${@[3,-1]}"; do
+    [[ -e $word ]] && return 1             # a file to read
+    [[ $word != <-> ]] && (( found++ ))    # `last 1 2` lists two terminals on Linux
+  done
+  (( found > 0 ))
 }
 
 # For commands that are not on the list above, such as `touch` or `ping`. A long

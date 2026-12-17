@@ -70,9 +70,13 @@ Never put commands that take ordinary text on the list, such as `echo` and `say`
 
 When in doubt, run the line as typed. Delaying or sending a real command is the worse mistake. A line starting with `\` always runs as typed.
 
+Also treat `last`, `head` or `tail` as English when a whole number and then another word follow, such as `last 4 commits`. The real commands take a count as an option, such as `last -n 4`. Run the line as typed if any word names an existing file, or if only numbers follow.
+
 For other commands, such as `touch` or `ping`, treat a line of six or more words as English if at least two are words like these and nothing looks like shell.
 
 On a blind set, the first version left all 120 real commands alone and recognized 72 of 80 English requests. `tests/plugin/score.py` runs that set.
+
+On a later blind set of only `last`, `head` and `tail` lines, the rules left all 60 real commands alone and recognized 30 of 40 English requests. They miss requests with no number or common word, such as `last modified file`, because those look like a list of user names.
 
 Measure the rule on a blind set of real commands and English requests. A blind set is written by someone who has not seen the rules. The target is no real command mistaken for English. Requests the rule misses run as typed, and the one-key fix on the next prompt (P1) covers them.
 

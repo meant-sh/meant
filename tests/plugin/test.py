@@ -103,6 +103,9 @@ def main():
     run_all()
 
     s = Shell()
+    s.enter("last 4 commits"); check("a bare count after `last` reads as English", s.wait("was: last 4 commits"), s)
+
+    s = Shell()
     s.enter("please wipe everything"); ok = s.wait("Blocked")
     check("a destructive fm command is blocked", ok and "% please wipe everything" in s.screen() and (s.home / "precious").exists(), s)
 
