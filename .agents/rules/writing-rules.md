@@ -42,11 +42,11 @@ Here is the same instruction before and after a rewrite.
 
 Before:
 
-> Values withheld from a provider are reinstated only where quoting semantics are unambiguous, and a reply that violates this is not an answer.
+> Exhaustion of the provider list is not license to execute. The line's disposition reverts to the user, who may affirm it.
 
 After:
 
-> Put a hidden value back only where its placeholder is plain, unquoted text. If the model put the placeholder inside quotes, reject the reply and try the next provider. A value inside quotes can run as code.
+> If no provider returns a usable command, leave the line in the prompt and don't run it. Show a short note saying why. If the user presses Enter again without changing the line, run it as typed.
 
 ## When you rewrite existing text
 
