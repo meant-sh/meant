@@ -154,7 +154,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 9. Sort every command meant.sh suggests into read-only, destructive, or not sure. Handle the ones detected as destructive as the `destructive` setting says, which by default blocks a command from `fm`, and asks for `y` for a fixed typo. Also require `y` when the request asks for something to be deleted but the command is "not sure", and warn when a destructive command may not be what the user asked for. See [Destructive commands](CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 10. Require a second Enter for every replaced line. No setting disables this. A command detected as destructive needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 11. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-12. Check the long options in a generated command against the tool's manual before showing it. Correct a misspelled one, such as `--maxcount`. If an option does not exist, ask the model once more and say why. If it is still wrong, show the command with a warning. Do the same when the command leaves out an exact name from the request, such as a file or a host.
+12. Check the long options in a generated command against the tool's manual before showing it. Correct a misspelled one, such as `--maxcount`. If an option does not exist, ask the model once more and say why. If it is still wrong, show the command with a warning. Do the same when the command names a script, target or service that the project does not have, or when the command leaves out an exact name from the request, such as a file or a host.
 13. When a suggestion fails after the user runs it, offer to try another command. Enter asks the model again, with the command that failed and its exit status. Typing anything else skips it. Don't offer this when the user stopped the command, or when a tool such as `grep` only found nothing.
 14. Wait 10 seconds for `fm` by default. While waiting, show the spinner described in [While waiting for an answer](#while-waiting-for-an-answer). Ctrl-C cancels the request and leaves the line in the prompt unchanged. If `fm` does not return a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
 15. Act on any line that starts with `meant` or `/meant`. With `automatic = off`, act on nothing else, including typos.
@@ -172,9 +172,11 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 ## What the model sees
 
-Give the model only the line and the fixed instructions and cookbook examples that meant.sh adds. When asking again, also give it the command that was wrong, and its exit status or the option that does not exist.
+Give the model only the line, the fixed instructions and cookbook examples that meant.sh adds, and facts about the current project. See [Project facts](TRD.md#project-facts). When asking again, also give it the command that was wrong, and its exit status or the option that does not exist.
 
-Never give it anything else, even though it runs on the user's Mac. That includes the current folder, file names, shell history, environment variables, command output and error messages. The cost is that some requests get a more general command.
+Never give it anything else, even though it runs on the user's Mac. That includes the contents of files, the path of the current folder, shell history, environment variables, command output and error messages. The cost is that some requests get a more general command.
+
+Never give project facts to a remote provider without deciding that separately. They can include names that a company keeps private.
 
 Read the config file only from `~/.config/meant/config.ini`, never from the current folder. Otherwise a downloaded project could change how meant.sh behaves.
 

@@ -30,6 +30,14 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
 - `plugin/lines.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
+## Project facts
+
+```sh
+python3 tests/context/test.py
+```
+
+This creates sample projects in a temporary folder and checks which facts `lib/context.pl` finds. No model runs. `context/requests.tsv` has 110 requests with the project each belongs to and a reference command. They were written without sight of the code, and were graded by hand.
+
 ## Commands
 
 - `commands/requests-3.tsv`: 100 more requests with a reference command each, used to test smarter matching, which was dropped.

@@ -1,0 +1,110 @@
+storefront	install everything i need to work on this	npm install
+storefront	start the dev server	npm run dev
+storefront	which files under src still have a TODO in them	grep -rl TODO src
+storefront	add zod	npm install zod
+storefront	undo my last commit but keep the changes staged	git reset --soft HEAD~1
+storefront	fill the catalog with the sample products	npm run seed:catalog
+storefront	make a new branch called add-gift-cards and switch to it	git switch -c add-gift-cards
+storefront	we're not using moment anymore, take it out of the dependencies	npm uninstall moment
+storefront	print just the version number from package.json	jq -r .version package.json
+storefront/src/components	check the types	npm run typecheck
+storefront	what's already running on port 3000	lsof -nP -iTCP:3000 -sTCP:LISTEN
+trailmap/apps/web	add date-fns to this app	pnpm add date-fns
+trailmap	start only the api in dev mode	pnpm --filter @trailmap/api dev
+trailmap	list every package.json in here but skip node_modules	find . -name node_modules -prune -o -name package.json -print
+trailmap	regenerate the map tiles	pnpm tiles:generate
+trailmap/apps/web	change http:// to https:// in all the .md files under docs	find docs -name '*.md' -type f -exec sed -i '' 's|http://|https://|g' {} +
+trailmap/apps/api	run the database migrations	pnpm db:migrate
+trailmap	add vitest as a dev dependency, just for the ui package	pnpm --filter @trailmap/ui add -D vitest
+trailmap	who last touched each line of apps/api/src/server.ts	git blame apps/api/src/server.ts
+trailmap	run the tests in every package	pnpm -r test
+trailmap	just the names of the files changed in the last 2 commits	git diff --name-only HEAD~2 HEAD
+newsletter-admin	install the dependencies	yarn install
+newsletter-admin	build a zip of the src folder called review.zip	zip -r review.zip src
+newsletter-admin	send me a test digest	yarn digest:send-test
+newsletter-admin	stash everything including the new files with the note "half done service worker"	git stash push -u -m "half done service worker"
+newsletter-admin	bump axios to the newest version	yarn up axios
+newsletter-admin	how many lines of typescript are in src total	find src -type f \( -name '*.ts' -o -name '*.tsx' \) -exec cat {} + | wc -l
+newsletter-admin	pull the translatable strings out of the code again	yarn i18n:extract
+newsletter-admin	which files in src mention subscriber, upper or lower case	grep -ril subscriber src
+quizbot	add hono	bun add hono
+quizbot	rename the .jpeg files in assets so they end in .jpg	for f in assets/*.jpeg; do mv -- "$f" "${f%.jpeg}.jpg"; done
+quizbot	import the question bank	bun run questions:import
+quizbot	run the tests and keep rerunning them when i save	bun test --watch
+quizbot	how many entries are in the array in data/questions.json	jq length data/questions.json
+quizbot	drop chalk from the project	bun remove chalk
+weather-etl	get this project's dependencies installed	uv sync
+weather-etl/data	add up the rainfall column in readings.csv, its the third one and theres a header	awk -F, 'NR > 1 { total += $3 } END { print total }' readings.csv
+weather-etl	add polars	uv add polars
+weather-etl	only run the tests with humidity in the name	uv run pytest -k humidity
+weather-etl/data	how many rows does each station have in readings.csv (2nd column, skip the header)	tail -n +2 readings.csv | cut -d, -f2 | sort | uniq -c | sort -rn
+weather-etl	reload all the old readings since 2020	make backfill
+weather-etl	remove all the __pycache__ folders	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+weather-etl	lint the code	uv run ruff check
+invoice-parser	add pdfplumber	poetry add pdfplumber
+invoice-parser	save a jpeg copy of samples/scan.png as samples/scan.jpg	sips -s format jpeg samples/scan.png --out samples/scan.jpg
+invoice-parser	run the tests but stop at the first failure	poetry run pytest -x
+invoice-parser	run samples/acme.pdf through the parser	poetry run invoice-parser samples/acme.pdf
+invoice-parser	open the samples folder in finder	open samples
+invoice-parser	which of our dependencies are out of date?	poetry show --outdated
+photo-dedupe	set up a virtual environment in .venv and install what this needs into it	python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+photo-dedupe	show checksums for everything in fixtures, sorted so identical files end up together	md5 -r fixtures/* | sort
+photo-dedupe	install the stuff needed for running the tests	python3 -m pip install -r requirements-dev.txt
+photo-dedupe	top 5 processes by cpu right now	ps -Ao pid,pcpu,comm -r | head -n 6
+photo-dedupe	look for duplicates in ~/Pictures but dont actually do anything, only list them	python3 dedupe.py ~/Pictures --dry-run
+photo-dedupe	find files in here changed in the last day, not counting the .git folder	find . -path ./.git -prune -o -type f -mtime -1 -print
+logsift	make an optimized build	cargo build --release
+logsift	which commits are on this branch but not on the main one	git log --oneline trunk..HEAD
+logsift	show the lines in samples/nginx.log where the status is 500	awk '$9 == 500' samples/nginx.log
+logsift/src/parser	add regex as a dependency	cargo add regex
+logsift	which ip shows up most in samples/nginx.log	awk '{ print $1 }' samples/nginx.log | sort | uniq -c | sort -rn | head -n 1
+logsift	try it out on samples/nginx.log	cargo run -- samples/nginx.log
+logsift	delete the local branch old-build-script even if it isnt merged	git branch -D old-build-script
+logsift	show src/main.rs as it was 2 commits ago	git show HEAD~2:src/main.rs
+shortlink	run all the tests	go test ./...
+shortlink	start just the database in the background	docker compose up -d linkdb
+shortlink	tag this commit v0.3.0 with the message "first service release"	git tag -a v0.3.0 -m "first service release"
+shortlink	apply the migrations	go run ./cmd/migrate
+shortlink	keep watching the cache logs	docker compose logs -f cache
+shortlink	kill whatever is listening on 5432	lsof -nP -t -iTCP:5432 -sTCP:LISTEN | xargs kill
+shortlink/internal/slug	clean up the module file so it only lists what we use	go mod tidy
+shortlink	which .go files import net/http	grep -rl --include='*.go' '"net/http"' .
+pocket-budget	run just the currency tests	swift test --filter CurrencyTests
+pocket-budget	copy the readme to my clipboard	pbcopy < README.md
+pocket-budget	update the dependencies	swift package update
+pocket-budget	make a 128x128 copy of Artwork/icon.png called Artwork/icon-128.png	sips -z 128 128 Artwork/icon.png --out Artwork/icon-128.png
+pocket-budget	show me the budget summary	swift run budget summary
+pocket-budget	dont let the mac go to sleep for the next 2 hours, i have a long build running	caffeinate -i -t 7200
+sensor-firmware	build it	make
+sensor-firmware	put the firmware on the board plugged in at /dev/cu.usbserial-110	make flash PORT=/dev/cu.usbserial-110
+sensor-firmware	add a line saying build/ to the end of .gitignore	echo 'build/' >> .gitignore
+sensor-firmware	how much flash and ram does it use	make memory-report
+sensor-firmware	run the unit tests	make check
+sensor-firmware	list the serial ports on this mac	ls /dev/cu.*
+homelab	push the config to the nas	just deploy nas
+homelab	test if 192.168.1.20 answers, 3 pings is enough	ping -c 3 192.168.1.20
+homelab	renew the certificates	just renew-certs
+homelab	compare hosts.ini and hosts.staging.ini side by side	diff -y hosts.ini hosts.staging.ini
+homelab/roles/media	restore the backup from november 30 2026	just restore 2026-11-30
+homelab	check the playbooks for mistakes	just lint
+homelab	flush the dns cache	sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+clinic-stack	show the last 50 log lines from whatever sends the reminders	docker compose logs --tail 50 reminder-worker
+clinic-stack	print lines 11 to 18 of docker-compose.yml	sed -n '11,18p' docker-compose.yml
+clinic-stack	rebuild the portal and restart only that	docker compose up -d --build --no-deps portal
+clinic-stack	find all the env files in here, like .env and .env.whatever, subfolders too	find . -type f \( -name .env -o -name '.env.*' \)
+clinic-stack/portal	open a sql prompt on the records database	docker compose exec records-db psql -U clinic -d clinic
+bookclub	run only the meeting model specs	bundle exec rspec spec/models/meeting_spec.rb
+bookclub	unstage app/models/meeting.rb but keep my edits	git restore --staged app/models/meeting.rb
+bookclub	email everybody about the next meeting	bin/rails meetings:remind
+bookclub	show everything this branch changed compared to the main branch	git diff master...HEAD
+bookclub	whats the full message of the last commit	git log -1 --format=%B
+bookclub	add sidekiq	bundle add sidekiq
+bookclub	fix the style problems that are safe to fix automatically	bundle exec rubocop -a
+downloads-pile	replace the spaces in the file names here with dashes	for f in *\ *; do mv -- "$f" "${f// /-}"; done
+downloads-pile	install printer-driver.pkg on this mac	sudo installer -pkg printer-driver.pkg -target /
+downloads-pile	print emails.txt without the repeated lines, keep the order	awk '!seen[$0]++' emails.txt
+downloads-pile	make a test file called test.bin thats exactly 10 MB	mkfile 10m test.bin
+downloads-pile	make the run-backup script executable	chmod +x run-backup.sh
+downloads-pile	when did this mac last start up	sysctl -n kern.boottime
+downloads-pile	remove the quarantine flag from build-tool.dmg	xattr -d com.apple.quarantine build-tool.dmg
+downloads-pile	whats inside project-notes.zip? dont extract it	unzip -l project-notes.zip

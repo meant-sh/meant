@@ -6,6 +6,7 @@
 #   lib/classify.zsh     is this line a command, a typo, or plain English?
 #   lib/destructive.zsh  could this command delete something?
 #   lib/suggest.pl       ask the model for a command
+#   lib/context.pl       find facts about the current project, such as "uses pnpm"
 #   lib/mask.pl          hide secrets from models that don't run on this computer
 #
 # fm, Apple's on-device model, writes the commands. Nothing is sent anywhere.
@@ -302,11 +303,13 @@ _meant_ask() {
   # Say what went wrong if this is another try.
   [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"
 
+  _meant_setting meant project_context
+  local project_context=$REPLY
   _meant_setting fm timeout
   local timeout=$REPLY result='' interrupted=0
   # The line goes through a pipe, never an argument, so `ps` can't show it.
   local -i answer_fd process
-  exec {answer_fd}< <(MEANT_TIMEOUT=$timeout exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$request"))
+  exec {answer_fd}< <(MEANT_TIMEOUT=$timeout MEANT_CONTEXT=$project_context exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$request"))
   process=$sysparams[procsubstpid]
   trap 'interrupted=1' INT
 

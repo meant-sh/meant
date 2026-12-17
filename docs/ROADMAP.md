@@ -176,7 +176,7 @@ Send only lines that meant.sh cannot handle on the user's computer. Each request
 - whether the user is on macOS or Linux, and that the shell is zsh
 - fixed instructions that are the same for everyone
 
-Never send anything else. That includes the current folder, file names, shell history, environment variables, installed tools, command output and error messages.
+Never send anything else. That includes [project facts](TRD.md#project-facts), the current folder, file names, shell history, environment variables, installed tools, command output and error messages.
 
 Every provider gets the same masked text, so trying a second one never reveals more.
 

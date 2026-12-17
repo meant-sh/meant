@@ -7,6 +7,7 @@ meant.sh works without a config file. To change something, create `~/.config/mea
 ```ini
 [meant]
 automatic = on
+project_context = on
 destructive = confirm
 
 [fm]
@@ -17,6 +18,7 @@ destructive = block
 | Setting | What it does |
 | --- | --- |
 | `automatic` in `[meant]` | Whether meant.sh looks at every line. See [Asking for help only when you want it](#asking-for-help-only-when-you-want-it). |
+| `project_context` in `[meant]` | Whether the model is told about the current project. See [Telling the model about your project](#telling-the-model-about-your-project). |
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
@@ -39,6 +41,19 @@ meant show me the last 5 commits
 Lines without it run as typed, including typos. `/meant` works too.
 
 You can use the prefix with `automatic = on` as well. It asks the model even if the line looks like a real command.
+
+## Telling the model about your project
+
+meant.sh looks at which project files are in the current folder and the ones above it, up to the top of the git repo. It uses them to suggest the right command. For example, "install dependencies" becomes `pnpm install` in a project that uses pnpm, and `cargo test` is suggested for "run the tests" in a Rust project.
+
+It knows about projects that use npm, pnpm, yarn, bun, Python, Rust, Go, Swift, Ruby, Make, just, Docker Compose and git.
+
+The model only gets short facts and names, such as "The package manager here is pnpm" and the names of your scripts. It never gets the contents of your files. To turn this off:
+
+```ini
+[meant]
+project_context = off
+```
 
 ## Changing what happens to destructive commands
 

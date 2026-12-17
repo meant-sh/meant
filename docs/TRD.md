@@ -163,6 +163,21 @@ The restoring code is in `lib/suggest.pl`. `tests/restoring/test.py` puts hostil
 
 A rejected reply counts as unusable, so leave the line in the prompt. Run the destructive check on the final command, after values are restored.
 
+## Project facts
+
+The right command often depends on the project. "Run the tests" is `pnpm run test` in one folder and `cargo test` in another. `lib/context.pl` has a list of detectors. Each one looks for a kind of project file and returns a few short facts. The comment at the top of the file explains how to add one.
+
+- Pass on names only, never the contents of a file. A project from someone else could hold text written to mislead the model. Drop any name that has spaces or unusual characters.
+- Only look in the current folder and the ones above it, and stop at the top of the git repo or the home folder.
+- Read files directly. Starting `git` or a package manager takes too long.
+- Use facts only when the request seems to be about the project. The first version used them too often, and answered "push this branch" with `pnpm push`. On 200 ordinary requests, right answers fell from 142 to 129. With stricter patterns they stayed at 142.
+- Add the tool's name to the cookbook search, so that the examples fit the project.
+- Check the answer against the project. If it names a script, target or service that does not exist, ask the model once more and list the real ones.
+
+On a blind set of 110 requests in 15 sample projects, project facts raised right answers from 9 to 29 of the 60 requests that needed them. The other 50 stayed at 32, and no right answer became wrong. `tests/context` has that set.
+
+The facts help least with tools the cookbook covers thinly, and with requests that only hint at a script's name.
+
 ## Checking options
 
 Models often get an option slightly wrong, such as `git log --maxcount=1` for `--max-count=1`. `lib/suggest.pl` looks for each long option in the tool's manual page before the command is shown.

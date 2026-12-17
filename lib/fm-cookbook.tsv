@@ -1709,3 +1709,67 @@ split this tmux pane side by side	tmux split-window -h
 split the tmux pane top and bottom	tmux split-window -v
 run npm run dev in a detached tmux session called dev	tmux new-session -d -s dev 'npm run dev'
 kill all tmux sessions	tmux kill-server
+install the dependencies with uv	uv sync
+add requests with uv	uv add requests
+add pytest as a dev dependency with uv	uv add --dev pytest
+remove flask with uv	uv remove flask
+run the tests with uv	uv run pytest
+run main.py with uv	uv run main.py
+upgrade all packages in the uv lockfile	uv lock --upgrade
+make a virtual environment with uv	uv venv
+install a python package from requirements.txt with uv	uv pip install -r requirements.txt
+run ruff once without installing it using uv	uvx ruff check
+install the dependencies with poetry	poetry install
+add httpx with poetry	poetry add httpx
+add black as a dev dependency with poetry	poetry add --group dev black
+remove boto3 with poetry	poetry remove boto3
+run the tests with poetry	poetry run pytest
+update all packages with poetry	poetry update
+run a script inside the poetry environment	poetry run python app.py
+install the dependencies with pipenv	pipenv install
+run the tests with pipenv	pipenv run pytest
+install dependencies with bun	bun install
+add hono with bun	bun add hono
+add typescript as a dev dependency with bun	bun add --dev typescript
+remove express with bun	bun remove express
+start the dev server with bun	bun run dev
+run the tests with bun	bun test
+run the build script with bun	bun run build
+update packages with bun	bun update
+which bun packages are outdated	bun outdated
+start the dev server with yarn	yarn run dev
+run the tests with yarn	yarn run test
+run the build script with yarn	yarn run build
+update packages with yarn	yarn upgrade
+why is lodash installed in my yarn project	yarn why lodash
+start the dev server with pnpm	pnpm run dev
+run the tests with pnpm	pnpm run test
+run the lint script with pnpm	pnpm run lint
+update packages with pnpm	pnpm update
+run a package once without installing it using pnpm	pnpm dlx create-vite
+install a package globally with pnpm	pnpm add --global typescript
+add zod to the api package in a pnpm workspace	pnpm --filter api add zod
+clean unused packages out of the pnpm store	pnpm store prune
+run the tests of every package in a pnpm monorepo	pnpm --recursive run test
+list the recipes in the justfile	just --list
+run the build recipe with just	just build
+list the targets in the Makefile	grep -E '^[A-Za-z][A-Za-z0-9_.-]*:' Makefile | cut -d: -f1
+run the test target with make	make test
+install the gems with bundle	bundle install
+start the rails server	bin/rails server
+run the rails migrations	bin/rails db:migrate
+open a rails console	bin/rails console
+run the rails tests	bin/rails test
+add the sidekiq gem	bundle add sidekiq
+update all gems	bundle update
+start all docker compose services in the background	docker compose up --detach
+restart the api service with docker compose	docker compose restart api
+follow the logs of the worker service with docker compose	docker compose logs --follow worker
+open a shell in the db service with docker compose	docker compose exec db sh
+stop all docker compose services	docker compose down
+rebuild the web image with docker compose and start it	docker compose up --detach --build web
+which docker compose services are running	docker compose ps
+run the go tests	go test ./...
+install the go dependencies	go mod download
+add the chi library to my go project	go get github.com/go-chi/chi/v5
+tidy up go.mod	go mod tidy

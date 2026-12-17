@@ -36,6 +36,7 @@ use Symbol qw(gensym);
 
 my $LIB = File::Spec->rel2abs(dirname(__FILE__));
 require "$LIB/mask.pl";
+require "$LIB/context.pl";
 
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
@@ -425,10 +426,17 @@ sub suggest {
     return 'blocked' unless defined $text;
 
     my $instructions = $INSTRUCTIONS . (%$values ? $PLACEHOLDERS : '');
-    if (my @examples = examples($line)) {
+    # Facts about the project stay on this computer, like everything else a local
+    # model sees. A remote one does not get them.
+    my ($context, $search, $rules) = ('', '', []);
+    ($context, $search, $rules) = project_context($line) if !is_remote($PROVIDER) && ($ENV{MEANT_CONTEXT} // '') ne 'off';
+
+    if (my @examples = examples("$line $search")) {
         $instructions .= "\nExamples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:\n"
             . join "\n", map { "$_->[0] -> $_->[1]" } @examples;
     }
+
+    $instructions .= $context;
 
     my $request = $text;
     if (defined $failed && $failed ne '') {
@@ -443,12 +451,12 @@ sub suggest {
     return "fail\t$reason" unless defined $command;
 
     ($command, my @problems) = check_options($command);
-    push @problems, check_names($text, $command);
+    push @problems, check_names($text, $command), check_project_names($command, $rules);
     if (@problems) {
         my ($second) = ask_for_command(try_again($text, $command, @problems), $instructions);
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
-            push @remaining, check_names($text, $second);
+            push @remaining, check_names($text, $second), check_project_names($second, $rules);
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
