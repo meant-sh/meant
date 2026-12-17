@@ -71,7 +71,9 @@ Don't offer an install command that downloads a script and runs it, such as `cur
 
 There is no separate setup step. Never print anything when the shell starts, because some prompt themes show a warning when a plugin does.
 
-The first time a line would be sent to a provider, show a note that names every provider that could be used and says that masking can miss secrets. Those are the providers in the list that have a key or don't need one. If `fm` is in the list, include its warning. Send nothing unless the user presses `y`. Esc cancels and leaves the line in the prompt.
+Don't ask before using `fm`. It runs on the user's own computer, they chose it themselves, and every suggestion from it is marked as experimental.
+
+For every other provider, the first time a line would be sent, show a note that names every provider that could be used and says that masking can miss secrets. Those are the providers in the list that have a key or don't need one. Send nothing unless the user presses `y`. Esc or `n` cancels and leaves the line in the prompt. The user can always try again by pressing Enter.
 
 For example:
 
@@ -255,7 +257,7 @@ Sending so little has a cost. The model cannot use the current folder or file na
 
 ## Requirements for fm
 
-Repeat the warning from [Using fm](CONFIGURATION.md#using-fm-experimental) in the first-use note and in the config documentation.
+Repeat the warning from [Using fm](CONFIGURATION.md#using-fm-experimental) in the config documentation.
 
 Apply blocking, masking, validation, and the destructive command check to `fm` as for every provider.
 

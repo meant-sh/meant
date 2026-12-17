@@ -81,12 +81,6 @@ To allow destructive suggestions from `fm` after you type `y`, add this to `~/.c
 destructive = confirm
 ```
 
-To see the first-use message again:
-
-```sh
-rm ~/.local/state/meant/allowed-providers
-```
-
 To get fixed answers without running a model, use the stand-in for `fm`. Its source lists the words that trigger each answer.
 
 ```sh

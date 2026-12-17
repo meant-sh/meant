@@ -27,7 +27,6 @@ source "$_meant_dir/lib/destructive.zsh"
 #   idle       nothing, so Enter works as usual
 #   suggested  the user to run or cancel a suggestion
 #   failed     the user to run the line as typed, or change it
-#   asking     permission to use the provider for the first time
 typeset -g _meant_state=idle
 typeset -g _meant_line=''          # what the user typed
 typeset -g _meant_suggestion=''    # the command offered for it
@@ -39,6 +38,7 @@ typeset -g _meant_old_keymap=main
 typeset -g _meant_note=''          # text shown after the line
 typeset -ga _meant_note_styles     # "start end style", counted from the note's start
 typeset -g _meant_note_for=''      # the line the note belongs to
+typeset -gi _meant_note_visible=0
 
 _meant_reset() {
   [[ $_meant_state != idle ]] && zle && zle -K $_meant_old_keymap
@@ -91,7 +91,7 @@ _meant_shorten() {
 
 _meant_hide_note() {
   [[ -n $_meant_note ]] && POSTDISPLAY=''
-  _meant_note='' _meant_note_styles=()
+  _meant_note='' _meant_note_styles=() _meant_note_visible=0
   region_highlight=(${region_highlight:#*memo=meant})
 }
 
@@ -100,8 +100,17 @@ _meant_hide_note() {
 _meant_draw_note() {
   emulate -L zsh
   [[ -n $_meant_note ]] || return 0
-  # The note no longer fits once the user edits the line.
-  if [[ $BUFFER != $_meant_note_for ]]; then _meant_hide_note; return 0; fi
+  # Hide the note while the line is different, but keep it. If the user undoes
+  # the edit, we are still waiting for the same key and have to say so.
+  if [[ $BUFFER != $_meant_note_for ]]; then
+    if (( _meant_note_visible )); then
+      POSTDISPLAY=''
+      region_highlight=(${region_highlight:#*memo=meant})
+      _meant_note_visible=0
+    fi
+    return 0
+  fi
+  _meant_note_visible=1
   POSTDISPLAY=$_meant_note
   region_highlight=(${region_highlight:#*memo=meant})
   [[ -n $NO_COLOR ]] && return 0
@@ -193,36 +202,18 @@ _meant_fail() {
   _meant_show_note normal $'\n  '"$1. " key Enter normal ' to run it as typed, ' key Esc normal ' to dismiss'
 }
 
-# Switch to a copy of the user's keys where only Esc and y differ.
+# Switch to a copy of the user's keys where only Esc, y and n differ.
 _meant_wait_for_key() {
   emulate -L zsh
   [[ $_meant_state == idle ]] && _meant_old_keymap=${KEYMAP:-main}
   _meant_state=$1
   bindkey -D _meant_pending 2>/dev/null
   bindkey -N _meant_pending $_meant_old_keymap
-  bindkey -M _meant_pending '^[' _meant_cancel y _meant_yes
+  bindkey -M _meant_pending '^[' _meant_cancel y _meant_yes n _meant_no
   zle -K _meant_pending
 }
 
 # ---- Asking the provider ------------------------------------------------------
-
-typeset -g _meant_allowed_file=${XDG_STATE_HOME:-$HOME/.local/state}/meant/allowed-providers
-
-_meant_is_allowed() { [[ -r $_meant_allowed_file && -n ${(M)${(f)"$(<$_meant_allowed_file)"}:#fm} ]] }
-
-_meant_allow() {
-  emulate -L zsh
-  command mkdir -p ${_meant_allowed_file:h} && print -r -- fm >> $_meant_allowed_file
-}
-
-_meant_ask_permission() {
-  emulate -L zsh
-  _meant_wait_for_key asking
-  _meant_show_note normal $'\n  Plain English goes to ' key fm normal $', Apple\'s on-device model. Your text stays on this Mac.' \
-    danger $'\n  fm is experimental and can be dangerous.' \
-    normal $' It often returns wrong commands, and some\n  of them can delete files. Read every command before you run it.\n  Press ' \
-    key y normal ' to allow, ' key Esc normal ' to cancel'
-}
 
 # Ask fm for a command, with a spinner after the line until it answers.
 _meant_ask() {
@@ -230,7 +221,6 @@ _meant_ask() {
   setopt local_traps
   if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl to hide secrets'; return; fi
   if [[ ! -r /usr/share/dict/words ]]; then _meant_fail 'meant.sh needs the word list at /usr/share/dict/words'; return; fi
-  if ! _meant_is_allowed; then _meant_ask_permission; return; fi
 
   _meant_setting fm timeout
   local timeout=$REPLY result='' interrupted=0
@@ -320,7 +310,6 @@ _meant_decide() {
   [[ $_meant_state == idle ]] && _meant_accept=1
   {
     case $_meant_state in
-      (asking) [[ $BUFFER == $_meant_line ]] && return ;;
       (failed) if [[ $BUFFER == $_meant_line ]]; then _meant_accept=1; return; fi ;;
       (suggested)
         if [[ $BUFFER == $_meant_suggestion ]]; then
@@ -349,12 +338,15 @@ _meant_yes() {
   if [[ $_meant_state == suggested && $BUFFER == $_meant_suggestion ]] && (( _meant_needs_y )); then
     _meant_reset
     zle _meant_original_accept_line
-  elif [[ $_meant_state == asking && $BUFFER == $_meant_line ]]; then
-    local line=$_meant_line
-    _meant_allow
-    _meant_reset
-    _meant_line=$line
-    _meant_ask
+  else
+    zle self-insert
+  fi
+}
+
+# n is an answer only when the note asks for y. Anywhere else it is just a letter.
+_meant_no() {
+  if (( _meant_needs_y )) && [[ $BUFFER == $_meant_suggestion ]]; then
+    _meant_cancel
   else
     zle self-insert
   fi
@@ -369,6 +361,7 @@ _meant_cancel() {
 }
 
 zle -N _meant_yes
+zle -N _meant_no
 zle -N _meant_cancel
 zle -N _meant_draw_note
 # Keep whatever Enter did before, so other plugins that change it still work.

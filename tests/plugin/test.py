@@ -16,11 +16,9 @@ def tmux(*args):
 class Shell:
     """A fresh zsh with the plugin loaded, in a throwaway home folder."""
 
-    def __init__(self, before="", after="", allowed=True, config=""):
+    def __init__(self, before="", after="", config=""):
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="meant-"))
         (self.home / "precious").mkdir()
-        if allowed:
-            self.write(".local/state/meant/allowed-providers", "fm\n")
         if config:
             self.write(".config/meant/config.ini", config)
         self.write(".zshrc", f"PS1='%% '\n{before}\nsource {ROOT}/meant.plugin.zsh\n{after}\n")
@@ -157,15 +155,10 @@ def main():
     s = Shell()
     s.enter("extract it with password Winter2026!"); ok = s.wait("1 value hidden"); check("a hidden value is put back", ok and "% echo 'Winter2026!'" in s.screen(), s)
 
-    s = Shell(allowed=False)
-    s.enter("show me the commits"); ok = s.wait("Press y to allow"); s.key("Enter"); time.sleep(0.3)
-    check("the first use asks and Enter is not enough", ok and "five commits" not in s.screen(), s)
-    check("the permission text is not garbled", "Press y to allow, Esc to cancel" in s.screen(), s)
-    s.type("y"); check("y allows it", s.wait("% echo five commits"), s)
-    s.key("Enter"); s.enter("show me the commits"); check("it does not ask again", s.wait("was: show me the commits") and "Press y to allow" not in s.screen().split("five commits")[-1], s)
-    s = Shell(allowed=False)
-    s.enter("show me the commits"); s.wait("Press y to allow"); s.key("Escape"); time.sleep(0.8)
-    check("Esc refuses", s.screen().endswith("% show me the commits") and not (s.home / ".local/state/meant/allowed-providers").exists(), s)
+    s = Shell(config="[fm]\ndestructive = confirm\n")
+    s.enter("please wipe everything"); s.wait("Type y to run"); s.type("x"); s.key("BSpace"); time.sleep(0.3)
+    check("the destructive warning comes back after undoing an edit", "Type y to run" in s.screen(), s)
+    s.type("n"); time.sleep(0.3); check("n cancels a destructive command", s.screen().endswith("% please wipe everything") and (s.home / "precious").exists(), s)
 
     s = Shell(); s.enter("\\ehco skip me"); check("a backslash skips meant.sh", s.wait("command not found: ehco"), s)
     s = Shell(); s.enter("echo yay yes"); check("y types normally", ran(s, "yay yes"), s)
