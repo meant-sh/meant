@@ -212,6 +212,8 @@ These ideas were tested and dropped because they did not help:
 - Apple's sentence embeddings for finding examples. Shared words did as well.
 - Smarter matching, which treated file names and numbers as types, knew words with the same meaning, and looked at pairs of words. On 100 new requests it got 74 right, against 73 without it, and it broke almost as many as it fixed.
 - More or fewer than 8 examples, or putting them in the message instead of the instructions.
+- Showing a one-line description of each command, written by `fm` without seeing the request. On 118 commands, about 3 in 10 descriptions said something false, such as calling `brew outdated` a check for npm packages. People would trust that line, so a false one is worse than none.
+- Asking `fm` whether a command or its description matches the request, to show a hint. The best version flagged 39 of 59 wrong commands, but also 21 of 59 right ones. Most commands are right, so more than half of the hints would be false alarms.
 - Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
 
 Check every entry on stock macOS, since a wrong example leads to wrong commands. Most entries were run when they were written. Those for `gh`, cargo, PostgreSQL and commands that change settings or contact other computers were only checked against manuals or from knowledge.

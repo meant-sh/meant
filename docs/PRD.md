@@ -168,7 +168,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 1. bash and fish ports.
 2. A long-lived helper process, if per-call startup proves too slow.
-3. Explain mode: turn the command on the line into a sentence.
+3. Explain mode: turn the command on the line into a sentence. This needs a stronger model than `fm`. See [what was tested](TRD.md#raising-its-accuracy).
 
 ## What the model sees
 
