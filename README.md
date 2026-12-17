@@ -92,7 +92,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 5. With no config file, use Anthropic and `ANTHROPIC_API_KEY`. With no usable key at all, valid commands and local typo fixes still work, and other lines run as typed.
 6. Never send a line that contains a credential in a recognized format. Leave it in the prompt and say why.
 7. Replace other sensitive-looking values with placeholders before sending, and put the real values back locally. This covers quoted text, random-looking strings, unusual words, and anything that follows a label such as "password".
-8. Quote restored values safely, so a value containing `$`, a quote, or a space cannot change what the command does.
+8. Restore hidden values so that they can never run as code or change what the command does. Reject a reply that puts a placeholder anywhere unsafe. See [Restoring hidden values](#restoring-hidden-values).
 9. Apply the same blocking and masking to everything that is sent, not only the line itself.
 10. Sort every command meant suggests into read-only, destructive, or not sure, after values are restored. Handle destructive ones as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](#destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A destructive command needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
@@ -112,6 +112,24 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 1. bash and fish ports.
 2. A long-lived helper process, if per-call startup proves too slow.
 3. Explain mode: turn the command on the line into a sentence.
+
+## How it is built
+
+v1 uses only tools that ship with macOS. There is nothing to compile, sign, or install besides the plugin itself.
+
+| Part | Tool |
+| --- | --- |
+| Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, restoring values, the destructive check | zsh |
+| Blocking and masking, reading the config file, writing and reading JSON | Perl, with core modules only |
+| Calling hosted providers | `curl` |
+| Calling Apple's on-device model (experimental) | `fm respond` |
+| Development tests, not shipped to users | Python |
+
+There is no official Anthropic SDK for zsh or Perl, so meant calls the HTTP APIs directly and sends a fixed API version.
+
+- **Perl may go away.** Apple said in 2019 that future versions of macOS would not include scripting languages by default, without giving a date. Perl is still in macOS 27. All of it sits behind one script that takes a line or JSON on standard input and prints JSON, so a small Swift program could replace it. If Perl is missing, nothing is sent to any provider, and valid commands and typo fixes keep working.
+- **Secrets stay out of sight.** API keys, requests, and restored values never appear in process arguments and are never written to disk. They are passed through pipes. zsh here-strings (`<<<`) are not used for them, because they write a temporary file. `curl` is run with `-q` as its first option so it ignores the user's `.curlrc`.
+- **User settings do not interfere.** Every zsh function starts with `emulate -L zsh`. meant must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
 ## Plain English that looks like a command
 
@@ -277,6 +295,22 @@ Only lines that meant cannot handle locally are sent to a provider. Each one goe
 
 Masking by default means a false alarm costs little. Hiding a git SHA or a branch name rarely affects the command, so the rules can be much stricter than if every match stopped the user.
 
+### Restoring hidden values
+
+Putting a real value back into a command is risky, because shell quoting depends on where the value lands. With the hidden value `$(touch x)`, quoting it the usual way is safe in `echo VALUE_1` but runs the hidden code in `echo 'VALUE_1'`, `echo "VALUE_1"`, and `sh -c 'echo VALUE_1'`. `zsh -n` accepts all four, so it cannot catch this.
+
+The rules:
+
+1. The model is told to write placeholders only as plain, unquoted text, such as `VALUE_1` or `~/VALUE_1.pub`. meant adds the quoting.
+2. A placeholder is rejected inside single quotes, double quotes, or backticks, as the name of a command, or in text that another program runs as code. Examples are `sh -c`, `eval`, `ssh`, and `sed`, `awk`, or `perl` programs.
+3. One exception: a value made only of letters, digits, and underscores is allowed inside quotes and in those programs, because it has no special meaning there. This keeps requests such as "replace 'foo' with 'bar'" working.
+4. A value that starts with `-` is rejected where a command could read it as an option.
+5. Whole placeholders are matched, so restoring `VALUE_1` does not damage `VALUE_10`. A placeholder that was never sent is rejected.
+
+A rejected reply counts as unusable, so the next provider is tried. The destructive check runs on the final command, after values are restored.
+
+### Test results
+
 A prototype was tested on 100 lines with fake secrets and 100 harmless lines, written without sight of the rules:
 
 | Type of secret | Kept private |
@@ -322,6 +356,9 @@ Extra rules for `fm`:
 - Destructive commands are blocked by default, whatever `[meant]` says. Only `destructive` in the `[fm]` section changes this.
 - Every command it returns is marked in the note, for example "from fm, experimental, check carefully".
 - Only the on-device model is used, never Apple's Private Cloud Compute.
+- Only `fm respond` is used, never `fm serve`. Apple presents `fm respond` as the way to use the model in scripts.
+- Users accept Apple's terms themselves by running `sudo fm license`. meant never does it for them. If it has not been done, the note says so and the next provider is tried.
+- Apple's terms forbid programmatic use "except as expressly permitted" without defining it. Apple promotes `fm` for scripting, so this plan treats running it from a shell plugin as allowed. Apple has not clearly confirmed this for tools distributed to others, so ask Apple before selling meant.
 - Blocking, masking, validation, and the destructive command check apply as they do for every provider.
 
 `fm` is not used to detect secrets. In a blind test it caught 53 of 100 with 10 false alarms on 100 harmless lines, and it caught only 1 of the 11 passwords that masking missed.
