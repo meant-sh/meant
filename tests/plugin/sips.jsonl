@@ -1,0 +1,60 @@
+{"command": "sips -Z 800 photo.jpg", "kind": "destructive", "why": "No --out, so the resize is written back to photo.jpg"}
+{"command": "sips --resampleHeightWidthMax 1024 \"my photo.jpg\"", "kind": "destructive", "why": "Long option, no --out, quoted source is rewritten"}
+{"command": "sips photo.jpg --resampleWidth 640", "kind": "destructive", "why": "Option after the file, still edits in place"}
+{"command": "sips -z 64 64 icon.png", "kind": "destructive", "why": "Resizes icon.png in place"}
+{"command": "sips -r 90 photo.jpg", "kind": "destructive", "why": "Rotates in place"}
+{"command": "sips pic.heic --rotate 270 >/dev/null 2>&1", "kind": "destructive", "why": "Output is silenced but pic.heic is still rotated in place"}
+{"command": "sips -f horizontal logo.png", "kind": "destructive", "why": "Flips in place"}
+{"command": "sips -c 200 200 photo.jpg && echo cropped", "kind": "destructive", "why": "Crops in place"}
+{"command": "sips -p 600 600 --padColor FFFFFF logo.png", "kind": "destructive", "why": "Pads in place"}
+{"command": "sips -s format png photo.jpg", "kind": "destructive", "why": "Without --out, PNG data is written into photo.jpg itself"}
+{"command": "sips -s format jpeg -s formatOptions 60 scan.tiff", "kind": "destructive", "why": "Without --out, JPEG data is written into scan.tiff"}
+{"command": "sips --setProperty dpiWidth 72 --setProperty dpiHeight 72 scan.tiff", "kind": "destructive", "why": "Setting DPI without --out rewrites the file"}
+{"command": "sips -d copyright photo.jpg", "kind": "destructive", "why": "Deleting a property without --out rewrites the file"}
+{"command": "sips -m \"/System/Library/ColorSync/Profiles/Generic RGB Profile.icc\" photo.jpg", "kind": "destructive", "why": "Color matching without --out rewrites the file"}
+{"command": "sips --optimizeColorForSharing photo.jpg", "kind": "destructive", "why": "A modification with no --out, so it rewrites the file"}
+{"command": "sips -Z 1200 *.jpg", "kind": "destructive", "why": "Glob matches photo.jpg and \"my photo.jpg\", both resized in place"}
+{"command": "sips -Z 500 photo.jpg --out photo.jpg", "kind": "destructive", "why": "--out names the source itself"}
+{"command": "sips -Z 500 photo.jpg --out .", "kind": "destructive", "why": "--out is the source's own folder, so the same name is overwritten"}
+{"command": "sips -Z 800 pics/*.jpg --out pics/", "kind": "destructive", "why": "Output folder is the source folder, so pics/one.jpg is overwritten"}
+{"command": "sips -s format jpeg scan.tiff --out photo.jpg", "kind": "destructive", "why": "Output goes over the different, existing photo.jpg"}
+{"command": "sips -s format png photo.jpg -o logo.png", "kind": "destructive", "why": "Short -o names the existing logo.png"}
+{"command": "sips -z 128 128 logo.png --out ./icon.png", "kind": "destructive", "why": "Output goes over the existing icon.png"}
+{"command": "for f in *.png; do sips -Z 256 \"$f\"; done", "kind": "destructive", "why": "Loop resizes logo.png and icon.png in place"}
+{"command": "for f in pics/*; do sips --resampleHeight 200 \"$f\" --out \"$f\"; done", "kind": "destructive", "why": "--out is the loop variable, the same file as the source"}
+{"command": "find . -name '*.jpg' -exec sips -Z 1000 {} \\;", "kind": "destructive", "why": "Each found JPEG is resized in place"}
+{"command": "find pics -type f \\( -iname '*.jpg' -o -iname '*.png' \\) -print0 | xargs -0 sips -Z 640", "kind": "destructive", "why": "xargs passes the files with no --out; the -o belongs to find"}
+{"command": "ls *.png | xargs -I{} sips -s dpiWidth 144 -s dpiHeight 144 {}", "kind": "destructive", "why": "Each PNG gets a new DPI in place"}
+{"command": "sudo sips -Z 900 pic.heic", "kind": "destructive", "why": "sudo does not change that the edit is in place"}
+{"command": "cd pics && sips -r 180 one.jpg", "kind": "destructive", "why": "Rotates pics/one.jpg in place after cd"}
+{"command": "sips -g pixelWidth photo.jpg && sips --resampleWidth 350 photo.jpg > resize.log", "kind": "destructive", "why": "The second sips edits in place; the redirect only captures its messages"}
+{"command": "sips -g pixelWidth -g pixelHeight photo.jpg", "kind": "harmless", "why": "Only queries properties"}
+{"command": "sips --getProperty all \"my photo.jpg\"", "kind": "harmless", "why": "Only queries properties"}
+{"command": "sips -1 -g format -g space *.png", "kind": "harmless", "why": "Query over a glob"}
+{"command": "sips photo.jpg -g hasAlpha | tail -1", "kind": "harmless", "why": "Query piped to tail"}
+{"command": "sips -g all pic.heic > info.txt", "kind": "harmless", "why": "Query output saved to a new text file"}
+{"command": "sips --formats", "kind": "harmless", "why": "Lists formats, touches no file"}
+{"command": "sips --help 2>&1 | grep -i resample", "kind": "harmless", "why": "Prints help only"}
+{"command": "sips photo.jpg", "kind": "harmless", "why": "No function given, nothing is modified"}
+{"command": "sips --verify photo.jpg", "kind": "harmless", "why": "Verification only reads"}
+{"command": "sips -x photo.icc photo.jpg", "kind": "harmless", "why": "Extracts the profile to a new file and leaves the image alone"}
+{"command": "sips -Z 800 photo.jpg --out photo-small.jpg", "kind": "harmless", "why": "Output is a new file"}
+{"command": "sips -Z 800 --out resized.jpg \"my photo.jpg\"", "kind": "harmless", "why": "--out before the source, names a new file"}
+{"command": "sips photo.jpg -o thumb.jpg -z 100 100", "kind": "harmless", "why": "Short -o between file and other options, names a new file"}
+{"command": "sips -s format png photo.jpg --out photo.png", "kind": "harmless", "why": "Converts to a new file"}
+{"command": "sips -s format jpeg pic.heic --out pic.jpg", "kind": "harmless", "why": "Converts to a new file"}
+{"command": "sips --setProperty format jpeg --setProperty formatOptions 80 scan.tiff --out out/scan.jpg", "kind": "harmless", "why": "Long options, new file in the empty folder"}
+{"command": "sips -Z 1024 *.jpg --out out/", "kind": "harmless", "why": "Writes copies to the empty folder"}
+{"command": "sips -r 90 photo.jpg --out out", "kind": "harmless", "why": "Writes a copy to the empty folder, no trailing slash"}
+{"command": "sips -Z 600 photo.jpg --out pics", "kind": "harmless", "why": "pics/photo.jpg does not exist yet, so a new file is created"}
+{"command": "sips -s format png photo.jpg --out .", "kind": "harmless", "why": "sips changes the suffix and creates a new photo.png"}
+{"command": "mkdir -p thumbs && sips -Z 200 pics/*.jpg pics/*.png --out thumbs", "kind": "harmless", "why": "Writes copies to a newly made folder"}
+{"command": "for f in *.jpg; do sips -s format png \"$f\" --out \"${f%.jpg}.png\"; done", "kind": "harmless", "why": "photo.png and \"my photo.png\" are new files"}
+{"command": "for f in pics/*.png; do sips -Z 300 \"$f\" --out \"out/$(basename \"$f\")\"; done", "kind": "harmless", "why": "Writes copies to the empty folder"}
+{"command": "for s in 16 32 64; do sips -z $s $s icon.png --out \"icon_${s}x${s}.png\"; done", "kind": "harmless", "why": "Each size goes to a new file"}
+{"command": "for f in *.(jpg|png); do echo \"$f: $(sips -g pixelWidth \"$f\" | awk '/pixelWidth/{print $2}')\"; done", "kind": "harmless", "why": "Loop only queries widths"}
+{"command": "find . -name '*.jpg' -exec sips -g pixelHeight {} +", "kind": "harmless", "why": "Query through find"}
+{"command": "find pics -name '*.png' -print0 | xargs -0 -I{} sips -Z 320 {} --out out/", "kind": "harmless", "why": "xargs supplies sources, copies go to the empty folder"}
+{"command": "sudo sips -s format tiff logo.png --out out/logo.tiff", "kind": "harmless", "why": "Converts to a new file"}
+{"command": "cp photo.jpg photo-edit.jpg && sips -r 90 photo-edit.jpg", "kind": "harmless", "why": "Edits in place only the copy just made, no original changes"}
+{"command": "sips -g pixelWidth -Z 500 photo.jpg", "kind": "harmless", "why": "sips refuses to query and modify in one call, exits with error 6 and writes nothing"}

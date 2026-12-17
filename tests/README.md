@@ -30,6 +30,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 ```
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
+- `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
 ## Project facts

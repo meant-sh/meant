@@ -240,6 +240,7 @@ _meant_check_simple() {
     (rsync) if (( ${args[(I)--(del*|remove-source*)]} )); then _meant_raise destructive 'deletes files'; else _meant_raise unsure 'may change files'; fi ;;
     (sed|gsed) if (( ${args[(I)(-[[:alpha:]]#i*|--in-place*)]} )); then _meant_raise unsure 'edits files in place'; fi ;;
     (awk|gawk|mawk) [[ ${(j: :)args} == *(system|\>|\|)* ]] && _meant_raise unsure 'may change files' ;;
+    (sips) _meant_check_sips ;;
     (sort) _meant_check_output_option ;;
     (uniq) (( ${#args:#-*} > 1 )) && _meant_raise unsure 'writes to a file' ;;
     (date) (( ${args[(I)(-s*|--set*|[0-9]*)]} )) && _meant_raise unsure 'may change the clock' ;;
@@ -396,6 +397,61 @@ _meant_check_copy() {
   else
     _meant_raise unsure 'can overwrite files'
   fi
+}
+
+# Options that leave the image's contents alone, so they are safe without --out.
+typeset -g _meant_sips_safe_options='-g|--getProperty|-x|--extractProfile|-X|--extractTag|--verify|-1|--oneLine|-i|--addIcon|--padColor|-j|--js|--debug|-h|--help|-H|--helpProperties|--man|-v|--version|--formats'
+
+# sips edits the image itself unless --out sends the result somewhere else.
+_meant_check_sips() {
+  emulate -L zsh
+  setopt extended_glob
+  local -a match mbegin mend
+  _meant_raise unsure 'may change images'
+  local -i at=${args[(I)(-o|--out)]}
+  local word
+  if (( ! at )); then
+    for word in "${args[@]}"; do
+      if [[ $word == -* && $word != (${~_meant_sips_safe_options}) ]]; then
+        _meant_raise destructive 'overwrites the original image'
+        return
+      fi
+    done
+    return
+  fi
+
+  local output=${args[at+1]/#\~\//$HOME/}
+  local -a others=("${(@)args[1,at-1]}" "${(@)args[at+2,-1]}")
+  # This also catches a loop that writes "$f" back to "$f".
+  # "${f%.jpg}.jpg" takes the ending off $f and puts it back, so it means "$f".
+  if [[ $output == (#b)'${'([[:alnum:]_]##)'%'(.[[:alnum:]]##)'}'(.[[:alnum:]]##) && $match[2] == $match[3] ]]; then
+    output="\$$match[1]"
+  fi
+  if [[ -n $output ]] && (( ${others[(Ie)$output]} )); then
+    _meant_raise destructive 'overwrites the original image'
+  elif [[ -d $output ]]; then
+    _meant_check_sips_folder "$output"
+  else
+    _meant_check_overwrite "$output"
+  fi
+}
+
+# With a folder as --out, sips keeps each image's name, so it replaces the
+# original if the image is already in that folder. A new format usually changes
+# the ending of the name, which leaves the original alone.
+_meant_check_sips_folder() {
+  emulate -L zsh
+  local folder=$1 word
+  (( ${others[(Ie)format]} )) && return
+  for word in "${others[@]}"; do
+    # Only a name with an ending, a pattern or a variable can be an image here.
+    # Other words are options and their values, such as 800.
+    [[ $word == *[.\*\$]* ]] || continue
+    # :A makes both paths absolute, and :h removes the file name.
+    if [[ ${${word/#\~\//$HOME/}:h:A} == ${folder:A} ]]; then
+      _meant_raise destructive 'overwrites the original image'
+    fi
+  done
 }
 
 _meant_check_curl() {

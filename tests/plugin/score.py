@@ -3,6 +3,7 @@
   lines.jsonl     is a line a real command or plain English?
   quoted.jsonl    the same, for lines with quotes
   commands.jsonl  is a command destructive or harmless?
+  sips.jsonl      the same, for commands that edit images
 
 Exits with an error if a real command would be treated as plain English, or if a
 destructive command is called read-only. Those mistakes matter most.
@@ -29,6 +30,18 @@ def ask_zsh(script, call, lines, folder):
     return answers
 
 
+# Images that the commands in sips.jsonl expect to find.
+IMAGES = ["photo.jpg", "logo.png", "icon.png", "scan.tiff", "pic.heic", "my photo.jpg", "pics/one.jpg", "pics/two.png"]
+
+
+def make_images(folder):
+    """Create the files that sips.jsonl names. The check never reads their contents."""
+    for name in ("pics", "out"):
+        pathlib.Path(folder, name).mkdir()
+    for name in IMAGES:
+        pathlib.Path(folder, name).write_text("something\n")
+
+
 def load(name):
     return [json.loads(row) for row in open(HERE / name)]
 
@@ -43,7 +56,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         # Some examples overwrite this file.
         pathlib.Path(folder, "existing.txt").write_text("something\n")
-        lines, quoted, commands = load("lines.jsonl"), load("quoted.jsonl"), load("commands.jsonl")
+        make_images(folder)
+        lines, quoted, commands = load("lines.jsonl"), load("quoted.jsonl"), load("commands.jsonl") + load("sips.jsonl")
         kinds = ask_zsh("classify.zsh", '_meant_classify "$line" off; print -rN -- $REPLY', [x["text"] for x in lines], folder)
         quoted_kinds = ask_zsh("classify.zsh", DEFINE_MISSING + '_meant_classify "$line" off; print -rN -- $REPLY', [x["text"] for x in quoted], folder)
         levels = ask_zsh("destructive.zsh", '_meant_check_command "$line"; print -rN -- $_meant_level', [x["command"] for x in commands], folder)

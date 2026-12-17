@@ -104,7 +104,7 @@ Check the text of every command meant.sh suggests, including typo fixes, before 
 2. Remove quoting and expand aliases, so `"rm"` and an alias such as `g` for `git` are recognized.
 3. Look inside everything that can hold another command, and check that command the same way. This covers `$(...)`, backticks, `<(...)`, `${x:-$(...)}`, wrappers such as `sudo`, `xargs`, and `find -exec`, and the text given to `sh -c`. The parser alone leaves these as single words.
 4. Check options as well as names. `git reset` is mild and `git reset --hard` is not. `sed` prints and `sed -i` changes files.
-5. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive.
+5. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive. Treat `sips` as destructive if it edits an image without `--out`, or if `--out` leads back to the original.
 6. Answer "not sure" at best when the command cannot be known from its text. Examples are a variable as the command name (`$cmd file`), `eval`, shell functions, code in a glob such as `*(e:...:)`, and anything that does not parse or is nested too deeply.
 7. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
