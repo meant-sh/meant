@@ -33,7 +33,7 @@ If a reader has to reread a sentence to work out what it means, rewrite it in pl
 - Show default values in config examples, except for the setting an example is about.
 - Whenever you mention another document in the repo, make it a link. Write `[docs/TRD.md](docs/TRD.md)` or `[technical requirements](docs/TRD.md)`, not a bare file name. Link to the exact section if you mean one. Make the link relative to the file you're writing in, so it works on GitHub. Don't link names in code blocks or frontmatter, or a name that means a kind of file, like "every `AGENTS.md`".
 - Write paths to code and other files from the repo root. If you shorten them, say what they are relative to at the top of the same section.
-- Put a link to more detail after the instruction as its own short sentence, like "See [Choosing providers](../../docs/CONFIGURATION.md#choosing-providers)."
+- Put a link to more detail after the instruction as its own short sentence, like "See [About fm](../../docs/CONFIGURATION.md#about-fm)."
 - Say each thing once per file. Don't end a section with a summary of what it just said.
 - Name a heading after what the reader is doing when they need the section, like "When you add a provider". Don't use a category list like "Providers: formats, keys, timeouts".
 - Don't write about the rule itself. Cut lines like "this is the bug this rule exists for".

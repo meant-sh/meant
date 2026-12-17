@@ -4,50 +4,36 @@ This document says how meant.sh works inside and why. See the [product requireme
 
 File paths are relative to the repo root.
 
-## What the prototype covers
+## What is not built yet
 
-The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `automatic` and `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
+Two parts of the first release are still missing: using a cookbook command directly when a request nearly matches it, and a larger cookbook. See [Raising its accuracy](#raising-its-accuracy).
 
-These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and direct cookbook answers for `fm`. The model is not yet asked whether its own command changes anything, only whether the request asks for that.
+Plans for other providers and Linux are in the [roadmap](ROADMAP.md).
 
 ## Tools used
 
-v1 is made of zsh and Perl scripts and calls `curl`. There is nothing to compile or sign, and the same code runs on macOS and Linux.
-
-macOS includes all of these tools. Linux distributions often leave some out, so check for them and say what is missing:
-
-- zsh is usually not installed by default.
-- `curl` is missing from some minimal installs.
-- Perl is often installed without all of its core modules. `lib/mask.pl` needs `JSON::PP`, which some distributions put in a separate package.
-- The English word list at `/usr/share/dict/words` is usually an optional package. `lib/mask.pl` uses it to tell ordinary words from values it should hide.
-
-Use the system's word list. Don't ship one with meant.sh. If it's missing, send nothing to any provider, and name the package to install, such as `wamerican` on Debian and Ubuntu or `words` on Fedora. Valid commands and typo fixes must keep working.
+The first release is made of zsh and Perl scripts. There is nothing to compile or sign, and macOS includes everything they need.
 
 | Part | Tool |
 | --- | --- |
 | Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, the destructive check | zsh |
 | Blocking and masking, restoring values, looking up examples, writing and reading JSON | Perl, with core modules only |
-| Calling hosted providers | `curl` |
-| Calling Apple's on-device model (experimental, macOS only) | `fm respond` |
+| Calling Apple's on-device model | `fm respond` |
 | Development tests, not shipped to users | Python |
 
-### If Perl is missing
+### If Perl or the word list is missing
 
 Apple said in 2019 that future versions of macOS would not include scripting languages by default, without giving a date. Perl is still in macOS 27.
 
 Keep all Perl behind one script that takes a line or JSON on standard input and prints JSON. A small compiled program could then replace it.
 
-If Perl is missing, send nothing to any provider. Valid commands and typo fixes must keep working.
+`lib/mask.pl` uses the word list at `/usr/share/dict/words` to tell ordinary words from values it should hide. Use the system's list. Don't ship one with meant.sh.
 
-### Supporting macOS and Linux
+If Perl or the word list is missing, don't ask the model. Valid commands and typo fixes must keep working.
 
-These parts depend on the platform and have only been tried on macOS:
+### Keeping text private
 
-- Masking depends on the system's word list, which differs between systems. A longer list hides less, because more words count as ordinary. Run the masking test with the list from each supported system, and don't assume the macOS score applies to the others.
-- The destructive check needs commands from both platforms, such as `diskutil eraseDisk` on macOS and `wipefs` on Linux. It also has to know that the same option can mean different things on each.
-- The request sent to the model has to name the right platform.
-
-Run every test on both. The command requests in `tests/commands` only have answers for macOS, so write a Linux set before judging a model.
+Never put the user's line or restored values in process arguments, where `ps` shows them, and never write them to disk. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file.
 
 ### Working with the user's zsh setup
 
@@ -74,19 +60,9 @@ These parts of Oh My Zsh use the same keys or do the same job:
 
 Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. It looks for suggestions in the background, so its answer can arrive after Enter and wipe a note. Cancel its pending lookup before showing one.
 
-The spinner shown while waiting for a provider also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
+The spinner shown while waiting for an answer also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
 
-Only use emoji that every terminal draws two columns wide, such as 🛑. zsh and the terminal disagree about the width of others, such as ⚠️, which garbles the text after them. See [While waiting for a provider](PRD.md#while-waiting-for-a-provider) for what it shows.
-
-## Calling providers
-
-There is no official Anthropic SDK for zsh or Perl, so call the HTTP APIs directly. Send a fixed API version.
-
-When `workspace_id` is set for Anthropic, send it in the `anthropic-workspace-id` header.
-
-Never put API keys, requests, or restored values in process arguments, and never write them to disk. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file.
-
-Run `curl` with `-q` as its first option so it ignores the user's `.curlrc`.
+Only use emoji that every terminal draws two columns wide, such as 🛑. zsh and the terminal disagree about the width of others, such as ⚠️, which garbles the text after them. See [While waiting for an answer](PRD.md#while-waiting-for-an-answer) for what it shows.
 
 ## Recognizing plain English that starts with a command
 
@@ -141,8 +117,6 @@ Measure the rules on a blind set of destructive and harmless commands, counting 
 
 Blocking means not sending a line because it contains a credential in a recognized format. Masking means replacing any other sensitive-looking value with a placeholder such as `VALUE_1`. `lib/mask.pl` does both.
 
-The block list should cover the keys of every supported provider.
-
 Masking by default means a false alarm costs little. Hiding a git SHA or a branch name rarely affects the command, so the rules can be much stricter than if every match stopped the user.
 
 ### Test results
@@ -172,7 +146,7 @@ The restoring code is in `lib/suggest.pl`. `tests/restoring/test.py` puts hostil
 4. Reject a value that starts with `-` where a command could read it as an option.
 5. Match whole placeholders, so restoring `VALUE_1` does not damage `VALUE_10`. Reject a placeholder that was never sent.
 
-A rejected reply counts as unusable, so try the next provider. Run the destructive check on the final command, after values are restored.
+A rejected reply counts as unusable, so leave the line in the prompt. Run the destructive check on the final command, after values are restored.
 
 ## Checking options
 
@@ -187,9 +161,9 @@ This only catches options that don't exist. It can't tell whether a real option 
 
 ## Supporting fm
 
-`fm` is the command for Apple's on-device model. See [Using fm](CONFIGURATION.md#using-fm-experimental) for the warning and what the user sees.
+`fm` is the command for Apple's on-device model. See [About fm](CONFIGURATION.md#about-fm) for the warning and what the user sees.
 
-### Why it stays experimental
+### How accurate it is
 
 These are the results of tests on an M4 Max:
 
@@ -199,7 +173,7 @@ These are the results of tests on an M4 Max:
 
 ### Raising its accuracy
 
-Because the model is weak, build `fm` support for the highest accuracy we can reach:
+Build `fm` support for the highest accuracy we can reach:
 
 1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. On the 60 requests in `tests/commands/requests.tsv`, this got 41 right, against 39 for an earlier version that also used Apple's sentence embeddings. So it needs no compiled tool. This is tested, and the results above show the gain. The 420 entries used are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
 2. Grow the cookbook to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
@@ -210,7 +184,7 @@ Steps 2 and 3 are not built or tested yet. Keep each one only if it raises the s
 
 Two ideas were tested and dropped because they did not help: a second pass where `fm` checks its own answer, and choosing the tool before writing the command.
 
-Use the cookbook only for `fm`. Check every entry on stock macOS, since a wrong example leads to wrong commands.
+Check every entry on stock macOS, since a wrong example leads to wrong commands.
 
 ### Calling it
 

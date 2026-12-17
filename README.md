@@ -14,14 +14,17 @@ $ git log --oneline -n 5
 Press Enter as you always do. If the line isn't a valid command, meant.sh replaces it with the one you meant and waits for you to confirm.
 
 - There is no prefix to type and no hotkey to remember.
-- It works in any terminal app, on macOS, Linux and WSL.
+- It works in any terminal app.
 - Valid commands run as fast as they did before.
-- You choose the AI provider and bring your own API key.
+- You don't need an account or an API key. It uses the AI model that comes with macOS 27.
+- Nothing you type leaves your Mac, and it works offline.
 
 > [!NOTE]
-> meant.sh isn't released yet, and the steps below will work with the first version. There is an early prototype that only supports the [experimental `fm` provider](docs/CONFIGURATION.md#using-fm-experimental) on macOS 27. To try it, see [Developing meant.sh](docs/DEVELOPING.md#run-it-from-your-clone).
+> meant.sh isn't released yet, and the steps below will work with the first version. To try it today, see [Developing meant.sh](docs/DEVELOPING.md#run-it-from-your-clone).
 
 ## Install
+
+You need macOS 27 or later.
 
 **Homebrew**
 
@@ -51,31 +54,11 @@ Most other zsh plugin managers can load `meant-sh/meant` directly.
 
 </details>
 
-<details>
-<summary>What you need on Linux</summary>
-
-Install these first:
+Last, accept Apple's terms for the model and open a new terminal:
 
 ```sh
-# Debian, Ubuntu, and Ubuntu in WSL
-sudo apt install zsh curl perl wamerican
-
-# Fedora
-sudo dnf install zsh curl perl words
+sudo fm license
 ```
-
-On other distributions, look for a package that provides `/usr/share/dict/words`.
-
-</details>
-
-Last, set the API key for your provider in your `~/.zshrc` and open a new terminal:
-
-| Provider | Add this line |
-| --- | --- |
-| Anthropic | `export ANTHROPIC_API_KEY=your-key` |
-| Together AI | `export TOGETHER_API_KEY=your-key` |
-
-You only need one. If you set more than one, meant.sh tries the next when one fails. You can [change the order](docs/CONFIGURATION.md#choosing-providers) or add a provider of your own.
 
 ## Use
 
@@ -87,26 +70,27 @@ Type a command, a typo or plain English, then press Enter. When meant.sh suggest
 | Esc | Cancel and get your text back |
 | Any other key | Edit it first |
 
-If the command is detected as destructive, such as `rm` or `git reset --hard`, you have to type `y` instead of Enter.
+If the model suggests a command detected as destructive, such as `rm` or `git reset --hard`, it's blocked. If a fixed typo is, you have to type `y` to run it. You can [change both](docs/CONFIGURATION.md#changing-what-happens-to-destructive-commands).
+
+If a suggestion fails, press Enter to ask for another one.
 
 To skip meant.sh for one line, start the line with `\`.
 
 If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command.
 
 > [!IMPORTANT]
-> Read every command before you run it. AI models make mistakes, and meant.sh can't detect every destructive command.
+> Read every command before you run it. The model makes mistakes, and meant.sh can't detect every destructive command. See [how accurate it is](docs/TRD.md#how-accurate-it-is).
 
 ## Privacy
 
-Valid commands and simple typos are handled on your computer. Other lines are sent to your provider, along with whether you use macOS or Linux. Nothing else is sent, such as your files, current folder, shell history or command output.
+Everything happens on your Mac. Valid commands and simple typos never reach the model, and the model itself runs on your Mac through Apple's `fm` command.
 
-Before sending a line, meant.sh blocks it if it finds an API key, and hides other values that look like secrets. This isn't perfect. A password made of ordinary words can get through. See the [test results](docs/TRD.md#test-results).
-
-meant.sh asks for your permission before it sends anything for the first time.
+As an extra precaution, a line with an API key in it is never given to the model, and other values that look like secrets are hidden from it.
 
 ## Learn more
 
-- [Configuration](docs/CONFIGURATION.md): change providers, models, timeouts and how destructive commands are handled
+- [Configuration](docs/CONFIGURATION.md): change when meant.sh helps and how it handles destructive commands
 - [Product requirements](docs/PRD.md): what meant.sh does and what is planned
 - [Technical requirements](docs/TRD.md): how it works inside
+- [Roadmap](docs/ROADMAP.md): plans for Linux and other AI models
 - [Developing meant.sh](docs/DEVELOPING.md): run it from a clone, change it and test it

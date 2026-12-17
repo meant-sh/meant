@@ -4,7 +4,7 @@
 
 Choose correct. A wrong command can delete someone's work, and that is worse than waiting a little longer for the right one.
 
-Use the most intelligent model you can for writing commands. Don't switch to a smaller or cheaper model, or lower its reasoning effort, only to save time or money. Do it only if a test shows the commands are just as good.
+Where there is a choice of model for writing commands, use the most intelligent one. Don't switch to a smaller or cheaper model, or lower its reasoning effort, only to save time or money. Do it only if a test shows the commands are just as good.
 
 It still has to feel quick enough to use at a prompt. Look for speed in places that don't affect the answer. If a better answer needs a longer timeout, suggest changing the timeout.
 

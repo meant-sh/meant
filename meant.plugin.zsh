@@ -7,7 +7,7 @@
 #   lib/destructive.zsh  could this command delete something?
 #   lib/suggest.pl       hide secrets, ask the model, put the secrets back
 #
-# This prototype only supports the experimental fm provider.
+# fm, Apple's on-device model, writes the commands. Nothing is sent anywhere.
 
 # Do nothing outside an interactive shell, or if already loaded.
 [[ -o interactive && -o zle ]] || return 0

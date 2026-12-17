@@ -2,7 +2,7 @@
 
 This guide is for running meant.sh from a clone and changing it.
 
-The prototype needs a Mac with macOS 27, because `fm` is the only provider so far. See [What the prototype covers](TRD.md#what-the-prototype-covers).
+You need a Mac with macOS 27 or later.
 
 ## Run it from your clone
 
@@ -48,7 +48,7 @@ See the [technical requirements](TRD.md) for the reasons behind each part.
 
 Run these from the root of the repo.
 
-See what would be sent for a line, with secrets hidden:
+See what the model would get for a line, with secrets hidden:
 
 ```sh
 print -rn 'extract payroll.zip, the password is Winter2026!' | lib/mask.pl
