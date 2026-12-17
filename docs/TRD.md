@@ -8,7 +8,7 @@ File paths are relative to the repo root.
 
 The prototype has the whole path from Enter to a confirmed command, with `fm` as the only provider. It always uses `fm`, whatever `providers` says. It reads only these settings: `destructive` in `[meant]`, and `destructive` and `timeout` in `[fm]`.
 
-These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and the option check and direct cookbook answers for `fm`. The model is not yet asked whether its command changes anything.
+These parts are not built yet: hosted providers and fallback, `total_timeout`, Linux support, and direct cookbook answers for `fm`. The model is not yet asked whether its command changes anything.
 
 ## Tools used
 
@@ -163,6 +163,17 @@ The restoring code is in `lib/suggest.pl`. `tests/restoring/test.py` puts hostil
 
 A rejected reply counts as unusable, so try the next provider. Run the destructive check on the final command, after values are restored.
 
+## Checking options
+
+Models often get an option slightly wrong, such as `git log --maxcount=1` for `--max-count=1`. `lib/suggest.pl` looks for each long option in the tool's manual page before the command is shown.
+
+- If an option differs from a real one only by hyphens, underscores or capital letters, correct it.
+- Accept the start of a real option, because many tools do.
+- If there is no manual page, don't check. Not every tool has one.
+- Don't check short options such as `-n`. Manuals write them in too many ways to do it reliably.
+
+This only catches options that don't exist. It can't tell whether a real option does what the user asked for.
+
 ## Supporting fm
 
 `fm` is the command for Apple's on-device model. See [Using fm](CONFIGURATION.md#using-fm-experimental) for the warning and what the user sees.
@@ -182,9 +193,9 @@ Because the model is weak, build `fm` support for the highest accuracy we can re
 1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. On the 60 requests in `tests/commands/requests.tsv`, this got 41 right, against 39 for an earlier version that also used Apple's sentence embeddings. So it needs no compiled tool. This is tested, and the results above show the gain. The 420 entries used are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab. Not every option in them has been checked yet.
 2. Grow the cookbook to about 1,500 entries, since requests with no close example fail most. Leave out specific paths such as `~/Development`, which the model copies into its answers.
 3. When a request nearly matches an entry, use that command without asking the model.
-4. Check that the tools and options in the command exist on this Mac, and retry once with the error if they do not. This is P1 for other providers and required for `fm`.
+4. Check the options in the command. See [Checking options](#checking-options).
 
-Steps 2 to 4 are not tested yet. Keep each one only if it raises the score on a new blind set.
+Steps 2 and 3 are not built or tested yet. Keep each one only if it raises the score on a new blind set.
 
 Two ideas were tested and dropped because they did not help: a second pass where `fm` checks its own answer, and choosing the tool before writing the command.
 

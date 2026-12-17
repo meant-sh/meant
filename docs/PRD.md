@@ -176,15 +176,16 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 10. Sort every command meant.sh suggests into read-only, destructive, or not sure, after values are restored. Handle the ones detected as destructive as the `destructive` setting says, which by default means a warning and `y` to run. See [Destructive commands](CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 11. Require a second Enter for every replaced line. No setting disables this. A command detected as destructive needs `y` instead by default. Esc cancels and restores the original text. Esc has this meaning only while a command is waiting, and arrow keys, Option shortcuts, and vi mode keep working.
 12. Validate model output before showing it: one line, parses under `zsh -n`, no control characters.
-13. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
-14. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
+13. Check the long options in a generated command against the tool's manual before showing it. Correct a misspelled one, such as `--maxcount`. If an option does not exist, ask the model once more and say why. If it is still wrong, show the command with a warning.
+14. When a suggestion fails after the user runs it, offer to try another command. Enter asks the model again, with the command that failed and its exit status. Typing anything else skips it. Don't offer this when the user stopped the command, or when a tool such as `grep` only found nothing.
+15. Give each provider 10 seconds by default, set by `timeout` in its own section. Set no limit on the whole request unless the user adds `total_timeout` to the `[meant]` section. When that limit runs out, stop and try no other provider. While waiting, show the spinner described in [While waiting for a provider](#while-waiting-for-a-provider). Ctrl-C while waiting cancels the request, tries no other provider, and leaves the line in the prompt unchanged. If no provider returns a usable command, leave the line in the prompt, say why, and run it as typed only if the user presses Enter again without changing it.
+16. Before the first request, say which providers plain-English requests are sent to and that masking does not catch every secret. Send nothing until the user agrees. See [First use](#first-use).
 
 **P1**
 
-1. After a failed command, offer a one-key fix on the next prompt through a `precmd` hook.
+1. After a command the user typed fails, offer a one-key fix on the next prompt.
 2. A force key that sends the current line to the model regardless of classification. Blocking and masking still apply.
-3. Check that the tools and options in a generated command exist on this machine, and retry once with the error if they do not.
-4. Warn when a command changes files but the request only asked to see something.
+3. Warn when a command changes files but the request only asked to see something.
 
 **P2**
 
@@ -251,7 +252,7 @@ Read the config file only from `~/.config/meant/config.ini`, never from the curr
 
 Never add a setting that turns off credential blocking, masking, or the second Enter.
 
-Two P1 features send more than the first request does, and must stay within these limits. The one-key fix sends only the failed command, not its output. The retry after an option check also sends back the model's own command, still masked, and the name of the tool or option that does not exist.
+Asking again sends more than the first request does, and must stay within these limits. It also sends the command that was wrong, with hidden values still masked, and either its exit status or the name of the option that does not exist. Never send the command's output or error message.
 
 Sending so little has a cost. The model cannot use the current folder or file names, so some requests get a more general command.
 

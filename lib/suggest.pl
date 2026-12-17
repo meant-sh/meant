@@ -1,10 +1,13 @@
 #!/usr/bin/perl
 # Turn one line of plain English into one shell command.
 #
-# Reads the line on standard input, so it never appears in the process list.
+# Reads the line on standard input, so it never appears in the process list. To
+# try again after a suggestion failed, put the failed command on a second line
+# and its exit status on a third.
+#
 # Prints one result:
 #
-#   ok<TAB>number of masked values<TAB>command
+#   ok<TAB>number of masked values<TAB>command<TAB>warning, or nothing
 #   blocked
 #   fail<TAB>reason
 #
@@ -220,6 +223,75 @@ sub restore {
     return $out;
 }
 
+# ---- Checking options -------------------------------------------------------
+
+# Tools whose first argument picks a manual page, such as git-log for `git log`.
+my %HAS_SUBCOMMANDS = map { $_ => 1 } qw(git);
+
+# The long options in a command, as a list of [tool, option].
+sub long_options {
+    my ($command) = @_;
+    # Text in quotes is not an option.
+    $command =~ s/'[^']*'|"(?:[^"\\]|\\.)*"/ _ /g;
+    my @found;
+    for my $part (split /\|\||&&|[|;&()]|\$\(/, $command) {
+        my @words = split ' ', $part;
+        shift @words while @words && ($words[0] =~ /\A\w+=/ || $WRAPPER{ $words[0] });
+        my $tool = shift @words // next;
+        $tool =~ s{.*/}{};
+        if ($HAS_SUBCOMMANDS{$tool}) {
+            # Options before the subcommand belong to the tool itself, so skip them.
+            shift @words while @words && $words[0] =~ /\A-/;
+            $tool .= '-' . (shift @words // next);
+        }
+        next unless $tool =~ /\A[\w.-]+\z/a;
+        for my $word (@words) {
+            last if $word eq '--';
+            push @found, [$tool, $1] if $word =~ /\A(--[A-Za-z][\w-]*)/a;
+        }
+    }
+    return @found;
+}
+
+my %manual;
+
+# The long options in a tool's manual page, or nothing if it has no page.
+sub known_options {
+    my ($tool) = @_;
+    return $manual{$tool} if exists $manual{$tool};
+    my $text = `MANPAGER=cat /usr/bin/man $tool 2>/dev/null | /usr/bin/col -bx`;
+    my %options;
+    # Manuals write --[no-]color for both --color and --no-color.
+    while ($text =~ /--(\[no-\])?([A-Za-z][\w-]*)/g) {
+        $options{"--$2"} = 1;
+        $options{"--no-$2"} = 1 if $1;
+    }
+    return $manual{$tool} = length $text > 300 ? \%options : undef;
+}
+
+# Compare a command's long options with the manual. Returns the command, with
+# misspelled options such as --maxcount corrected, and the problems left over.
+sub check_options {
+    my ($command) = @_;
+    my @problems;
+    for my $pair (long_options($command)) {
+        my ($tool, $option) = @$pair;
+        my $known = known_options($tool) or next;
+        # Many tools accept the start of an option, such as --max for --max-count.
+        next if grep { index($_, $option) == 0 } keys %$known;
+        (my $plain = lc $option) =~ tr/-_//d;
+        my @same = grep { (my $other = lc $_) =~ tr/-_//d; $other eq $plain } keys %$known;
+        if (@same == 1) {
+            $command =~ s/(?<![\w-])\Q$option\E(?![\w-])/$same[0]/;
+        }
+        else {
+            (my $name = $tool) =~ s/\Agit-/git /;
+            push @problems, "$name has no option $option";
+        }
+    }
+    return ($command, @problems);
+}
+
 # ---- Asking fm --------------------------------------------------------------
 
 my $child;
@@ -269,8 +341,10 @@ sub clean {
     return $answer;
 }
 
+# Turn a line into a result. $failed and $status describe an earlier suggestion
+# for the same line that did not work, if there was one.
 sub suggest {
-    my ($line) = @_;
+    my ($line, $failed, $status) = @_;
     my ($text, $values) = mask($line);
     return 'blocked' unless defined $text;
 
@@ -279,31 +353,78 @@ sub suggest {
         $instructions .= "\nExamples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:\n"
             . join "\n", map { "$_->[0] -> $_->[1]" } @examples;
     }
-    my ($answer, $reason) = ask_fm($text, $instructions);
-    return "fail\t$reason" unless defined $answer;
-    my $command = clean($answer);
-    return "fail\tfm did not return a usable command" unless defined $command;
+
+    my $request = $text;
+    if (defined $failed && $failed ne '') {
+        $failed = hide_values($failed, $values);
+        my (undef, @problems) = check_options($failed);
+        $request = try_again($text, $failed, @problems ? @problems : "it failed with exit status $status");
+    }
+    my ($command, $reason) = ask_for_command($request, $instructions);
+    return "fail\t$reason" unless defined $command;
+
+    ($command, my @problems) = check_options($command);
+    if (@problems) {
+        my ($second) = ask_for_command(try_again($text, $command, @problems), $instructions);
+        if (defined $second) {
+            ($second, my @remaining) = check_options($second);
+            ($command, @problems) = ($second, @remaining) if @remaining < @problems;
+        }
+    }
+    return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
+
     $command = restore($command, $values);
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
-    return join "\t", 'ok', scalar(keys %$values), $command;
+    return join "\t", 'ok', scalar(keys %$values), $command, $problems[0] // '';
 }
 
-$| = 1;
-my $mode = $ARGV[0] // '';
-my $json = JSON::PP->new->utf8;
-if ($mode eq '--batch') {
-    while (my $row = <STDIN>) { print encode('UTF-8', suggest($json->decode($row)->{text})), "\n" }
+# A request that says what was wrong with the last answer.
+sub try_again {
+    my ($text, $command, @problems) = @_;
+    return "$text\n\nThis command is wrong: $command\nProblem: " . join('; ', @problems) . "\nWrite a different command that works.";
 }
-elsif ($mode eq '--restore') {
-    while (my $row = <STDIN>) {
-        my $case = $json->decode($row);
-        my $command = restore($case->{command}, $case->{values});
-        print encode('UTF-8', defined $command ? "ok\t$command" : 'rejected'), "\n";
+
+# Replace values that were hidden in the line wherever they appear in a command.
+sub hide_values {
+    my ($command, $values) = @_;
+    for my $name (sort { length $values->{$b} <=> length $values->{$a} } keys %$values) {
+        $command =~ s/\Q$values->{$name}\E/$name/g;
     }
+    return $command;
 }
-else {
-    my $input = do { local $/; <STDIN> } // '';
-    my $line = decode('UTF-8', $input, FB_CROAK);
-    chomp $line;
-    print encode('UTF-8', suggest($line)), "\n";
+
+# Ask fm and return (command, reason it failed).
+sub ask_for_command {
+    my ($request, $instructions) = @_;
+    my ($answer, $reason) = ask_fm($request, $instructions);
+    return (undef, $reason) unless defined $answer;
+    my $command = clean($answer);
+    return (undef, 'fm did not return a usable command') unless defined $command;
+    return $command;
 }
+
+sub main {
+    $| = 1;
+    my $mode = $ARGV[0] // '';
+    my $json = JSON::PP->new->utf8;
+    if ($mode eq '--batch') {
+        while (my $row = <STDIN>) { print encode('UTF-8', suggest($json->decode($row)->{text})), "\n" }
+    }
+    elsif ($mode eq '--restore') {
+        while (my $row = <STDIN>) {
+            my $case = $json->decode($row);
+            my $command = restore($case->{command}, $case->{values});
+            print encode('UTF-8', defined $command ? "ok\t$command" : 'rejected'), "\n";
+        }
+    }
+    else {
+        my $input = do { local $/; <STDIN> } // '';
+        my ($line, $failed, $status) = split /\n/, decode('UTF-8', $input, FB_CROAK);
+        print encode('UTF-8', suggest($line // '', $failed, $status)), "\n";
+    }
+    return;
+}
+
+main() unless caller;
+
+1;

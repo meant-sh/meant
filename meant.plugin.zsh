@@ -17,7 +17,7 @@ typeset -g _meant_dir=${${(%):-%x}:A:h}    # the folder this file is in
 typeset -g MEANT_VERSION=0.0.0
 
 zmodload zsh/parameter zsh/zselect zsh/system
-autoload -Uz add-zsh-hook add-zle-hook-widget
+autoload -Uz add-zle-hook-widget
 source "$_meant_dir/lib/classify.zsh"
 source "$_meant_dir/lib/destructive.zsh"
 
@@ -27,6 +27,7 @@ source "$_meant_dir/lib/destructive.zsh"
 #   idle       nothing, so Enter works as usual
 #   suggested  the user to run or cancel a suggestion
 #   failed     the user to run the line as typed, or change it
+#   retry      the user to ask for another command after one failed
 typeset -g _meant_state=idle
 typeset -g _meant_line=''          # what the user typed
 typeset -g _meant_suggestion=''    # the command offered for it
@@ -46,8 +47,45 @@ _meant_reset() {
   _meant_hide_note
 }
 
-# Ctrl-C at a suggestion starts a new prompt without going through our widgets.
-_meant_precmd() { _meant_state=idle _meant_note='' _meant_note_styles=() }
+# The last suggestion the user ran, and what they had typed to get it.
+typeset -g _meant_ran='' _meant_ran_for=''
+typeset -gi _meant_ran_status=0
+
+# Runs before each prompt. $? is the exit status of the command that just
+# finished, so read it before anything else changes it.
+_meant_precmd() {
+  local -i exit_status=$?
+  # Ctrl-C at a suggestion starts a new prompt without going through our keys.
+  _meant_state=idle _meant_note='' _meant_note_styles=() _meant_note_visible=0
+  _meant_ran_status=0
+  if [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status; then
+    _meant_ran_status=$exit_status
+  else
+    _meant_ran='' _meant_ran_for=''
+  fi
+}
+
+# True if an exit status means that a command did not work.
+_meant_is_failure() {
+  emulate -L zsh
+  local command=$1
+  local -i exit_status=$2
+  # 130, 141 and 143 mean it was stopped, often on purpose.
+  (( exit_status == 0 || exit_status == 130 || exit_status == 141 || exit_status == 143 )) && return 1
+  # For these, 1 only means "no match" or "there is a difference".
+  if (( exit_status == 1 )) && [[ ${${(z)command}[(r)(grep|egrep|fgrep|rg|diff|cmp|pgrep|lsof|test|\[)]} != '' ]]; then
+    return 1
+  fi
+  return 0
+}
+
+# Runs when a new prompt appears. Offers another try if a suggestion just failed.
+_meant_line_init() {
+  emulate -L zsh
+  (( _meant_ran_status )) && [[ -z $BUFFER ]] || return 0
+  _meant_wait_for_key retry
+  _meant_show_note normal "  That didn't work. " key Enter normal ' to try another command, or keep typing'
+}
 
 # ---- Notes --------------------------------------------------------------------
 
@@ -215,18 +253,23 @@ _meant_wait_for_key() {
 
 # ---- Asking the provider ------------------------------------------------------
 
-# Ask fm for a command, with a spinner after the line until it answers.
+# Ask fm for a command, with a spinner after the line until it answers. After a
+# suggestion failed, pass that command and its exit status.
 _meant_ask() {
   emulate -L zsh
   setopt local_traps
   if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl to hide secrets'; return; fi
   if [[ ! -r /usr/share/dict/words ]]; then _meant_fail 'meant.sh needs the word list at /usr/share/dict/words'; return; fi
 
+  # Say what went wrong if this is another try.
+  local request=$_meant_line
+  [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"
+
   _meant_setting fm timeout
   local timeout=$REPLY result='' interrupted=0
   # The line goes through a pipe, never an argument, so `ps` can't show it.
   local -i answer_fd process
-  exec {answer_fd}< <(MEANT_TIMEOUT=$timeout exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$_meant_line"))
+  exec {answer_fd}< <(MEANT_TIMEOUT=$timeout exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$request"))
   process=$sysparams[procsubstpid]
   trap 'interrupted=1' INT
 
@@ -276,7 +319,10 @@ _meant_use_answer() {
       local hidden=''
       (( fields[2] == 1 )) && hidden='1 value hidden'
       (( fields[2] > 1 )) && hidden="$fields[2] values hidden"
-      _meant_offer "$command" fm "$hidden" ;;
+      local -a extra=()
+      [[ -n $fields[4] ]] && extra+=("$fields[4]")    # such as "git log has no option --x"
+      [[ -n $hidden ]] && extra+=("$hidden")
+      _meant_offer "$command" fm "${(j: · :)extra}" ;;
     (blocked)
       _meant_reset
       _meant_show_note danger $'\n  Not sent' normal ': this looks like it contains an API key or another credential.' ;;
@@ -310,10 +356,21 @@ _meant_decide() {
   [[ $_meant_state == idle ]] && _meant_accept=1
   {
     case $_meant_state in
+      (retry)
+        if [[ -z $BUFFER ]]; then
+          local command=$_meant_ran exit_status=$_meant_ran_status
+          _meant_reset
+          _meant_line=$_meant_ran_for _meant_ran='' _meant_ran_status=0
+          BUFFER=$_meant_line CURSOR=$#_meant_line
+          _meant_ask "$command" $exit_status
+          return
+        fi ;;
       (failed) if [[ $BUFFER == $_meant_line ]]; then _meant_accept=1; return; fi ;;
       (suggested)
         if [[ $BUFFER == $_meant_suggestion ]]; then
-          (( _meant_needs_y )) || _meant_accept=1
+          (( _meant_needs_y )) && return
+          _meant_remember_run
+          _meant_accept=1
           return
         fi
         # An edited suggestion is checked again, so a small change can't skip it.
@@ -334,8 +391,14 @@ _meant_decide() {
   }
 }
 
+# Note which suggestion is about to run, in case it fails.
+_meant_remember_run() {
+  if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
+}
+
 _meant_yes() {
   if [[ $_meant_state == suggested && $BUFFER == $_meant_suggestion ]] && (( _meant_needs_y )); then
+    _meant_remember_run
     _meant_reset
     zle _meant_original_accept_line
   else
@@ -364,8 +427,11 @@ zle -N _meant_yes
 zle -N _meant_no
 zle -N _meant_cancel
 zle -N _meant_draw_note
+zle -N _meant_line_init
 # Keep whatever Enter did before, so other plugins that change it still work.
 zle -A accept-line _meant_original_accept_line
 zle -N accept-line _meant_accept_line
 add-zle-hook-widget line-pre-redraw _meant_draw_note
-add-zsh-hook precmd _meant_precmd
+add-zle-hook-widget line-init _meant_line_init
+# First, because other hooks would change the exit status it needs.
+precmd_functions=(_meant_precmd $precmd_functions)

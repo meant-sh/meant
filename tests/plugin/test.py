@@ -160,6 +160,26 @@ def main():
     check("the destructive warning comes back after undoing an edit", "Type y to run" in s.screen(), s)
     s.type("n"); time.sleep(0.3); check("n cancels a destructive command", s.screen().endswith("% please wipe everything") and (s.home / "precious").exists(), s)
 
+    s = Shell()
+    s.enter("run the misspelled thing"); check("a misspelled option is corrected", s.wait("% git log --max-count=1"), s)
+    s = Shell()
+    s.enter("run the imaginary thing"); check("an option that does not exist is replaced", s.wait("% ls -l"), s)
+
+    s = Shell()
+    s.enter("run the flaky thing"); s.wait("Enter to run"); s.key("Enter"); ok = s.wait("That didn't work")
+    check("a failed suggestion offers another try", ok, s)
+    s.key("Enter"); check("Enter tries again with another command", s.wait("% echo second try") and "was: run the flaky thing" in s.screen(), s)
+    s.key("Enter"); time.sleep(0.5); check("a working command ends it", s.screen().count("That didn't work") == 0 and ran(s, "second try"), s)
+
+    s = Shell()
+    s.enter("run the flaky thing"); s.wait("Enter to run"); s.key("Enter"); s.wait("That didn't work"); s.enter("echo moving on")
+    check("typing something else skips the retry", ran(s, "moving on") and "That didn't work" not in s.screen(), s)
+    s.enter("false"); time.sleep(0.4); check("your own failed commands are left alone", "That didn't work" not in s.screen(), s)
+
+    s = Shell()
+    s.enter("run the nomatch thing"); s.wait("Enter to run"); s.key("Enter"); time.sleep(0.6)
+    check("grep finding nothing is not a failure", "That didn't work" not in s.screen(), s)
+
     s = Shell(); s.enter("\\ehco skip me"); check("a backslash skips meant.sh", s.wait("command not found: ehco"), s)
     s = Shell(); s.enter("echo yay yes"); check("y types normally", ran(s, "yay yes"), s)
     s = Shell(); s.enter("for i in 1 2; do"); s.enter("echo n$i; done"); check("continuation lines work", ran(s, "n1") and ran(s, "n2"), s)

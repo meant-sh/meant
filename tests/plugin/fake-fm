@@ -2,6 +2,12 @@
 # Stands in for fm in tests. Answers depend only on the request.
 request=$(cat)
 case $request in
+  (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
+  (*'This command is wrong'*) print 'ls -l' ;;
+  (*flaky*) print 'ls nosuchfile' ;;
+  (*misspelled*) print 'git log --maxcount=1' ;;
+  (*imaginary*) print 'ls --by-magic' ;;
+  (*nomatch*) print 'grep zebra .zshrc' ;;
   (*slowly*) sleep 30 ;;
   (*patiently*) sleep 2; print 'echo waited' ;;
   (*commits*) print 'echo five commits' ;;
