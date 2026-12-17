@@ -1,6 +1,6 @@
 # meant.sh: technical requirements
 
-This document says how meant.sh works inside and why. See `docs/PRD.md` for what meant.sh must do, and `docs/CONFIGURATION.md` for its settings.
+This document says how meant.sh works inside and why. See the [product requirements](PRD.md) for what meant.sh must do, and [Configuration](CONFIGURATION.md) for its settings.
 
 File paths are relative to the repo root.
 
@@ -133,7 +133,7 @@ A prototype was tested on 100 lines with fake secrets and 100 harmless lines, wr
 
 Nearly all of the missed passwords were ordinary words, as in `protect it with hazelnut`. No harmless line was blocked, and 95 of 100 kept every word the model would need. Of the 70 secret lines that were masked, 15 also lost a useful word, such as a file extension.
 
-See `tests/README.md` for how to run the test.
+See [Tests](../tests/README.md#masking) for how to run the test.
 
 ## Restoring hidden values
 

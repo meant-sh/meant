@@ -2,7 +2,7 @@
 
 Dec 15, 2026, updated Dec 16, 2026 · @Derek
 
-This document says what meant.sh must do and for whom. See `README.md` for how to use it, `docs/CONFIGURATION.md` for its settings, and `docs/TRD.md` for how it works inside.
+This document says what meant.sh must do and for whom. See the [README](../README.md) for how to use it, [Configuration](CONFIGURATION.md) for its settings, and the [technical requirements](TRD.md) for how it works inside.
 
 ## Summary
 
@@ -54,7 +54,7 @@ meant.sh is cross-platform. It should work on macOS and Linux wherever zsh does,
 
 ## Installing
 
-Support these ways to install. Show Homebrew first in the README and on the website.
+Support these ways to install. Show Homebrew first in the [README](../README.md#install) and on the website.
 
 1. A Homebrew tap used only for this project, on macOS and Linux. Its repo is `meant-sh/homebrew-tap`, because Homebrew needs the `homebrew-` prefix.
 2. Oh My Zsh, as a custom plugin, on macOS and Linux.
