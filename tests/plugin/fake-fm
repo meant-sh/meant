@@ -17,6 +17,7 @@ case $request in
   (*nomatch*) print 'grep zebra .zshrc' ;;
   (*slowly*) sleep 30 ;;
   (*patiently*) sleep 2; print 'echo waited' ;;
+  (*excited*) print 'echo "done!!"' ;;
   (*commits*) print 'echo five commits' ;;
   (*secretfile*|*VALUE_1*) print "echo VALUE_1" ;;
   (*quoted*) print "sh -c 'echo VALUE_1'" ;;

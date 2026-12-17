@@ -111,6 +111,14 @@ On a blind set, the first version detected 70 of 110 destructive commands and ca
 
 Measure the rules on a blind set of destructive and harmless commands, counting both misses and false alarms. Too many false alarms would teach people to press `y` without reading.
 
+### Running exactly what was shown
+
+zsh replaces text such as `!!` with an earlier command after Enter is pressed. That happens after the destructive check, so a suggestion could run something the user never saw.
+
+- Turn this off while a suggestion runs, then turn it back on before the next prompt. Change `histchars` to do it. Changing the `BANG_HIST` option has no effect once zsh has started reading the line.
+- Keep the third character of `histchars`, which starts a comment. Without it, `rm a # b` would also delete `b`.
+- When a fixed typo or an edited suggestion contains text such as `!!`, replace it before showing the command. `suod !!` then shows the whole command that `sudo` would run, and the destructive check sees it too.
+
 ## Local and remote providers
 
 Every provider is marked `local` or `remote` in `lib/suggest.pl`:

@@ -70,6 +70,7 @@ _meant_precmd() {
   # Ctrl-C at a suggestion starts a new prompt without going through our keys.
   _meant_state=idle _meant_note='' _meant_note_styles=() _meant_note_visible=0
   _meant_ran_status=0
+  _meant_restore_history_expansion
   if [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status; then
     _meant_ran_status=$exit_status
   else
@@ -231,6 +232,38 @@ meant() {
   fi
 }
 
+# ---- History expansion --------------------------------------------------------
+
+# zsh replaces text such as !! with an earlier command after Enter is pressed.
+# In a suggestion, that would run something the user never saw and that was never
+# checked. So show what it stands for first, then run the line exactly as shown.
+
+typeset -g _meant_histchars=''           # the user's setting while ours is in use
+typeset -gi _meant_expansion_is_off=0
+typeset -g _meant_bang_hist=on           # whether the user has history expansion on
+
+# Replace text such as !! in the line with what it stands for.
+_meant_expand_history() {
+  [[ $_meant_bang_hist == on ]] && zle .expand-history
+}
+
+# Make zsh run the next line exactly as it is. Changing the BANG_HIST option is
+# too late at this point, but zsh reads histchars again for every character.
+_meant_stop_history_expansion() {
+  emulate -L zsh
+  (( _meant_expansion_is_off )) && return
+  _meant_histchars=$histchars _meant_expansion_is_off=1
+  # The first two characters start an expansion. The third starts a comment, so
+  # keep it. Without it, `rm a # b` would also delete b.
+  histchars=$'\0\0'$histchars[3]
+}
+
+_meant_restore_history_expansion() {
+  emulate -L zsh
+  (( _meant_expansion_is_off )) || return 0
+  histchars=$_meant_histchars _meant_expansion_is_off=0
+}
+
 # ---- Suggestions --------------------------------------------------------------
 
 # Put a command in the prompt and wait for the user. $3 is extra text for the
@@ -388,6 +421,7 @@ _meant_accept_line() {
   if _meant_is_disabled; then
     _meant_accept=1    # turned off after the shell started
   elif [[ $CONTEXT == start ]]; then
+    _meant_bang_hist=$options[banghist]
     _meant_decide "$options[autocd]"
   else
     _meant_accept=1    # a continuation line, select or vared
@@ -421,10 +455,14 @@ _meant_decide() {
       (suggested)
         if [[ $BUFFER == $_meant_suggestion ]]; then
           (( _meant_needs_y )) && return
-          _meant_remember_run
+          _meant_prepare_run
           _meant_accept=1
           return
         fi
+        # If the edit added something like !!, show what it stands for first.
+        local edited=$BUFFER
+        _meant_expand_history
+        if [[ $BUFFER != $edited ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi
         # An edited suggestion is checked again, so a small change can't skip it.
         _meant_check_command "$BUFFER"
         if [[ $_meant_level == destructive ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi ;;
@@ -446,7 +484,11 @@ _meant_decide() {
 
     case $decision in
       (run) _meant_accept=1 ;;
-      (typo) _meant_accept=0; _meant_offer "$reply[1]" typo ;;
+      (typo)
+        _meant_accept=0
+        BUFFER=$reply[1]
+        _meant_expand_history
+        _meant_offer "$BUFFER" typo ;;
       (ask) _meant_accept=0; _meant_ask ;;
     esac
   } always {
@@ -454,14 +496,16 @@ _meant_decide() {
   }
 }
 
-# Note which suggestion is about to run, in case it fails.
-_meant_remember_run() {
+# Get ready to run a suggestion: run exactly what was shown, and note which one
+# it was in case it fails.
+_meant_prepare_run() {
+  _meant_stop_history_expansion
   if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
 }
 
 _meant_yes() {
   if [[ $_meant_state == suggested && $BUFFER == $_meant_suggestion ]] && (( _meant_needs_y )); then
-    _meant_remember_run
+    _meant_prepare_run
     _meant_reset
     zle _meant_original_accept_line
   else
