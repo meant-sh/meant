@@ -154,7 +154,21 @@ $ show me the last 5 commits
 
 Remember the answer. Ask again only when another provider could be used, such as after the user sets a second key, or when a `base_url` changes. Keep the answer out of `config.ini`, because people share that file between computers and with each other.
 
-### What is sent to a provider
+### Local and remote providers
+
+Hosted providers are remote. See [Local and remote providers](TRD.md#local-and-remote-providers) for what that changes.
+
+Later versions may also support other models that run on the user's computer. A provider the user adds counts as remote, even if its address is on the same computer, unless they say otherwise:
+
+```ini
+[my-local-model]
+format = openai
+base_url = http://localhost:11434/v1
+model = some-model
+location = local
+```
+
+### What is sent to a remote provider
 
 Send only lines that meant.sh cannot handle on the user's computer. Each request contains:
 

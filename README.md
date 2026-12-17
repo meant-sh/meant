@@ -85,8 +85,6 @@ If you'd rather ask for help than have meant.sh check every line, [turn off auto
 
 Everything happens on your Mac. Valid commands and simple typos never reach the model, and the model itself runs on your Mac through Apple's `fm` command.
 
-As an extra precaution, a line with an API key in it is never given to the model, and other values that look like secrets are hidden from it.
-
 ## Learn more
 
 - [Configuration](docs/CONFIGURATION.md): change when meant.sh helps and how it handles destructive commands

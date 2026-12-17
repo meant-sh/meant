@@ -17,19 +17,17 @@ The first release is made of zsh and Perl scripts. There is nothing to compile o
 | Part | Tool |
 | --- | --- |
 | Handling Enter, `y`, Esc, and Ctrl-C, sorting lines, fixing typos, notes, the destructive check | zsh |
-| Blocking and masking, restoring values, looking up examples, writing and reading JSON | Perl, with core modules only |
+| Looking up examples, checking options, hiding secrets from remote providers | Perl, with core modules only |
 | Calling Apple's on-device model | `fm respond` |
 | Development tests, not shipped to users | Python |
 
-### If Perl or the word list is missing
+### If Perl is missing
 
 Apple said in 2019 that future versions of macOS would not include scripting languages by default, without giving a date. Perl is still in macOS 27.
 
 Keep all Perl behind one script that takes a line or JSON on standard input and prints JSON. A small compiled program could then replace it.
 
-`lib/mask.pl` uses the word list at `/usr/share/dict/words` to tell ordinary words from values it should hide. Use the system's list. Don't ship one with meant.sh.
-
-If Perl or the word list is missing, don't ask the model. Valid commands and typo fixes must keep working.
+If Perl is missing, don't ask the model. Valid commands and typo fixes must keep working.
 
 ### Keeping text private
 
@@ -113,9 +111,28 @@ On a blind set, the first version detected 70 of 110 destructive commands and ca
 
 Measure the rules on a blind set of destructive and harmless commands, counting both misses and false alarms. Too many false alarms would teach people to press `y` without reading.
 
+## Local and remote providers
+
+Every provider is marked `local` or `remote` in `lib/suggest.pl`:
+
+| Location | Meaning | What the model gets |
+| --- | --- | --- |
+| `local` | The model runs on this computer, so the text never leaves it. | The line as typed |
+| `remote` | The text is sent to someone else. | The line after [blocking and masking](#blocking-and-masking) |
+
+Decide by where the model runs, not by its name, so other local models can be added later. Treat anything that isn't marked `local` as remote. A forgotten setting then hides too much, and can't leak a secret.
+
+Don't assume that a server on this computer is local. It may pass the text on to another company.
+
+`fm` is local. Set `MEANT_TREAT_AS=remote` to test the remote path with it. There is no way to do the opposite.
+
 ## Blocking and masking
 
+This only applies to remote providers. The first release has none, but the code and its tests stay in place for when there are.
+
 Blocking means not sending a line because it contains a credential in a recognized format. Masking means replacing any other sensitive-looking value with a placeholder such as `VALUE_1`. `lib/mask.pl` does both.
+
+`lib/mask.pl` uses the word list at `/usr/share/dict/words` to tell ordinary words from values it should hide. Use the system's list. Don't ship one with meant.sh. If it is missing, send nothing to a remote provider.
 
 Masking by default means a false alarm costs little. Hiding a git SHA or a branch name rarely affects the command, so the rules can be much stricter than if every match stopped the user.
 
@@ -135,6 +152,8 @@ Nearly all of the missed passwords were ordinary words, as in `protect it with h
 See [Tests](../tests/README.md#masking) for how to run the test.
 
 ## Restoring hidden values
+
+This also applies only to remote providers.
 
 Putting a real value back into a command is risky, because shell quoting depends on where the value lands. Take the hidden value `$(touch x)`, quoted the usual way. It is safe in `echo VALUE_1`. It runs the hidden code in `echo 'VALUE_1'`, `echo "VALUE_1"`, and `sh -c 'echo VALUE_1'`. `zsh -n` accepts all four, so it cannot catch this.
 

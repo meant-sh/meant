@@ -16,13 +16,13 @@ def tmux(*args):
 class Shell:
     """A fresh zsh with the plugin loaded, in a throwaway home folder."""
 
-    def __init__(self, before="", after="", config=""):
+    def __init__(self, before="", after="", config="", remote=False):
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="meant-"))
         (self.home / "precious").mkdir()
         if config:
             self.write(".config/meant/config.ini", config)
         self.write(".zshrc", f"PS1='%% '\n{before}\nsource {ROOT}/meant.plugin.zsh\n{after}\n")
-        command = f"env -i HOME={self.home} TERM=xterm-256color LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin MEANT_FM={ROOT}/tests/plugin/fake-fm /bin/zsh -i"
+        command = f"env -i HOME={self.home} TERM=xterm-256color LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin MEANT_FM={ROOT}/tests/plugin/fake-fm {'MEANT_TREAT_AS=remote' if remote else ''} /bin/zsh -i"
         tmux("kill-server")
         tmux("new-session", "-d", "-x", "110", "-y", "30", "-c", str(self.home), command)
         self.wait("%")
@@ -160,8 +160,12 @@ def main():
     s = Shell()
     s.enter("check the license please"); check("unaccepted terms are explained", s.wait("sudo fm license"), s)
     s = Shell()
-    s.enter("call claude with sk-ant-" + "a1B2" * 6); check("a credential is never sent", s.wait("Not sent") and "default answer" not in s.screen(), s)
+    s.enter("show the secretfile with password Winter2026!"); check("a local model gets the line as typed", s.wait("to run") and "hidden" not in s.screen(), s)
     s = Shell()
+    s.enter("call claude with sk-ant-" + "a1B2" * 6); check("a credential is fine for a local model", s.wait("% echo default answer"), s)
+    s = Shell(remote=True)
+    s.enter("call claude with sk-ant-" + "a1B2" * 6); check("a credential is never sent to a remote model", s.wait("Not sent") and "default answer" not in s.screen(), s)
+    s = Shell(remote=True)
     s.enter("extract it with password Winter2026!"); ok = s.wait("1 value hidden"); check("a hidden value is put back", ok and "% echo 'Winter2026!'" in s.screen(), s)
 
     s = Shell(config="[fm]\ndestructive = confirm\n")

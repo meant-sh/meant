@@ -39,7 +39,7 @@ Start with the comment at the top of `meant.plugin.zsh`. It says what each file 
 
 1. `_meant_accept_line` in `meant.plugin.zsh` takes over from zsh.
 2. `lib/classify.zsh` decides whether the line is a command, a typo or plain English.
-3. For plain English, `lib/suggest.pl` hides secrets, asks the model and puts the secrets back.
+3. For plain English, `lib/suggest.pl` asks the model for a command and checks its options.
 4. `lib/destructive.zsh` checks the suggestion before it's shown.
 
 See the [technical requirements](TRD.md) for the reasons behind each part.
@@ -47,12 +47,6 @@ See the [technical requirements](TRD.md) for the reasons behind each part.
 ## Try one part on its own
 
 Run these from the root of the repo.
-
-See what the model would get for a line, with secrets hidden:
-
-```sh
-print -rn 'extract payroll.zip, the password is Winter2026!' | lib/mask.pl
-```
 
 Get a suggestion without the prompt:
 
@@ -85,6 +79,18 @@ To get fixed answers without running a model, use the stand-in for `fm`. Its sou
 
 ```sh
 export MEANT_FM=$PWD/tests/plugin/fake-fm
+```
+
+To see what a [remote provider](TRD.md#local-and-remote-providers) would get for a line:
+
+```sh
+print -rn 'extract payroll.zip, the password is Winter2026!' | lib/mask.pl
+```
+
+To use the whole plugin as if `fm` were remote, set this before you load it:
+
+```sh
+export MEANT_TREAT_AS=remote
 ```
 
 ## Before you commit

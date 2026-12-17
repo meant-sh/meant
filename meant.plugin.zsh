@@ -5,7 +5,8 @@
 #
 #   lib/classify.zsh     is this line a command, a typo, or plain English?
 #   lib/destructive.zsh  could this command delete something?
-#   lib/suggest.pl       hide secrets, ask the model, put the secrets back
+#   lib/suggest.pl       ask the model for a command
+#   lib/mask.pl          hide secrets from models that don't run on this computer
 #
 # fm, Apple's on-device model, writes the commands. Nothing is sent anywhere.
 
@@ -295,8 +296,7 @@ _meant_wait_for_key() {
 _meant_ask() {
   emulate -L zsh
   setopt local_traps
-  if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl to hide secrets'; return; fi
-  if [[ ! -r /usr/share/dict/words ]]; then _meant_fail 'meant.sh needs the word list at /usr/share/dict/words'; return; fi
+  if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl'; return; fi
 
   local request=$_meant_line
   _meant_without_prefix "$_meant_line" && request=$REPLY

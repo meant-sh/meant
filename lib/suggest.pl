@@ -15,8 +15,8 @@
 #   blocked
 #   fail<TAB>reason
 #
-# fm is the only provider so far. Callers must treat any other output as a
-# failure.
+# "blocked" means that the line holds a credential and the provider is remote.
+# Callers must treat any other output as a failure.
 #
 # With --batch, reads one JSON object with a "text" key per line and prints the
 # result for each. With --restore, reads JSON objects with "command" and
@@ -40,6 +40,27 @@ require "$LIB/mask.pl";
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
 my $EXAMPLES = 8;
+
+# The models that can write commands. "location" says where the text goes:
+#
+#   local   it stays on this computer, so the model gets the line as typed
+#   remote  it is sent to someone else, so secrets are blocked or hidden first
+#
+# Anything that is not marked local counts as remote, so that forgetting to set
+# it can't leak a secret. A server on this computer may still pass text on, so
+# only mark a provider local if its model really runs here.
+my %PROVIDERS = (
+    fm => { location => 'local', ask => \&ask_fm },
+);
+my $PROVIDER = 'fm';
+
+# True if text given to the provider leaves this computer.
+sub is_remote {
+    my ($name) = @_;
+    # Tests use this to check the remote path. It can only make things stricter.
+    return 1 if ($ENV{MEANT_TREAT_AS} // '') eq 'remote';
+    return ($PROVIDERS{$name}{location} // '') ne 'local';
+}
 
 my $INSTRUCTIONS = 'You translate a request into one zsh command for macOS. '
     . 'Output only the command, no explanation, no markdown.';
@@ -370,7 +391,8 @@ sub clean {
 # for the same line that did not work, if there was one.
 sub suggest {
     my ($line, $failed, $status) = @_;
-    my ($text, $values) = mask($line);
+    # $values holds what was hidden, so it stays empty for a local provider.
+    my ($text, $values) = is_remote($PROVIDER) ? mask($line) : ($line, {});
     return 'blocked' unless defined $text;
 
     my $instructions = $INSTRUCTIONS . (%$values ? $PLACEHOLDERS : '');
@@ -401,7 +423,7 @@ sub suggest {
     }
     return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
 
-    $command = restore($command, $values);
+    $command = restore($command, $values) if %$values;
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
     return join "\t", 'ok', scalar(keys %$values), $command, $problems[0] // '', $intent;
 }
@@ -432,7 +454,7 @@ sub hide_values {
 # Ask fm and return (command, reason it failed).
 sub ask_for_command {
     my ($request, $instructions) = @_;
-    my ($answer, $reason) = ask_fm($request, $instructions);
+    my ($answer, $reason) = $PROVIDERS{$PROVIDER}{ask}->($request, $instructions);
     return (undef, $reason) unless defined $answer;
     my $command = clean($answer);
     return (undef, 'fm did not return a usable command') unless defined $command;
