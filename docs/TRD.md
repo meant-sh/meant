@@ -1,6 +1,6 @@
 # meant.sh: technical requirements
 
-This document says how meant.sh works inside and why. See `README.md` for what meant.sh does, its settings and the list of requirements.
+This document says how meant.sh works inside and why. See `docs/PRD.md` for what meant.sh must do, and `README.md` for how to use and configure it.
 
 File paths are relative to the repo root.
 
