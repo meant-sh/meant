@@ -138,8 +138,6 @@ Use only the on-device model, never Apple's Private Cloud Compute.
 
 Use only `fm respond`, never `fm serve`. Apple presents `fm respond` as the way to use the model in scripts.
 
-Apple's terms forbid programmatic use "except as expressly permitted" without defining it. Apple promotes `fm` for scripting, so this plan treats running it from a shell plugin as allowed. Apple has not clearly confirmed this for tools distributed to others, so ask Apple before selling meant.sh.
-
 Don't use `fm` to detect secrets. In a blind test it caught 53 of 100, with 10 false alarms on 100 harmless lines. It caught only 1 of the 11 passwords that masking missed.
 
 ## Open technical questions
