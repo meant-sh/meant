@@ -273,6 +273,17 @@ These ideas were tested and dropped because they did not help:
 
 Check every entry on stock macOS, since a wrong example leads to wrong commands. Most entries were run when they were written. Those for `gh`, cargo, PostgreSQL and commands that change settings or contact other computers were only checked against manuals or from knowledge.
 
+Use a tool that comes with macOS when one can do the job. `sips`, `avconvert`, `afconvert` and `textutil` handle most file conversions. For the rest, use a tool from Homebrew:
+
+- `ffmpeg` to read AVI, MKV, WebM, WMV and FLV, and to write WebM, MP3 and video GIFs.
+- `cwebp`, from the `webp` package, to write WebP. Homebrew's `ffmpeg` can't.
+- `soffice`, from the `libreoffice` cask, to turn Office files into PDF and to convert Excel files.
+- `pandoc` for Markdown and EPUB.
+
+If the tool isn't installed, the shell says the command wasn't found. Run conversion entries on sample files, because these tools can exit with status 0 without writing a file.
+
+Always give `sips` an `--out` option in an entry that converts or edits an image. Without it, `sips` overwrites the original.
+
 Don't put made-up users, hosts or folders in an entry unless its request names them. The model copies them into its answers.
 
 ### Calling it

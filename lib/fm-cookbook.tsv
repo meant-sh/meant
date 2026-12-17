@@ -1331,6 +1331,94 @@ shrink clip.mov to 720p	avconvert -s clip.mov -o clip-720p.mp4 -p Preset1280x720
 compress clip.mov into a small file for email	avconvert -s clip.mov -o clip-small.mp4 -p PresetMediumQuality
 save just the first 8 seconds of clip.mov as intro.mp4	avconvert -s clip.mov -o intro.mp4 -p PresetHighestQuality --duration 8
 convert memo.m4a to a 16 khz mono wav	afconvert -f WAVE -d LEI16@16000 -c 1 --mix memo.m4a memo.wav
+convert foo.png to a gif	sips -s format gif foo.png --out foo.gif
+convert icon.gif to png	sips -s format png icon.gif --out icon.png
+convert poster.tiff to jpg	sips -s format jpeg poster.tiff --out poster.jpg
+save artwork.png as a tiff	sips -s format tiff artwork.png --out artwork.tiff
+convert old-scan.bmp to png	sips -s format png old-scan.bmp --out old-scan.png
+change download.webp to jpg	sips -s format jpeg download.webp --out download.jpg
+convert tile.avif to jpg	sips -s format jpeg tile.avif --out tile.jpg
+convert sunset.jpg to avif	sips -s format avif sunset.jpg --out sunset.avif
+turn logo.svg into a png	sips -s format png logo.svg --out logo.png
+export mockup.psd as a png	sips -s format png mockup.psd --out mockup.png
+convert IMG_3310.HEIC to png	sips -s format png IMG_3310.HEIC --out IMG_3310.png
+turn flyer-scan.jpg into a pdf	sips -s format pdf flyer-scan.jpg --out flyer-scan.pdf
+make an icns icon from icon-1024.png	sips -s format icns -z 512 512 icon-1024.png --out icon-1024.icns
+convert banner.jpg to webp	cwebp banner.jpg -o banner.webp
+convert every webp in this folder to png	for f in *.webp; do sips -s format png "$f" --out "${f%.webp}.png"; done
+convert all the tiff files here to jpg	for f in *.(tif|tiff); do sips -s format jpeg "$f" --out "${f%.*}.jpg"; done
+convert all jpgs here to webp	for f in *.(jpg|jpeg); do cwebp "$f" -o "${f%.*}.webp"; done
+convert blah.avi to mp4	ffmpeg -i blah.avi -pix_fmt yuv420p blah.mp4
+convert movie.mkv to mp4	ffmpeg -i movie.mkv -pix_fmt yuv420p movie.mp4
+turn screencast.webm into an mp4	ffmpeg -i screencast.webm -pix_fmt yuv420p screencast.mp4
+convert wedding.wmv to mp4	ffmpeg -i wedding.wmv -pix_fmt yuv420p wedding.mp4
+convert lecture.flv to mov	ffmpeg -i lecture.flv -pix_fmt yuv420p lecture.mov
+convert tape.mpg to mp4	avconvert -s tape.mpg -o tape.mp4 -p PresetHighestQuality
+convert holiday.mov to mp4	avconvert -s holiday.mov -o holiday.mp4 -p PresetHighestQuality
+convert trailer.mp4 to mov	avconvert -s trailer.mp4 -o trailer.mov -p PresetPassthrough
+convert promo.mp4 to webm	ffmpeg -i promo.mp4 promo.webm
+make a gif from demo.mov	ffmpeg -i demo.mov -vf 'fps=12,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse' demo.gif
+convert dance.gif to mp4	ffmpeg -i dance.gif -pix_fmt yuv420p -vf 'scale=trunc(iw/2)*2:trunc(ih/2)*2' dance.mp4
+convert every mov in this folder to mp4	for f in *.(mov|MOV); do avconvert -s "$f" -o "${f%.*}.mp4" -p PresetHighestQuality; done
+convert all the avi files here to mp4	for f in *.avi; do ffmpeg -i "$f" -pix_fmt yuv420p "${f%.avi}.mp4"; done
+convert all mkv files here to mp4	for f in *.mkv; do ffmpeg -i "$f" -pix_fmt yuv420p "${f%.mkv}.mp4"; done
+convert interview.wav to mp3	ffmpeg -i interview.wav -q:a 2 interview.mp3
+convert voice-memo.m4a to mp3	ffmpeg -i voice-memo.m4a -q:a 2 voice-memo.mp3
+extract the audio from concert.mp4 as an mp3	ffmpeg -i concert.mp4 -vn -q:a 2 concert.mp3
+convert podcast.mp3 to wav	afconvert -f WAVE -d LEI16 podcast.mp3 podcast.wav
+convert track.flac to m4a	afconvert -f m4af -d aac track.flac track.m4a
+convert track.flac to mp3	ffmpeg -i track.flac -q:a 2 track.mp3
+convert master.wav to flac	afconvert -f flac -d flac master.wav master.flac
+convert album.flac to lossless alac	afconvert -f m4af -d alac album.flac album.m4a
+convert loop.aiff to wav	afconvert -f WAVE -d LEI16 loop.aiff loop.wav
+convert beat.wav to aiff	afconvert -f AIFF -d BEI16 beat.wav beat.aiff
+convert message.ogg to wav	afconvert -f WAVE -d LEI16 message.ogg message.wav
+convert dictation.wma to mp3	ffmpeg -i dictation.wma -q:a 2 dictation.mp3
+convert all the wav files here to mp3	for f in *.wav; do ffmpeg -i "$f" -q:a 2 "${f%.wav}.mp3"; done
+convert every flac here to m4a	for f in *.flac; do afconvert -f m4af -d aac "$f" "${f%.flac}.m4a"; done
+convert old-report.doc to docx	textutil -convert docx old-report.doc
+convert essay.docx to rtf	textutil -convert rtf essay.docx
+convert contract.docx to html	textutil -convert html contract.docx
+convert page.html to docx	textutil -convert docx page.html
+convert thesis.odt to docx	textutil -convert docx thesis.odt
+convert every docx in this folder to txt	textutil -convert txt *.docx
+convert README.md to html	pandoc -s README.md -o README.html
+convert draft.md to docx	pandoc draft.md -o draft.docx
+convert manual.docx to markdown	pandoc manual.docx -t gfm -o manual.md
+convert config.yaml to json	ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file("config.yaml"))' > config.json
+convert settings.json to yaml	ruby -ryaml -rjson -e 'puts JSON.parse(File.read("settings.json")).to_yaml' > settings.yaml
+convert people.json to csv	jq -r '(.[0] | keys_unsorted) as $k | $k, (.[] | [.[$k[]]]) | @csv' people.json > people.csv
+export tickets.json as a csv	jq -r '(.[0] | keys_unsorted) as $k | $k, (.[] | [.[$k[]]]) | @csv' tickets.json > tickets.csv
+turn members.csv into json	ruby -rcsv -rjson -e 'puts JSON.pretty_generate(CSV.read("members.csv", headers: true).map(&:to_h))' > members.json
+convert export.tsv to csv	ruby -rcsv -e 'CSV.foreach("export.tsv", col_sep: "\t") { |r| puts r.to_csv }' > export.csv
+convert prefs.plist from binary to xml and save it as prefs-xml.plist	plutil -convert xml1 -o prefs-xml.plist prefs.plist
+turn badge.png into a webp	cwebp badge.png -o badge.webp
+convert "Team Photo.heic" to jpg	sips -s format jpeg "Team Photo.heic" --out "Team Photo.jpg"
+convert photos/trip/beach.heic to jpg	sips -s format jpeg photos/trip/beach.heic --out photos/trip/beach.jpg
+turn all the heic files in this folder into jpgs	for f in *.(heic|HEIC); do sips -s format jpeg "$f" --out "${f%.*}.jpg"; done
+change clip.3gp to mp4	avconvert -s clip.3gp -o clip.mp4 -p PresetHighestQuality
+convert "Home Movie.avi" to mp4	ffmpeg -i "Home Movie.avi" -pix_fmt yuv420p "Home Movie.mp4"
+convert camcorder.avi to mov	ffmpeg -i camcorder.avi -pix_fmt yuv420p camcorder.mov
+convert recording.webm to mov	ffmpeg -i recording.webm -pix_fmt yuv420p recording.mov
+convert episode.mkv to mov	ffmpeg -i episode.mkv -pix_fmt yuv420p episode.mov
+convert intro.mov to webm	ffmpeg -i intro.mov intro.webm
+save the audio from lecture.mov as a wav	afconvert -f WAVE -d LEI16 lecture.mov lecture.wav
+convert jingle.ogg to mp3	ffmpeg -i jingle.ogg -q:a 2 jingle.mp3
+convert chapter.opus to mp3	ffmpeg -i chapter.opus -q:a 2 chapter.mp3
+convert "Voice Note.m4a" to mp3	ffmpeg -i "Voice Note.m4a" -q:a 2 "Voice Note.mp3"
+convert every m4a here to wav	for f in *.m4a; do afconvert -f WAVE -d LEI16 "$f" "${f%.m4a}.wav"; done
+make an m4r ringtone from chime.mp3	afconvert -f m4af -d aac chime.mp3 chime.m4r
+convert report.docx to pdf	soffice --headless --convert-to pdf report.docx
+convert all the docx files here to pdf	soffice --headless --convert-to pdf *.docx
+convert pitch.pptx to pdf	soffice --headless --convert-to pdf pitch.pptx
+convert budget.xlsx to csv	soffice --headless --convert-to csv budget.xlsx
+convert inventory.csv to xlsx	soffice --headless --convert-to xlsx inventory.csv
+turn outline.md into a word doc	pandoc outline.md -o outline.docx
+convert novel.epub to docx	pandoc novel.epub -o novel.docx
+convert handout.pdf to txt	osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) { return $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])).string.js }' handout.pdf > handout.txt
+convert every yaml file here to json	for f in *.yaml; do ruby -ryaml -rjson -e 'puts JSON.pretty_generate(YAML.load_file(ARGV[0]))' "$f" > "${f%.yaml}.json"; done
+convert every json file here to yaml	for f in *.json; do ruby -ryaml -rjson -e 'puts JSON.parse(File.read(ARGV[0])).to_yaml' "$f" > "${f%.json}.yaml"; done
+convert captions.srt to vtt	ffmpeg -i captions.srt captions.vtt
 what sample rate and bitrate is song.wav	afinfo song.wav
 who am I logged in as	id -un
 who is logged into this mac	who
