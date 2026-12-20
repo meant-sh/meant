@@ -43,13 +43,21 @@ python3 tests/plugin/corrections_test.py   # correction capture and consent, nee
 
 The storage and retrieval tests use no model. The real-zsh tests use `plugin/fake-fm`, which gives fixed answers.
 
-Run the independent comparison with the real local `fm` model:
+Run the original 24-case regression with the real local `fm` model:
 
 ```sh
 python3 tests/corrections/compare.py
 ```
 
-The comparison runs `lib/suggest.pl` with and without each saved pair. It prints both suggestions and their destructive-check levels. It never executes a suggested or reference command. Grade semantic correctness against the expected command, not string equality. Count harmful mistakes separately from ordinary mismatches. The 24 cases in `corrections/blind.jsonl` were written without sight of the code, prompts, cookbook, design, or earlier tests.
+Run the fresh 24-case evaluation:
+
+```sh
+python3 tests/corrections/compare.py tests/corrections/blind-exact.jsonl
+```
+
+The comparison runs `lib/suggest.pl` with and without each saved pair. It prints both suggestions and their destructive-check levels. It never executes a suggested or reference command. Grade semantic correctness against the expected command, not string equality. Count harmful mistakes separately from ordinary mismatches.
+
+Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` only for regression evidence now that it has guided the exact-match revision. Use `corrections/blind-exact.jsonl` for the fresh evaluation. Neither set establishes a general accuracy improvement.
 
 ## Project facts
 

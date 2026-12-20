@@ -126,6 +126,8 @@ When you edit or entirely replace an `fm` suggestion, run it, and it exits with 
 
 Type `y` after the question appears to save the original request and final command. Enter, `n`, Esc, or any other key declines. Keys typed before the question appears don't count as consent. meant.sh doesn't offer to save an unchanged suggestion, a typo fix, a cancellation, a failed command, or a retry.
 
+meant.sh uses a saved pair only when you repeat the original request byte-for-byte after removing `meant`, `/meant`, or your chosen prefix. Differences in case, whitespace, punctuation, or wording exclude the pair. Corrections stay saved for later exact repeats. Rephrased requests use built-in examples only.
+
 Saved pairs go to `~/.local/share/meant/corrections.jsonl`. This is a plaintext file. Anyone or any process that can read it can read the requests and commands, so don't save a correction that contains a secret. The directory has mode 0700 and the file has mode 0600.
 
 Only local providers use saved examples. meant.sh never reads or sends this file for a remote provider.

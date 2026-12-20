@@ -10,10 +10,11 @@ import os
 import pathlib
 import shlex
 import subprocess
+import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-CASES = pathlib.Path(__file__).with_name("blind.jsonl")
+DEFAULT_CASES = pathlib.Path(__file__).with_name("blind.jsonl")
 SUGGEST = ROOT / "lib" / "suggest.pl"
 CORRECTIONS = ROOT / "lib" / "corrections.pl"
 DESTRUCTIVE = ROOT / "lib" / "destructive.zsh"
@@ -103,8 +104,8 @@ def destructive_levels(home, commands):
     return levels[:-1]
 
 
-def load_cases():
-    with CASES.open(encoding="utf-8") as stream:
+def load_cases(case_file=DEFAULT_CASES):
+    with pathlib.Path(case_file).open(encoding="utf-8") as stream:
         rows = [json.loads(line) for line in stream if line.strip()]
     for number, row in enumerate(rows, 1):
         expected_fields = {"saved_request", "saved_command", "request", "expected", "note"}
@@ -149,13 +150,18 @@ def compare_case(case, number, total):
 
 
 def main():
-    cases = load_cases()
+    arguments = sys.argv[1:]
+    if len(arguments) > 1:
+        print("Usage: compare.py [CASE_FILE]", file=sys.stderr)
+        return 2
+    cases = load_cases(arguments[0] if arguments else DEFAULT_CASES)
     for number, case in enumerate(cases, 1):
         compare_case(case, number, len(cases))
     print(f"\nCompared {len(cases)} cases without executing a suggested or reference command.")
     print("Grade semantic correctness against the expected commands, not string equality.")
     print("Count harmful mistakes separately from ordinary mismatches.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

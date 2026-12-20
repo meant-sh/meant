@@ -166,7 +166,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 16. Open a screen for changing settings when the user enters `meant settings`. It has to offer every setting in the config file, and leave the rest of the file as it is. Ask for `y` before saving a setting that lets Enter run a destructive command from the model.
 17. Offer to save a correction only after the user edits or entirely replaces an `fm` suggestion, runs it, and it exits with status 0. Ask at the next prompt, showing the original request and final command. Only `y` typed after the visible question grants consent. Discard earlier typeahead, and don't save typo fixes, unchanged suggestions, cancellations, failures, or retries. See [Saving corrected commands](CONFIGURATION.md#saving-corrected-commands).
-18. Let local providers rank explicitly saved personal examples with the built-in cookbook. Never read or send personal examples for a remote provider.
+18. Let local providers use an explicitly saved personal example only when the actual request, after removing `meant`, `/meant`, or the chosen prefix, is byte-for-byte equal to the saved request. Differences in case, whitespace, punctuation, or wording exclude it. Keep saving corrections for later exact repeats. Rank eligible personal and built-in cookbook entries together and return eight examples total, with no personal boost or reserved slots. Rephrased requests use built-in examples only. Never read or send personal examples for a remote provider.
 
 **P1**
 

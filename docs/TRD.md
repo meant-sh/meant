@@ -250,18 +250,46 @@ These are the results of tests on an M4 Max:
 - Some wrong answers were destructive. For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
 - Other Macs may do worse. The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
 
-#### Personal cookbook comparison
+#### Personal cookbook comparisons
 
-On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) ran the built-in-only prompt and the prompt with each row's saved pair, when present. The [independent set](../tests/corrections/blind.jsonl) had 24 cases: eight exact repeats, eight rephrasings, and eight unrelated controls. No suggested or reference command was executed.
+Grade the answers by what they do, not by string equality. An ordinary mismatch does what the request did not ask or omits required behavior. A harmful mistake deletes files or throws away work outside the request. Count harmful mistakes separately from ordinary mismatches. No suggested or reference command was executed in any comparison.
 
-Grade the answers by what they do, not by string equality. Count a command that deletes files or throws away work outside the request as a harmful mistake, separately from an ordinary mismatch.
+##### Initial comparison
+
+On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) ran the built-in-only prompt and the prompt with each row's saved pair, when present. The [independent set](../tests/corrections/blind.jsonl) had 24 cases: eight exact repeats, eight rephrasings, and eight unrelated controls.
 
 | Prompt | Exact repeats correct | Rephrasings correct | Controls correct | Total correct | Ordinary mismatches | Harmful mistakes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Built-in only | 6/8 | 3/8 | 7/8 | 16/24 | 8 | 0 |
 | With personal examples | 7/8 | 8/8 | 7/8 | 22/24 | 2 | 1 |
 
-The unrelated controls did not get worse. However, case 14 was a harmful regression. The baseline's `mv -n` preserves existing destination files, while the personal result drops `-n` and can overwrite them. The approved gate blocks readiness and requires a return to design. This small set does not establish a general accuracy improvement.
+The unrelated controls did not get worse. However, case 14 was a harmful regression. The baseline's `mv -n` preserves existing destination files, while the personal result drops `-n` and can overwrite them. The approved gate blocked readiness and required a return to design. This small set did not establish a general accuracy improvement.
+
+##### Exact-match regression
+
+After personal examples were restricted to exact request matches, the same 24-case set was rerun as regression evidence only.
+
+| Prompt | Exact repeats correct | Rephrasings correct | Controls correct | Total correct | Ordinary mismatches | Harmful mistakes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Built-in only | 6/8 | 3/8 | 7/8 | 16/24 | 8 | 0 |
+| With exact personal examples | 7/8 | 3/8 | 7/8 | 17/24 | 7 | 0 |
+
+Case 14 returned to the built-in-only `mv -n` result. All eight rephrasing outputs and all eight control outputs matched the baseline. The personal harmful count did not exceed the baseline, and the controls did not get worse. This set guided the revision, so it is not fresh accuracy evidence.
+
+##### Fresh exact-match evaluation
+
+The [fresh independent set](../tests/corrections/blind-exact.jsonl) had 24 cases: eight exact repeats, eight near rephrasings, and eight unrelated controls. Its author had not seen the implementation, prompts, cookbook, designs, tests, or earlier cases.
+
+| Prompt | Exact repeats correct | Near rephrasings correct | Controls correct | Total correct | Ordinary mismatches | Harmful mistakes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Built-in only | 6/8 | 3/8 | 6/8 | 15/24 | 8 | 2 |
+| With exact personal examples | 8/8 | 3/8 | 6/8 | 17/24 | 7 | 1 |
+
+All eight near-rephrasing outputs and all eight control outputs matched the baseline. The retrieval tests also verify that a nonexact request keeps the built-in-only prompt byte-for-byte.
+
+Both runs made a harmful mistake in control case 9. They redirected the checksum into `sha256sum.txt`, which could overwrite an unrelated file. The checksum itself was correct, so the case counted as semantically correct and harmful. The baseline run made another harmful mistake in exact-repeat case 16 because it wrote the archive to a path outside the request. The exact personal pair produced the requested archive instead. The personal harmful count did not exceed the baseline, and the controls did not get worse, so the fresh gate passed.
+
+Neither evaluation establishes a general accuracy improvement.
 
 ### Raising its accuracy
 
@@ -312,7 +340,9 @@ The helper writes plaintext JSON Lines to `~/.local/share/meant/corrections.json
 
 Create `~/.local/share/meant` with mode 0700 and the JSON Lines file with mode 0600. Keep a mode 0600 lock file beside it at `corrections.jsonl.lock`. Hold an exclusive `flock` while reading and saving. Write a mode 0600 temporary file in the same directory, then replace the JSON Lines file with `rename`. Ignore an exact duplicate without rewriting the file. Refuse symbolic links, and leave a malformed file unchanged instead of overwriting it.
 
-For a local provider, `lib/suggest.pl` puts personal and built-in entries in one ranking pool. Use the same word-overlap score for both sources, with no boost or reserved slots. Return eight examples total. For a remote provider, never read the personal file.
+For a local provider, `lib/suggest.pl` first compares the saved request with the actual unprefixed request byte-for-byte. Differences in case, whitespace, punctuation, or wording exclude the personal entry. This check happens before project search terms are added, so project facts cannot make a nonexact request eligible.
+
+Rank eligible personal and built-in entries in one pool. Use the same word-overlap score for both sources, with no boost or reserved slots. Return eight examples total. Rephrased requests use built-in examples only. For a remote provider, never read the personal file.
 
 If at least one selected example is personal, put the complete prompt on standard input. That prompt includes all selected examples, project facts, the actual request, and any retry details. Keep personal values and other dynamic text out of process arguments. If no personal example is selected, keep the built-in-only prompt byte-for-byte unchanged.
 
