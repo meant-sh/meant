@@ -3,6 +3,7 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -98,7 +99,7 @@ class RetrievalTest(unittest.TestCase):
             },
         )
 
-    def suggest(self, line, failed=None, status=None, remote=False, context=False):
+    def suggest(self, line, failed=None, status=None, remote=False, context=False, script=SUGGEST):
         self.invocation += 1
         log = self.home / f"capture-{self.invocation}"
         log.mkdir()
@@ -112,7 +113,7 @@ class RetrievalTest(unittest.TestCase):
         if failed is not None:
             request += f"\n{failed}\n{status}"
         result = subprocess.run(
-            [str(SUGGEST)],
+            [str(script)],
             input=request,
             text=True,
             capture_output=True,
@@ -234,6 +235,38 @@ class RetrievalTest(unittest.TestCase):
             ]
         )
         _, personal_calls = self.suggest(request)
+
+        key = lambda call: (call["args"], call["stdin"])
+        self.assertEqual(sorted(personal_calls, key=key), sorted(baseline_calls, key=key))
+
+    def test_below_cutoff_personal_entry_leaves_complete_prompt_unchanged(self):
+        test_lib = self.home / "test-lib"
+        shutil.copytree(ROOT / "lib", test_lib)
+        script = test_lib / "suggest.pl"
+        requests = [
+            "alpha npm",
+            "alpha npm",
+            "npm gamma",
+            "gamma",
+            "gamma",
+            "npm",
+            "alpha",
+            "alpha",
+            "alpha npm gamma",
+            "alpha npm gamma",
+            "alpha npm gamma",
+            "npm gamma",
+        ]
+        (test_lib / "fm-cookbook.tsv").write_text(
+            "".join(f"{request}\tprintf 'builtin {number}'\n" for number, request in enumerate(requests))
+        )
+        (self.home / "package.json").write_text(
+            json.dumps({"scripts": {"alpha": "printf alpha"}}) + "\n"
+        )
+
+        _, baseline_calls = self.suggest("alpha", context=True, script=script)
+        self.write_rows([{"request": "alpha", "command": "printf personal"}])
+        _, personal_calls = self.suggest("alpha", context=True, script=script)
 
         key = lambda call: (call["args"], call["stdin"])
         self.assertEqual(sorted(personal_calls, key=key), sorted(baseline_calls, key=key))

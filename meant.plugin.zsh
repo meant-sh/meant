@@ -56,6 +56,7 @@ typeset -g _meant_old_keymap=main
 # _meant_suggestion, so keep these separately until the edit runs or is abandoned.
 typeset -g _meant_correction_request=''
 typeset -g _meant_correction_suggestion=''
+typeset -gi _meant_retry_offer=0   # retry suggestions and their edits are not corrections
 # A successful correction waits here for the next prompt. Empty means none.
 typeset -g _meant_pending_request=''
 typeset -g _meant_pending_command=''
@@ -72,9 +73,10 @@ typeset -gi _meant_note_visible=0
 _meant_reset() {
   [[ $_meant_state != idle ]] && zle && zle -K $_meant_old_keymap
   _meant_state=idle _meant_line='' _meant_suggestion='' _meant_source='' _meant_needs_y=0
+  _meant_retry_offer=0
   # An edited command can fall through classification and run as an ordinary
   # command. Its candidate must survive this reset, but no other candidate does.
-  [[ $1 == keep_correction ]] || _meant_clear_correction
+  [[ ${1:-} == keep_correction ]] || _meant_clear_correction
   _meant_hide_note
 }
 
@@ -119,15 +121,11 @@ _meant_is_failure() {
 _meant_line_init() {
   emulate -L zsh
   if [[ -z $BUFFER && -n $_meant_pending_request && -n $_meant_pending_command ]]; then
-    # Keys typed while the corrected command ran are not consent. Only input
-    # arriving after this visible question can answer it.
-    local key
-    while read -s -t 0 -k 1 key; do :; done
-    _meant_wait_for_key correction
-    # (V) renders control characters visibly. Leave the fields whole so ZLE
-    # wraps them instead of hiding part of what a y would save.
+    # Prepare the complete note before activating its answers. ZLE redraws after
+    # this hook returns, so the drain in _meant_wait_for_key is still pre-visible.
     _meant_show_note normal $'\n  Save this correction for future suggestions? ' key y/N \
       normal $'\n  '"${(V)_meant_pending_request}"$'\n  → '"${(V)_meant_pending_command}"
+    _meant_wait_for_key correction
     return
   fi
   (( _meant_ran_status )) && [[ -z $BUFFER ]] || return 0
@@ -290,23 +288,28 @@ typeset -g _meant_lent_name=''         # see _meant_lend_name
 _meant_split_prefix() {
   emulate -L zsh
   setopt extended_glob
-  # The first word goes in $match[1] and everything after it in $match[2].
-  [[ $1 == (#b)[[:space:]]#([^[:space:]]##)(|[[:space:]]##(*)) ]] || return 1
+  # The first word goes in $match[1]. Remove one separator character and leave
+  # every later space in $match[3], so exact request identity stays lossless.
+  [[ $1 == (#b)[[:space:]]#([^[:space:]]##)(|[[:space:]](*)) ]] || return 1
   local word=$match[1] rest=$match[3]
   if [[ $word != (/|)meant ]]; then
     _meant_own_prefix && [[ $word == "$REPLY" ]] || return 1
     if _meant_is_prefix_taken "$word"; then _meant_taken_prefix=$word; return 1; fi
   fi
-  reply=("$word" "${rest%%[[:space:]]#}")
+  reply=("$word" "$rest")
 }
 
 # If a line asks for help, such as "meant show me the commits", set REPLY to the
 # request. `meant`, `meant settings` and `meant --version` are not requests.
 _meant_without_prefix() {
   emulate -L zsh
+  setopt extended_glob
   local -a reply
   _meant_split_prefix "$1" || return 1
-  [[ -n $reply[2] && $reply[2] != -* && $reply[2] != settings ]] || return 1
+  # Classification and meant's own options ignore surrounding whitespace, but
+  # REPLY keeps the exact post-prefix request for capture and retrieval.
+  local request=${${reply[2]##[[:space:]]#}%%[[:space:]]#}
+  [[ -n $request && $request != -* && $request != settings ]] || return 1
   REPLY=$reply[2]
 }
 
@@ -510,6 +513,13 @@ _meant_wait_for_key() {
   emulate -L zsh
   [[ $_meant_state == idle ]] && _meant_old_keymap=${KEYMAP:-main}
   _meant_state=$1
+  if [[ $_meant_state == correction ]]; then
+    # Discard input queued before the visible question, then activate y. Input
+    # typed after this hook returns is handled normally, including printable
+    # keys that dismiss the question and insert themselves.
+    local key
+    while read -s -t 0 -k 1 key; do :; done
+  fi
   bindkey -D _meant_pending 2>/dev/null
   bindkey -N _meant_pending $_meant_old_keymap
   if [[ $_meant_state == correction ]]; then
@@ -615,16 +625,22 @@ _meant_use_answer() {
 _meant_accept_line() {
   # A new command supersedes any correction left by the previous prompt.
   [[ $CONTEXT == start ]] && _meant_pending_request='' _meant_pending_command=''
+  local preserve_correction=''
   if _meant_is_disabled; then
     _meant_accept=1    # turned off after the shell started
-  elif [[ $CONTEXT == start ]]; then
-    _meant_bang_hist=$options[banghist] _meant_glob_dots=$options[globdots] _meant_case_glob=$options[caseglob]
-    _meant_decide "$options[autocd]"
   else
-    _meant_accept=1    # a continuation line, select or vared
+    if [[ $CONTEXT == start ]]; then
+      _meant_bang_hist=$options[banghist] _meant_glob_dots=$options[globdots] _meant_case_glob=$options[caseglob]
+      _meant_decide "$options[autocd]"
+    else
+      _meant_accept=1    # a continuation line, select or vared
+    fi
+    # preexec finalizes only the command that actually runs. Keep its candidate
+    # through continuation accepts and any re-offered confirmation until then.
+    [[ -n $_meant_correction_suggestion ]] && preserve_correction=keep_correction
   fi
   if (( _meant_accept )); then
-    _meant_reset
+    _meant_reset $preserve_correction
     zle _meant_original_accept_line -- "$@"
   fi
 }
@@ -633,7 +649,7 @@ _meant_accept_line() {
 # re-offers must not replace this original with the edited command.
 _meant_capture_correction() {
   emulate -L zsh
-  [[ $_meant_state == suggested && $_meant_source == fm ]] || return 0
+  [[ $_meant_state == suggested && $_meant_source == fm ]] && (( ! _meant_retry_offer )) || return 0
   [[ -z $_meant_correction_suggestion && $BUFFER != $_meant_suggestion ]] || return 0
   _meant_correction_suggestion=$_meant_suggestion
   if _meant_without_prefix "$_meant_line"; then
@@ -643,8 +659,8 @@ _meant_capture_correction() {
   fi
 }
 
-# Save a candidate only if the command accepted to run differs from the first
-# suggestion. _meant_precmd keeps the pair only if that command succeeds.
+# Run from preexec with the complete command, after every continuation has been
+# accepted. _meant_precmd keeps the pair only if that command succeeds.
 _meant_finish_correction() {
   emulate -L zsh
   # ${1//[[:space:]]/} removes whitespace. An empty result runs no command.
@@ -660,6 +676,7 @@ _meant_finish_correction() {
 # Decide what Enter does. Sets _meant_accept to 1 to run the line.
 _meant_decide() {
   emulate -L zsh
+  setopt extended_glob
   local auto_cd=$1
   # If something in here breaks, a new line still runs as it would without
   # meant.sh. A suggestion never does.
@@ -675,6 +692,7 @@ _meant_decide() {
           _meant_reset
           _meant_line=$_meant_ran_for _meant_ran='' _meant_ran_status=0
           BUFFER=$_meant_line CURSOR=$#_meant_line
+          _meant_retry_offer=1
           _meant_ask "$command" $exit_status
           return
         fi ;;
@@ -712,7 +730,8 @@ _meant_decide() {
     local asked_for_help=0
     if _meant_without_prefix "$BUFFER"; then
       asked_for_help=1
-      _meant_classify "$REPLY" $auto_cd
+      local request=${${REPLY##[[:space:]]#}%%[[:space:]]#}
+      _meant_classify "$request" $auto_cd
       [[ $REPLY == run ]] && REPLY=ask
     else
       _meant_classify "$BUFFER" $auto_cd
@@ -721,7 +740,7 @@ _meant_decide() {
     if [[ $decision != run ]] && (( ! asked_for_help )) && ! _meant_is_automatic; then decision=run; fi
 
     case $decision in
-      (run) _meant_finish_correction "$BUFFER"; _meant_accept=1 ;;
+      (run) _meant_accept=1 ;;
       (typo)
         _meant_clear_correction
         _meant_accept=0
@@ -738,7 +757,6 @@ _meant_decide() {
 # Get ready to run a suggestion: run exactly what was shown, and note which one
 # it was in case it fails.
 _meant_prepare_run() {
-  _meant_finish_correction "$BUFFER"
   _meant_stop_history_expansion
   if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
 }
@@ -779,8 +797,10 @@ _meant_save_correction() {
 
 _meant_yes() {
   if [[ $_meant_state == suggested && $BUFFER == $_meant_suggestion ]] && (( _meant_needs_y )); then
+    local preserve_correction=''
+    [[ -n $_meant_correction_suggestion ]] && preserve_correction=keep_correction
     _meant_prepare_run
-    _meant_reset
+    _meant_reset $preserve_correction
     zle _meant_original_accept_line
   else
     zle self-insert
@@ -817,5 +837,8 @@ zle -A accept-line _meant_original_accept_line
 zle -N accept-line _meant_accept_line
 add-zle-hook-widget line-pre-redraw _meant_draw_note
 add-zle-hook-widget line-init _meant_line_init
+# Finalize a correction only when zsh is about to run the complete command.
+# ${preexec_functions[@]-} also works with nounset when no other hooks exist.
+preexec_functions=(_meant_finish_correction ${preexec_functions[@]-})
 # First, because other hooks would change the exit status it needs.
 precmd_functions=(_meant_precmd $precmd_functions)

@@ -28,31 +28,45 @@ precmd_functions+=(_meant_test_log_pending)
 """
 
 
-def pending(shell, after=None):
-    """Read the pair logged by the precmd observer."""
-    generation = shell.home / "pending-generation"
-    if after is None:
-        time.sleep(0.4)
-    else:
-        end = time.time() + 2
-        while time.time() < end:
-            try:
-                if int(generation.read_text()) > after:
-                    break
-            except (OSError, ValueError):
-                pass
-            time.sleep(0.05)
+INJECT_BEFORE_SAVE_ACTIVATION = r"""
+functions[_meant_test_original_wait_for_key]=$functions[_meant_wait_for_key]
+_meant_wait_for_key() {
+  if [[ $1 == correction ]]; then
+    print -rn -- injected >| "$HOME/injected-before-save-activation"
+    zle -U y
+  fi
+  _meant_test_original_wait_for_key "$@"
+}
+"""
+
+
+def generation(shell):
+    """Return the last completed prompt observed by the test shell."""
+    return int((shell.home / "pending-generation").read_text())
+
+
+def pending(shell, *, after):
+    """Read the pair logged by a newer precmd observer generation."""
+    observed = shell.home / "pending-generation"
+    end = time.time() + 2
+    while time.time() < end:
+        try:
+            if int(observed.read_text()) > after:
+                break
+        except (OSError, ValueError):
+            pass
+        time.sleep(0.05)
     request = shell.home / "pending-request"
     command = shell.home / "pending-command"
     if not request.exists() or not command.exists():
         return None
-    if after is not None and int(generation.read_text()) <= after:
+    if int(observed.read_text()) <= after:
         return None
     return request.read_text(), command.read_text()
 
 
-def check_pending(name, shell, request="", command="", after=None):
-    actual = pending(shell, after)
+def check_pending(name, shell, request="", command="", *, after):
+    actual = pending(shell, after=after)
     check(name, actual == (request, command), shell)
     if actual != (request, command):
         print(f"      expected {(request, command)!r}, got {actual!r}")
@@ -76,11 +90,23 @@ def review(shell):
 def start_correction(shell, request="show me the commits", command="echo five commitss"):
     edited_suggestion(shell, request)
     replace_line(shell, command)
-    after = int((shell.home / "pending-generation").read_text())
+    after = generation(shell)
     shell.key("Enter")
     shown = shell.wait(QUESTION)
     pair = pending(shell, after=after)
     return shown, pair
+
+
+def run_multiline_correction(shell, lines):
+    """Edit a suggestion into a multiline command and accept every continuation."""
+    edited_suggestion(shell)
+    replace_line(shell, lines[0])
+    after = generation(shell)
+    for line in lines[1:]:
+        shell.key("Enter")
+        shell.type(line)
+    shell.key("Enter")
+    return after
 
 
 def ordinary_prompt(shell):
@@ -124,54 +150,79 @@ def consent_smoke(shell, label):
 
 
 def main():
+    s = Shell(before="MEANT_DISABLE=0\nprecmd_functions=()\nsetopt nounset", after=OBSERVER)
+    s.enter("echo nounset acceptance")
+    check("nounset does not break ordinary command acceptance",
+          printed(s, "nounset acceptance") and "parameter not set" not in s.screen(), s)
+
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     s.type("s")
+    after = generation(s)
     s.key("Enter")
-    check_pending("a one-character edit is remembered", s, "show me the commits", "echo five commitss")
+    check_pending("a one-character edit is remembered", s, "show me the commits", "echo five commitss", after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "echo replacement")
+    after = generation(s)
     s.key("Enter")
-    check_pending("a full replacement is remembered", s, "show me the commits", "echo replacement")
+    check_pending("a full replacement is remembered", s, "show me the commits", "echo replacement", after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "")
-    after = int((s.home / "pending-generation").read_text())
+    after = generation(s)
     s.key("Enter")
     check_pending("an empty replacement is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "   ")
-    after = int((s.home / "pending-generation").read_text())
+    after = generation(s)
     s.key("Enter")
     check_pending("a whitespace-only replacement is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s, "meant show me the commits")
     s.type("s")
+    after = generation(s)
     s.key("Enter")
-    check_pending("the meant prefix is removed from the request", s, "show me the commits", "echo five commitss")
+    check_pending("the meant prefix is removed from the request", s, "show me the commits", "echo five commitss", after=after)
+
+    s = Shell(after=OBSERVER)
+    edited_suggestion(s, "meant show me the commits ")
+    s.type("s")
+    after = generation(s)
+    s.key("Enter")
+    check_pending("a prefixed request preserves trailing whitespace", s, "show me the commits ", "echo five commitss", after=after)
+
+    s = Shell(after=OBSERVER)
+    edited_suggestion(s, "meant  show me the commits")
+    s.type("s")
+    after = generation(s)
+    s.key("Enter")
+    check_pending("a prefixed request preserves extra separator whitespace", s, " show me the commits", "echo five commitss", after=after)
 
     s = Shell(after=OBSERVER, config="[meant]\nprefix = m\n")
     edited_suggestion(s, "m show me the commits")
     s.type("s")
+    after = generation(s)
     s.key("Enter")
-    check_pending("a custom prefix is removed from the request", s, "show me the commits", "echo five commitss")
+    check_pending("a custom prefix is removed from the request", s, "show me the commits", "echo five commitss", after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
+    after = generation(s)
     s.key("Enter")
-    check_pending("an unedited suggestion is not a correction", s)
+    check_pending("an unedited suggestion is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s, "ehco typo fixed")
     s.type("s")
+    after = generation(s)
     s.key("Enter")
-    check_pending("editing a typo fix is not a correction", s)
+    check_pending("editing a typo fix is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER, config="[fm]\ndestructive = confirm\n")
     edited_suggestion(s, "please wipe everything")
@@ -180,27 +231,31 @@ def main():
     s.key("Escape")
     s.key("C-u")
     edited_suggestion(s)
+    after = generation(s)
     s.key("Enter")
-    check_pending("canceling a re-offered edit clears its candidate", s)
+    check_pending("canceling a re-offered edit clears its candidate", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     s.type("s")
-    s.key("BSpace", "Enter")
-    check_pending("restoring the original suggestion is not a correction", s)
+    s.key("BSpace")
+    after = generation(s)
+    s.key("Enter")
+    check_pending("restoring the original suggestion is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "show the excited thing")
     s.key("Enter")
     s.wait("Enter to run")
+    after = generation(s)
     s.key("Enter")
-    check_pending("an edit that starts another request is not a correction", s)
+    check_pending("an edit that starts another request is not a correction", s, after=after)
 
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "false")
-    after = int((s.home / "pending-generation").read_text())
+    after = generation(s)
     s.key("Enter")
     check_pending("a replacement that fails is not remembered", s, after=after)
     check("a failed correction has no save question or file",
@@ -212,15 +267,30 @@ def main():
     s.wait("That didn't work")
     s.key("Enter")
     s.wait("Enter to run")
+    after = generation(s)
     s.key("Enter")
-    check_pending("a failed suggestion followed by retry is not remembered", s)
+    check_pending("a failed suggestion followed by retry is not remembered", s, after=after)
+
+    s = Shell(after=OBSERVER)
+    edited_suggestion(s, "run the flaky thing")
+    s.key("Enter")
+    s.wait("That didn't work")
+    s.key("Enter")
+    s.wait("Enter to run")
+    replace_line(s, "echo edited retry")
+    after = generation(s)
+    s.key("Enter")
+    check_pending("an edited successful retry is not remembered", s, after=after)
+    check("an edited successful retry has no save question or file",
+          QUESTION not in s.screen() and not (s.home / CORRECTIONS).exists(), s)
 
     s = Shell(after=OBSERVER, config="[fm]\ndestructive = confirm\n")
     edited_suggestion(s, "please wipe everything")
     replace_line(s, "rm -rf ./precious")
     s.key("Enter")
+    after = generation(s)
     s.type("y")
-    check_pending("a destructive re-offer keeps the original correction", s, "please wipe everything", "rm -rf ./precious")
+    check_pending("a destructive re-offer keeps the original correction", s, "please wipe everything", "rm -rf ./precious", after=after)
 
     s = Shell(after=OBSERVER)
     s.enter("echo earlier")
@@ -228,8 +298,35 @@ def main():
     s.type(" !!")
     s.key("Enter")
     s.wait("echo five commits echo earlier")
+    after = generation(s)
     s.key("Enter")
-    check_pending("history expansion stores the command that ran", s, "show me the commits", "echo five commits echo earlier")
+    check_pending("history expansion stores the command that ran", s, "show me the commits", "echo five commits echo earlier", after=after)
+
+    quoted_success = ["printf '%s\\n' 'quoted first", "quoted second'"]
+    s = Shell(after=OBSERVER)
+    after = run_multiline_correction(s, quoted_success)
+    check_pending("a successful quoted continuation saves the complete command",
+                  s, "show me the commits", "\n".join(quoted_success), after=after)
+
+    quoted_failure = ["printf '%s\\n' 'failed first", "failed second'; false"]
+    s = Shell(after=OBSERVER)
+    after = run_multiline_correction(s, quoted_failure)
+    check_pending("an unsuccessful quoted continuation is not remembered", s, after=after)
+    check("an unsuccessful quoted continuation has no save question or file",
+          QUESTION not in s.screen() and not (s.home / CORRECTIONS).exists(), s)
+
+    construct_success = ["if true; then", "printf 'construct ok'", "fi"]
+    s = Shell(after=OBSERVER)
+    after = run_multiline_correction(s, construct_success)
+    check_pending("a successful multiline construct saves the complete command",
+                  s, "show me the commits", "\n".join(construct_success), after=after)
+
+    construct_failure = ["if true; then", "false", "fi"]
+    s = Shell(after=OBSERVER)
+    after = run_multiline_correction(s, construct_failure)
+    check_pending("an unsuccessful multiline construct is not remembered", s, after=after)
+    check("an unsuccessful multiline construct has no save question or file",
+          QUESTION not in s.screen() and not (s.home / CORRECTIONS).exists(), s)
 
     consent_smoke(Shell(after=OBSERVER), "")
 
@@ -260,7 +357,7 @@ def main():
     s = Shell(after=OBSERVER)
     edited_suggestion(s)
     replace_line(s, "sleep 1; echo deliberate consent")
-    after = int((s.home / "pending-generation").read_text())
+    after = generation(s)
     s.key("Enter")
     s.type("y")
     shown = s.wait(QUESTION)
@@ -272,6 +369,18 @@ def main():
     check("a deliberate y after the question saves",
           s.wait("Correction saved") and saved_examples(s) == [
               {"request": "show me the commits", "command": "sleep 1; echo deliberate consent"}
+          ], s)
+
+    s = Shell(after=OBSERVER + INJECT_BEFORE_SAVE_ACTIVATION)
+    shown, pair = start_correction(s)
+    check("a y injected after the initial drain but before activation does not save",
+          shown and pair == ("show me the commits", "echo five commitss")
+          and (s.home / "injected-before-save-activation").exists()
+          and not (s.home / CORRECTIONS).exists(), s)
+    s.type("y")
+    check("a deliberate y after the guarded activation still saves",
+          s.wait("Correction saved") and saved_examples(s) == [
+              {"request": "show me the commits", "command": "echo five commitss"}
           ], s)
 
     request = "please review " + "request-" * 22 + "without shortening it"

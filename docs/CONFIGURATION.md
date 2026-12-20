@@ -120,11 +120,11 @@ When you edit or entirely replace an `fm` suggestion, run it, and it exits with 
 
 ```text
   Save this correction for future suggestions? y/N
-  show me the commits
-  → echo five commitss
+  show recent commits in my work repo
+  → git -C ~/work log --oneline -5
 ```
 
-Type `y` after the question appears to save the original request and final command. Enter, `n`, Esc, or any other key declines. Keys typed before the question appears don't count as consent. meant.sh doesn't offer to save an unchanged suggestion, a typo fix, a cancellation, a failed command, or a retry.
+Type `y` after the question appears to save the original request and final command. Enter, `n`, Esc, or any other printable key declines. Keys typed before the question appears don't count as consent. meant.sh doesn't offer to save an unchanged suggestion, a typo fix, a cancellation, a failed command, or a retry.
 
 meant.sh uses a saved pair only when you repeat the original request byte-for-byte after removing `meant`, `/meant`, or your chosen prefix. Differences in case, whitespace, punctuation, or wording exclude the pair. Corrections stay saved for later exact repeats. Rephrased requests use built-in examples only.
 

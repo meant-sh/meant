@@ -130,24 +130,32 @@ sub rank_examples {
 sub examples {
     my ($request, $search, $include_personal, $warning_ref) = @_;
     open my $fh, '<:encoding(UTF-8)', "$LIB/fm-cookbook.tsv" or die "cannot read the cookbook: $!\n";
-    my @entries;
+    my @builtin_entries;
     while (my $row = <$fh>) {
         chomp $row;
-        my ($request, $command) = split /\t/, $row, 2;
-        next unless defined $command;
-        push @entries, [$request, $command, 'built-in'];
+        my ($builtin_request, $builtin_command) = split /\t/, $row, 2;
+        next unless defined $builtin_command;
+        push @builtin_entries, [$builtin_request, $builtin_command, 'built-in'];
     }
     close $fh;
 
     my $personal_warning = '';
+    my @personal_entries;
     if ($include_personal) {
         my ($personal, $warning) = correction_examples();
         $personal_warning = $warning;
-        push @entries, map { [$_->{request}, $_->{command}, 'personal'] }
+        push @personal_entries, map { [$_->{request}, $_->{command}, 'personal'] }
             grep { $_->{request} eq $request } @$personal;
     }
     $$warning_ref = $personal_warning if ref $warning_ref;
-    return rank_examples("$request $search", \@entries);
+
+    my @ranked = rank_examples("$request $search", [@builtin_entries, @personal_entries]);
+    # An eligible personal row that missed the cutoff must not change document
+    # frequencies, weights, selected built-ins, or their order in the prompt.
+    if (@personal_entries && !grep { $_->[2] eq 'personal' } @ranked) {
+        return rank_examples("$request $search", \@builtin_entries);
+    }
+    return @ranked;
 }
 
 # ---- Restoring hidden values ------------------------------------------------
