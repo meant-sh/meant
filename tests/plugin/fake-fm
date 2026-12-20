@@ -1,6 +1,11 @@
 #!/bin/zsh -f
 # Stands in for fm in tests. Answers depend only on the request.
-request=$(cat)
+if [[ -n ${MEANT_TEST_LOG:-} ]]; then
+  print -rn -- "$*" >| "$MEANT_TEST_LOG/$$.args"
+  request=$(/usr/bin/tee "$MEANT_TEST_LOG/$$.stdin")
+else
+  request=$(cat)
+fi
 # The plugin also asks whether the request wants something deleted.
 if [[ "$*" == *'Answer only YES or NO'* ]]; then
   case $request in (*wipe*|*remove*) print YES ;; (*) print NO ;; esac

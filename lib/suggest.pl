@@ -37,6 +37,7 @@ use Symbol qw(gensym);
 my $LIB = File::Spec->rel2abs(dirname(__FILE__));
 require "$LIB/mask.pl";
 require "$LIB/context.pl";
+require "$LIB/corrections.pl";
 
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
@@ -72,6 +73,9 @@ my $INTENT_QUESTION = 'A user typed a request for a shell command. Decide whethe
     . 'asks to keep them. Answer only YES or NO.';
 my $PLACEHOLDERS = ' Words like VALUE_1 stand for text that was hidden. '
     . 'Copy them exactly as they are, without quotes around them.';
+my $PRIVATE_INSTRUCTIONS = "\nThe standard input has these labels: Examples of correct commands on this Mac, "
+    . 'Project context, Actual request, and optional Retry details. Follow the closest example, '
+    . 'and keep the names and numbers from the actual request.';
 
 # ---- Cookbook ---------------------------------------------------------------
 
@@ -95,35 +99,54 @@ sub keywords {
     return keys %seen;
 }
 
-# The cookbook entries that share the most telling words with the line, best last.
-sub examples {
-    my ($line) = @_;
-    open my $fh, '<:encoding(UTF-8)', "$LIB/fm-cookbook.tsv" or die "cannot read the cookbook: $!\n";
-    my (@entries, %count);
-    while (my $row = <$fh>) {
-        chomp $row;
-        my ($request, $command) = split /\t/, $row, 2;
-        next unless defined $command;
-        my %words = map { $_ => 1 } keywords($request);
+# Rank all entries in one pool. Each entry is [request, command, source].
+sub rank_examples {
+    my ($line, $entries) = @_;
+    my (@prepared, %count);
+    for my $entry (@$entries) {
+        my %words = map { $_ => 1 } keywords($entry->[0]);
         $count{$_}++ for keys %words;
-        push @entries, [$request, $command, \%words];
+        push @prepared, [$entry->[0], $entry->[1], $entry->[2], \%words];
     }
-    close $fh;
 
     my @wanted = keywords($line);
-    my %weight = map { $_ => log(1 + (@entries - ($count{$_} // 0) + 0.5) / (($count{$_} // 0) + 0.5)) } @wanted;
+    my %weight = map { $_ => log(1 + (@prepared - ($count{$_} // 0) + 0.5) / (($count{$_} // 0) + 0.5)) } @wanted;
     my $order  = 0;
     my @scored;
-    for my $entry (@entries) {
+    for my $entry (@prepared) {
         my $score = 0;
-        $score += $weight{$_} for grep { $entry->[2]{$_} } @wanted;
+        $score += $weight{$_} for grep { $entry->[3]{$_} } @wanted;
         # Prefer the entry with fewer unrelated words when two match equally.
-        $score /= 1 + 0.03 * keys %{ $entry->[2] };
+        $score /= 1 + 0.03 * keys %{ $entry->[3] };
         push @scored, [$score, $order++, $entry] if $score > 0;
     }
     @scored = sort { $b->[0] <=> $a->[0] || $a->[1] <=> $b->[1] } @scored;
     splice @scored, $EXAMPLES if @scored > $EXAMPLES;
-    return reverse map { $_->[2] } @scored;
+    return reverse map { [ @{$_->[2]}[0 .. 2] ] } @scored;
+}
+
+# The cookbook entries that share the most telling words with the line, best last.
+# The optional warning reference keeps storage problems separate from model retries.
+sub examples {
+    my ($line, $include_personal, $warning_ref) = @_;
+    open my $fh, '<:encoding(UTF-8)', "$LIB/fm-cookbook.tsv" or die "cannot read the cookbook: $!\n";
+    my @entries;
+    while (my $row = <$fh>) {
+        chomp $row;
+        my ($request, $command) = split /\t/, $row, 2;
+        next unless defined $command;
+        push @entries, [$request, $command, 'built-in'];
+    }
+    close $fh;
+
+    my $personal_warning = '';
+    if ($include_personal) {
+        my ($personal, $warning) = correction_examples();
+        $personal_warning = $warning;
+        push @entries, map { [$_->{request}, $_->{command}, 'personal'] } @$personal;
+    }
+    $$warning_ref = $personal_warning if ref $warning_ref;
+    return rank_examples($line, \@entries);
 }
 
 # ---- Restoring hidden values ------------------------------------------------
@@ -424,29 +447,43 @@ sub clean {
 # for the same line that did not work, if there was one.
 sub suggest {
     my ($line, $failed, $status) = @_;
+    my $remote = is_remote($PROVIDER);
     # $values holds what was hidden, so it stays empty for a local provider.
-    my ($text, $values) = is_remote($PROVIDER) ? mask($line) : ($line, {});
+    my ($text, $values) = $remote ? mask($line) : ($line, {});
     return 'blocked' unless defined $text;
 
     my $instructions = $INSTRUCTIONS . (%$values ? $PLACEHOLDERS : '');
     # Facts about the project stay on this computer, like everything else a local
     # model sees. A remote one does not get them.
     my ($context, $search, $rules) = ('', '', []);
-    ($context, $search, $rules) = project_context($line) if !is_remote($PROVIDER) && ($ENV{MEANT_CONTEXT} // '') ne 'off';
+    ($context, $search, $rules) = project_context($line) if !$remote && ($ENV{MEANT_CONTEXT} // '') ne 'off';
 
-    if (my @examples = examples("$line $search")) {
-        $instructions .= "\nExamples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:\n"
-            . join "\n", map { "$_->[0] -> $_->[1]" } @examples;
+    my $personal_warning = '';
+    my @examples = examples("$line $search", !$remote, \$personal_warning);
+    my $personal_path = grep { $_->[2] eq 'personal' } @examples;
+    if (!$personal_path) {
+        if (@examples) {
+            $instructions .= "\nExamples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:\n"
+                . join "\n", map { "$_->[0] -> $_->[1]" } @examples;
+        }
+        $instructions .= $context;
+    }
+    else {
+        # Arguments can appear in ps, so everything dynamic moves to stdin when
+        # even one personal example is selected.
+        $instructions .= $PRIVATE_INSTRUCTIONS;
     }
 
-    $instructions .= $context;
-
     my $request = $text;
+    my $retry;
     if (defined $failed && $failed ne '') {
         $failed = hide_values($failed, $values);
         my (undef, @problems) = check_options($failed);
-        $request = try_again($text, $failed, @problems ? @problems : "it failed with exit status $status");
+        $retry = retry_details($failed, @problems ? @problems : "it failed with exit status $status");
+        $request = "$text\n\n$retry";
     }
+    $request = private_prompt($text, \@examples, $context, $retry) if $personal_path;
+
     # Ask what the line wants at the same time, so it adds little waiting.
     my @intent = -x $FM ? start_fm($text, $INTENT_QUESTION) : ();
     my ($command, $reason) = ask_for_command($request, $instructions);
@@ -456,7 +493,11 @@ sub suggest {
     ($command, my @problems) = check_options($command);
     push @problems, check_names($text, $command), check_project_names($command, $rules);
     if (@problems) {
-        my ($second) = ask_for_command(try_again($text, $command, @problems), $instructions);
+        my $second_retry = retry_details($command, @problems);
+        my $second_request = $personal_path
+            ? private_prompt($text, \@examples, $context, $second_retry)
+            : "$text\n\n$second_retry";
+        my ($second) = ask_for_command($second_request, $instructions);
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
             push @remaining, check_names($text, $second), check_project_names($second, $rules);
@@ -468,6 +509,10 @@ sub suggest {
     $command = restore($command, $values) if %$values;
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
     (my $warning = $problems[0] // '') =~ s/\Athe command must use /does not mention /;
+    if ($personal_warning ne '') {
+        $warning .= '; ' if $warning ne '';
+        $warning .= $personal_warning;
+    }
     return join "\t", 'ok', scalar(keys %$values), $command, $warning, $intent;
 }
 
@@ -479,10 +524,22 @@ sub read_intent {
     return uc $1 eq 'YES' ? 'deletes' : 'keeps';
 }
 
-# A request that says what was wrong with the last answer.
-sub try_again {
-    my ($text, $command, @problems) = @_;
-    return "$text\n\nThis command is wrong: $command\nProblem: " . join('; ', @problems) . "\nWrite a different command that works.";
+# Fixed text that says what was wrong with the last answer.
+sub retry_details {
+    my ($command, @problems) = @_;
+    return "This command is wrong: $command\nProblem: " . join('; ', @problems) . "\nWrite a different command that works.";
+}
+
+# Put every dynamic part of a personal-example prompt on standard input.
+sub private_prompt {
+    my ($text, $examples, $context, $retry) = @_;
+    my $example_text = join "\n", map { "$_->[0] -> $_->[1]" } @$examples;
+    $context =~ s/\A\nAbout the current project:\n//;
+    $context = 'None.' if $context eq '';
+    my $prompt = "Examples of correct commands on this Mac:\n$example_text\n\n"
+        . "Project context:\n$context\n\nActual request:\n$text";
+    $prompt .= "\n\nRetry details:\n$retry" if defined $retry;
+    return $prompt;
 }
 
 # Replace values that were hidden in the line wherever they appear in a command.

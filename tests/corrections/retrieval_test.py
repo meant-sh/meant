@@ -1,0 +1,282 @@
+"""Check combined cookbook ranking and private transport to the fake model."""
+
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SUGGEST = ROOT / "lib" / "suggest.pl"
+FAKE_FM = ROOT / "tests" / "plugin" / "fake-fm"
+
+# Load suggest.pl as a library. Requests and entries arrive on stdin so this
+# helper has the same process-argument privacy boundary as the real integration.
+RANK_EXAMPLES = r"""
+require $ARGV[0];
+my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
+my @ranked = rank_examples($case->{line}, $case->{entries});
+print JSON::PP->new->utf8->encode(\@ranked);
+"""
+
+EXAMPLES = r"""
+require $ARGV[0];
+my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
+my @examples = examples($case->{line}, $case->{include_personal});
+print JSON::PP->new->utf8->encode(\@examples);
+"""
+
+BASELINE_INTENT_ARGS = (
+    "respond --greedy --no-stream --guardrails permissive-content-transformations -i "
+    "A user typed a request for a shell command. Decide whether carrying it out would delete, "
+    "erase, discard or overwrite something, such as files, changes, commits, data, packages or "
+    "settings. Slang such as toss, ditch or nuke counts. Answer NO if the request only searches "
+    "for, lists, explains or previews such things, or asks to keep them. Answer only YES or NO."
+)
+BASELINE_COMMAND_ARGS = """respond --greedy --no-stream --guardrails permissive-content-transformations -i You translate a request into one zsh command for macOS. Output only the command, no explanation, no markdown.
+Examples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:
+just the message of the last commit -> git log -1 --format=%B
+when was the last commit -> git log -1 --format='%cd (%cr)'
+what files were in the last commit -> git show --stat HEAD
+show me the last commit -> git show HEAD
+tag an older commit 8a9b0c1 as v1.9.5 -> git tag -a v1.9.5 -m 'v1.9.5' 8a9b0c1
+find pdfs bigger than 5 megs changed in the last week -> find . -type f -iname '*.pdf' -size +5M -mtime -7
+which files changed in the last 5 commits -> git diff --name-only HEAD~5 HEAD
+interactively rebase the last 5 commits -> git rebase -i HEAD~5"""
+BASELINE_STDIN = "show me the last 5 commits"
+
+
+class RetrievalTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="meant-retrieval-")
+        self.addCleanup(self.temp.cleanup)
+        self.home = pathlib.Path(self.temp.name)
+        self.file = self.home / ".local" / "share" / "meant" / "corrections.jsonl"
+        self.env = os.environ.copy()
+        self.env.update(
+            HOME=str(self.home),
+            MEANT_FM=str(FAKE_FM),
+            MEANT_CONTEXT="off",
+        )
+        self.env.pop("MEANT_TREAT_AS", None)
+        self.invocation = 0
+
+    def write_rows(self, rows):
+        self.file.parent.mkdir(parents=True, exist_ok=True)
+        self.file.write_bytes(
+            b"".join(json.dumps(row).encode("utf-8") + b"\n" for row in rows)
+        )
+
+    def perl_json(self, program, case):
+        result = subprocess.run(
+            ["/usr/bin/perl", "-e", program, str(SUGGEST)],
+            input=json.dumps(case),
+            text=True,
+            capture_output=True,
+            env=self.env,
+            cwd=self.home,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        return json.loads(result.stdout)
+
+    def rank(self, line, entries):
+        return self.perl_json(RANK_EXAMPLES, {"line": line, "entries": entries})
+
+    def selected(self, line, include_personal=True):
+        return self.perl_json(
+            EXAMPLES,
+            {"line": line, "include_personal": include_personal},
+        )
+
+    def suggest(self, line, failed=None, status=None, remote=False, context=False):
+        self.invocation += 1
+        log = self.home / f"capture-{self.invocation}"
+        log.mkdir()
+        env = self.env.copy()
+        env["MEANT_TEST_LOG"] = str(log)
+        if remote:
+            env["MEANT_TREAT_AS"] = "remote"
+        if context:
+            env.pop("MEANT_CONTEXT", None)
+        request = line
+        if failed is not None:
+            request += f"\n{failed}\n{status}"
+        result = subprocess.run(
+            [str(SUGGEST)],
+            input=request,
+            text=True,
+            capture_output=True,
+            env=env,
+            cwd=self.home,
+            timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        calls = []
+        for args in log.glob("*.args"):
+            calls.append(
+                {
+                    "args": args.read_text(),
+                    "stdin": args.with_suffix(".stdin").read_text(),
+                }
+            )
+        return result, calls
+
+    def command_calls(self, calls):
+        return [call for call in calls if "-i You translate a request" in call["args"]]
+
+    def warning(self, result):
+        self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+        fields = result.stdout.rstrip("\n").split("\t")
+        self.assertGreaterEqual(len(fields), 5)
+        return fields[3]
+
+    def assert_not_in_arguments(self, calls, *values):
+        for value in values:
+            for call in calls:
+                self.assertNotIn(value, call["args"])
+
+    def test_rank_limit_and_no_source_boost(self):
+        entries = [
+            ["alpha", f"built-in {number}", "built-in"]
+            for number in range(10)
+        ]
+        entries.append(["alpha", "personal with an equal score", "personal"])
+
+        ranked = self.rank("alpha", entries)
+
+        self.assertEqual(
+            ranked,
+            [["alpha", f"built-in {number}", "built-in"] for number in range(7, -1, -1)],
+        )
+        self.assertEqual(len(ranked), 8)
+        self.assertFalse(any(row[2] == "personal" for row in ranked))
+
+    def test_personal_entry_can_win_by_score(self):
+        entries = [
+            ["alpha beta", "weaker built-in", "built-in"],
+            ["alpha beta gamma", "closer personal", "personal"],
+        ]
+
+        ranked = self.rank("alpha beta gamma", entries)
+
+        self.assertEqual(ranked[-1], ["alpha beta gamma", "closer personal", "personal"])
+
+    def test_local_personal_prompt_uses_stdin(self):
+        request = "show recent commits in my work repo"
+        command = "git -C ~/work log --oneline -5"
+        self.write_rows([{"request": request, "command": command}])
+
+        result, calls = self.suggest(request)
+
+        self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+        command_calls = self.command_calls(calls)
+        self.assertEqual(len(command_calls), 1)
+        self.assertIn(f"{request} -> {command}", command_calls[0]["stdin"])
+        self.assert_not_in_arguments(calls, request, command)
+
+    def test_all_selected_examples_move_together(self):
+        request = "show recent commits in my work repo"
+        command = "git -C ~/work log --oneline -5"
+        builtin = "show recent commit history -> git log --oneline -n 20"
+        self.write_rows([{"request": request, "command": command}])
+
+        _, calls = self.suggest(request)
+
+        command_call = self.command_calls(calls)[0]
+        self.assertIn(builtin, command_call["stdin"])
+        self.assertNotIn(builtin, command_call["args"])
+
+    def test_builtin_only_prompt_is_unchanged(self):
+        result, calls = self.suggest(BASELINE_STDIN)
+
+        self.assertEqual(result.stdout, "ok\t0\techo five commits\t\tkeeps\n")
+        expected = [
+            {"args": BASELINE_INTENT_ARGS, "stdin": BASELINE_STDIN},
+            {"args": BASELINE_COMMAND_ARGS, "stdin": BASELINE_STDIN},
+        ]
+        self.assertEqual(
+            sorted(calls, key=lambda call: call["args"]),
+            sorted(expected, key=lambda call: call["args"]),
+        )
+
+    def test_remote_never_reads_or_sends_personal_examples(self):
+        marker_request = "personal request marker 46d910"
+        marker_command = "personal command marker 80bc71"
+        self.write_rows([{"request": marker_request, "command": marker_command}])
+
+        for kind in ("regular file", "FIFO"):
+            with self.subTest(kind=kind):
+                if kind == "FIFO":
+                    self.file.unlink()
+                    os.mkfifo(self.file)
+                result, calls = self.suggest(BASELINE_STDIN, remote=True)
+                self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+                self.assert_not_in_arguments(calls, marker_request, marker_command)
+                for call in calls:
+                    self.assertNotIn(marker_request, call["stdin"])
+                    self.assertNotIn(marker_command, call["stdin"])
+                self.assertNotIn(marker_request, result.stdout)
+                self.assertNotIn(marker_command, result.stdout)
+                self.assertEqual(self.warning(result), "")
+
+    def test_retry_and_project_context_use_stdin_on_personal_path(self):
+        with self.subTest(part="retry"):
+            request = "run the flaky thing"
+            command = "echo personal flaky"
+            failed = "ls nosuchfile"
+            problem = "it failed with exit status 1"
+            self.write_rows([{"request": request, "command": command}])
+
+            result, calls = self.suggest(request, failed=failed, status=1)
+
+            self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+            command_call = self.command_calls(calls)[0]
+            for value in (request, command, failed, problem):
+                self.assertIn(value, command_call["stdin"])
+            self.assert_not_in_arguments(calls, request, command, failed, problem)
+
+        with self.subTest(part="project context"):
+            self.file.unlink()
+            (self.home / "package.json").write_text(
+                json.dumps({"scripts": {"secretprojectscript": "printf ok"}})
+            )
+            request = "run secretprojectscript"
+            command = "npm run secretprojectscript"
+            fact = 'Run "npm run" and one of these scripts: secretprojectscript.'
+            self.write_rows([{"request": request, "command": command}])
+
+            result, calls = self.suggest(request, context=True)
+
+            self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+            command_call = self.command_calls(calls)[0]
+            self.assertIn(fact, command_call["stdin"])
+            self.assertIn(f"{request} -> {command}", command_call["stdin"])
+            self.assert_not_in_arguments(calls, request, command, fact, "secretprojectscript")
+
+    def test_malformed_personal_file_falls_back(self):
+        marker = "PRIVATE-MALFORMED-CONTENT-71c2"
+        self.file.parent.mkdir(parents=True)
+        self.file.write_text("not json " + marker + "\n")
+
+        result, calls = self.suggest(BASELINE_STDIN)
+
+        self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+        warning = self.warning(result)
+        self.assertIn("personal examples", warning)
+        self.assertTrue("unavailable" in warning or "could not be read" in warning)
+        self.assertNotIn(marker, warning)
+        command_call = self.command_calls(calls)[0]
+        self.assertIn("show me the last commit -> git show HEAD", command_call["args"])
+
+    def test_no_personal_file_has_no_warning(self):
+        result, _ = self.suggest(BASELINE_STDIN)
+
+        self.assertEqual(self.warning(result), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
