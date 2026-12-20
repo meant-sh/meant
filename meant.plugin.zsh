@@ -51,6 +51,18 @@ typeset -gi _meant_needs_y=0       # 1 when Enter is not enough to run it
 typeset -gi _meant_accept=0        # 1 when the line should run now
 typeset -g _meant_old_keymap=main
 
+# The first fm suggestion and its unprefixed request. Re-offers change
+# _meant_suggestion, so keep these separately until the edit runs or is abandoned.
+typeset -g _meant_correction_request=''
+typeset -g _meant_correction_suggestion=''
+# A successful correction waits here for the next prompt. Empty means none.
+typeset -g _meant_pending_request=''
+typeset -g _meant_pending_command=''
+
+_meant_clear_correction() {
+  _meant_correction_request='' _meant_correction_suggestion=''
+}
+
 typeset -g _meant_note=''          # text shown after the line
 typeset -ga _meant_note_styles     # "start end style", counted from the note's start
 typeset -g _meant_note_for=''      # the line the note belongs to
@@ -59,6 +71,9 @@ typeset -gi _meant_note_visible=0
 _meant_reset() {
   [[ $_meant_state != idle ]] && zle && zle -K $_meant_old_keymap
   _meant_state=idle _meant_line='' _meant_suggestion='' _meant_source='' _meant_needs_y=0
+  # An edited command can fall through classification and run as an ordinary
+  # command. Its candidate must survive this reset, but no other candidate does.
+  [[ $1 == keep_correction ]] || _meant_clear_correction
   _meant_hide_note
 }
 
@@ -70,6 +85,8 @@ typeset -gi _meant_ran_status=0
 # finished, so read it before anything else changes it.
 _meant_precmd() {
   local -i exit_status=$?
+  _meant_clear_correction
+  (( exit_status == 0 )) || _meant_pending_request='' _meant_pending_command=''
   # Ctrl-C at a suggestion starts a new prompt without going through our keys.
   _meant_state=idle _meant_note='' _meant_note_styles=() _meant_note_visible=0
   _meant_ran_status=0
@@ -572,6 +589,8 @@ _meant_use_answer() {
 
 # Enter. Runs outside `emulate`, so other plugins see the user's own options.
 _meant_accept_line() {
+  # A new command supersedes any correction left by the previous prompt.
+  [[ $CONTEXT == start ]] && _meant_pending_request='' _meant_pending_command=''
   if _meant_is_disabled; then
     _meant_accept=1    # turned off after the shell started
   elif [[ $CONTEXT == start ]]; then
@@ -586,6 +605,33 @@ _meant_accept_line() {
   fi
 }
 
+# Remember the first fm suggestion when the user starts changing it. Later
+# re-offers must not replace this original with the edited command.
+_meant_capture_correction() {
+  emulate -L zsh
+  [[ $_meant_state == suggested && $_meant_source == fm ]] || return 0
+  [[ -z $_meant_correction_suggestion && $BUFFER != $_meant_suggestion ]] || return 0
+  _meant_correction_suggestion=$_meant_suggestion
+  if _meant_without_prefix "$_meant_line"; then
+    _meant_correction_request=$REPLY
+  else
+    _meant_correction_request=$_meant_line
+  fi
+}
+
+# Save a candidate only if the command accepted to run differs from the first
+# suggestion. _meant_precmd keeps the pair only if that command succeeds.
+_meant_finish_correction() {
+  emulate -L zsh
+  if [[ -n $_meant_correction_suggestion && $1 != $_meant_correction_suggestion ]]; then
+    _meant_pending_request=$_meant_correction_request
+    _meant_pending_command=$1
+  else
+    _meant_pending_request='' _meant_pending_command=''
+  fi
+  _meant_clear_correction
+}
+
 # Decide what Enter does. Sets _meant_accept to 1 to run the line.
 _meant_decide() {
   emulate -L zsh
@@ -593,6 +639,8 @@ _meant_decide() {
   # If something in here breaks, a new line still runs as it would without
   # meant.sh. A suggestion never does.
   _meant_accept=0
+  [[ $_meant_state == suggested ]] || _meant_clear_correction
+  local preserve_correction=''
   [[ $_meant_state == idle ]] && _meant_accept=1
   {
     case $_meant_state in
@@ -615,18 +663,21 @@ _meant_decide() {
         fi
         # If the edit added something like !!, show what it stands for first.
         local edited=$BUFFER
+        _meant_capture_correction
+        [[ -n $_meant_correction_suggestion ]] && preserve_correction=keep_correction
         _meant_expand_history
         if [[ $BUFFER != $edited ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi
         # An edited suggestion is checked again, so a small change can't skip it.
         _meant_check_command "$BUFFER"
         if [[ $_meant_level == destructive ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi ;;
     esac
-    _meant_reset
+    _meant_reset $preserve_correction
     _meant_line=$BUFFER
 
     # `meant` alone, or with one of its own options, runs like any command.
     local -a reply
     if _meant_split_prefix "$BUFFER" && ! _meant_without_prefix "$BUFFER"; then
+      _meant_clear_correction
       _meant_lend_name "$reply[1]"
       _meant_accept=1
       return
@@ -645,13 +696,14 @@ _meant_decide() {
     if [[ $decision != run ]] && (( ! asked_for_help )) && ! _meant_is_automatic; then decision=run; fi
 
     case $decision in
-      (run) _meant_accept=1 ;;
+      (run) _meant_finish_correction "$BUFFER"; _meant_accept=1 ;;
       (typo)
+        _meant_clear_correction
         _meant_accept=0
         BUFFER=$reply[1]
         _meant_expand_history
         _meant_offer "$BUFFER" typo ;;
-      (ask) _meant_accept=0; _meant_ask ;;
+      (ask) _meant_clear_correction; _meant_accept=0; _meant_ask ;;
     esac
   } always {
     TRY_BLOCK_ERROR=0
@@ -661,6 +713,7 @@ _meant_decide() {
 # Get ready to run a suggestion: run exactly what was shown, and note which one
 # it was in case it fails.
 _meant_prepare_run() {
+  _meant_finish_correction "$BUFFER"
   _meant_stop_history_expansion
   if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
 }
