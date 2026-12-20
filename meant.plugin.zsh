@@ -623,7 +623,8 @@ _meant_capture_correction() {
 # suggestion. _meant_precmd keeps the pair only if that command succeeds.
 _meant_finish_correction() {
   emulate -L zsh
-  if [[ -n $_meant_correction_suggestion && $1 != $_meant_correction_suggestion ]]; then
+  # ${1//[[:space:]]/} removes whitespace. An empty result runs no command.
+  if [[ -n $_meant_correction_suggestion && -n ${1//[[:space:]]/} && $1 != $_meant_correction_suggestion ]]; then
     _meant_pending_request=$_meant_correction_request
     _meant_pending_command=$1
   else
