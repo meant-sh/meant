@@ -1,0 +1,188 @@
+"""Test local storage for personal cookbook examples."""
+
+import concurrent.futures
+import json
+import os
+import pathlib
+import stat
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+MODULE = ROOT / "lib" / "corrections.pl"
+
+# Load the module as a library instead of running its command-line interface.
+READ_EXAMPLES = r"""
+require $ARGV[0];
+my ($examples, $warning) = correction_examples();
+print JSON::PP->new->utf8->canonical->encode({
+    examples => $examples,
+    warning => $warning,
+});
+"""
+
+
+class CorrectionStorageTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = pathlib.Path(self.temp.name)
+        self.env = os.environ.copy()
+        self.env["HOME"] = str(self.home)
+        self.file = self.home / ".local" / "share" / "meant" / "corrections.jsonl"
+
+    def save_raw(self, value):
+        """Pass personal values only on stdin, never in process arguments."""
+        return subprocess.run(
+            ["/usr/bin/perl", str(MODULE), "--save"],
+            input=value,
+            capture_output=True,
+            env=self.env,
+            timeout=15,
+        )
+
+    def save(self, request, command):
+        return self.save_raw(request.encode("utf-8") + b"\0" + command.encode("utf-8"))
+
+    def assert_saved(self, request, command):
+        result = self.save(request, command)
+        self.assertEqual(result.stdout, b"ok\n", result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(result.returncode, 0)
+
+    def assert_save_fails(self, result):
+        self.assertTrue(result.stdout.startswith(b"fail\t"), result.stdout)
+        self.assertGreater(len(result.stdout), len(b"fail\t\n"))
+        self.assertEqual(result.stderr, b"")
+
+    def examples(self):
+        result = subprocess.run(
+            ["/usr/bin/perl", "-e", READ_EXAMPLES, str(MODULE)],
+            capture_output=True,
+            env=self.env,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(result.stderr, b"")
+        return json.loads(result.stdout)
+
+    def write_rows(self, rows):
+        self.file.parent.mkdir(parents=True, mode=0o700)
+        self.file.write_bytes(b"".join(json.dumps(row).encode("utf-8") + b"\n" for row in rows))
+
+    def test_round_trip_and_permissions(self):
+        request = "show \"quotes\"\tand \\slashes\nwith café and ☃"
+        command = "printf '%s\\n' \"a\tb\" && printf 'second line\\n' # ☃"
+
+        self.assert_saved(request, command)
+
+        self.assertEqual(
+            self.examples(),
+            {"examples": [{"request": request, "command": command}], "warning": ""},
+        )
+        self.assertEqual(stat.S_IMODE(self.file.parent.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+
+    def test_duplicates_and_distinct_corrections(self):
+        self.assert_saved("list files", "ls -la")
+        self.assert_saved("list files", "ls -la")
+        self.assert_saved("list files", "ls -lah")
+
+        self.assertEqual(
+            self.examples(),
+            {
+                "examples": [
+                    {"request": "list files", "command": "ls -la"},
+                    {"request": "list files", "command": "ls -lah"},
+                ],
+                "warning": "",
+            },
+        )
+
+    def test_concurrent_saves(self):
+        pairs = [(f"request {number}", f"command {number}") for number in range(20)]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=20) as pool:
+            results = list(pool.map(lambda pair: self.save(*pair), pairs))
+
+        for result in results:
+            self.assertEqual(result.stdout, b"ok\n", result.stderr.decode("utf-8", "replace"))
+            self.assertEqual(result.stderr, b"")
+        rows = [json.loads(line) for line in self.file.read_bytes().splitlines()]
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(
+            {(row["request"], row["command"]) for row in rows},
+            set(pairs),
+        )
+
+    def test_symlink_and_malformed_file_fail_closed(self):
+        self.file.parent.mkdir(parents=True)
+        target = self.home / "existing-target.jsonl"
+        target_bytes = b'{"request":"keep","command":"keep this"}\n'
+        target.write_bytes(target_bytes)
+        self.file.symlink_to(target)
+
+        with self.subTest(kind="symbolic link"):
+            self.assert_save_fails(self.save("new request", "new command"))
+            self.assertTrue(self.file.is_symlink())
+            self.assertEqual(target.read_bytes(), target_bytes)
+
+        self.file.unlink()
+        malformed_bytes = b'{"request":"keep","command":"keep this"}\nnot json\n'
+        self.file.write_bytes(malformed_bytes)
+        with self.subTest(kind="malformed file"):
+            self.assert_save_fails(self.save("another request", "another command"))
+            self.assertEqual(self.file.read_bytes(), malformed_bytes)
+
+    def test_reader_skips_malformed_rows(self):
+        first = {"request": "first", "command": "one"}
+        second = {"request": "second", "command": "two"}
+        self.write_rows(
+            [
+                first,
+                {"request": 42, "command": "not a string pair"},
+                second,
+            ]
+        )
+        with self.file.open("ab") as stream:
+            stream.write(b"not json\n")
+
+        found = self.examples()
+        self.assertEqual(found["examples"], [first, second])
+        self.assertNotEqual(found["warning"], "")
+
+    def test_missing_file_reads_empty(self):
+        self.assertEqual(self.examples(), {"examples": [], "warning": ""})
+
+    def test_invalid_save_input_fails(self):
+        invalid_inputs = {
+            "empty input": b"",
+            "missing command": b"request",
+            "empty command": b"request\0",
+            "empty request": b"\0command",
+            "both empty": b"\0",
+            "extra field": b"request\0command\0extra",
+            "extra empty field": b"request\0command\0",
+            "invalid UTF-8": b"request\0\xff",
+        }
+        for name, value in invalid_inputs.items():
+            with self.subTest(kind=name):
+                self.assert_save_fails(self.save_raw(value))
+                self.assertFalse(self.file.exists())
+
+    def test_errors_do_not_echo_personal_values(self):
+        self.file.parent.parent.mkdir(parents=True)
+        self.file.parent.write_bytes(b"this file blocks the personal directory")
+        request = "private request 8f4c2d"
+        command = "private command 19b7e3"
+
+        result = self.save(request, command)
+
+        self.assert_save_fails(result)
+        for value in (request, command):
+            self.assertNotIn(value.encode("utf-8"), result.stdout)
+            self.assertNotIn(value.encode("utf-8"), result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
