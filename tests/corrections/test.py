@@ -134,6 +134,18 @@ class CorrectionStorageTest(unittest.TestCase):
             self.assert_save_fails(self.save("another request", "another command"))
             self.assertEqual(self.file.read_bytes(), malformed_bytes)
 
+    def test_final_bare_zero_is_malformed(self):
+        self.file.parent.mkdir(parents=True)
+        self.file.write_bytes(b"0")
+
+        found = self.examples()
+        result = self.save("new request", "new command")
+
+        self.assertEqual(found["examples"], [])
+        self.assertNotEqual(found["warning"], "")
+        self.assert_save_fails(result)
+        self.assertEqual(self.file.read_bytes(), b"0")
+
     def test_reader_skips_malformed_rows(self):
         first = {"request": "first", "command": "one"}
         second = {"request": "second", "command": "two"}

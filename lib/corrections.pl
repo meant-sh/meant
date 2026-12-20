@@ -48,7 +48,7 @@ sub correction_from_json {
 sub read_correction_lines {
     my ($fh) = @_;
     my (@examples, $malformed);
-    while (my $line = <$fh>) {
+    while (defined(my $line = <$fh>)) {
         my $example = correction_from_json($line);
         if ($example) { push @examples, $example }
         else          { $malformed = 1 }
