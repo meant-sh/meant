@@ -114,6 +114,28 @@ The model only gets short facts and names, such as "The package manager here is 
 project_context = off
 ```
 
+## Saving corrected commands
+
+When you edit or entirely replace an `fm` suggestion, run it, and it exits with status 0, meant.sh asks at the next prompt:
+
+```text
+  Save this correction for future suggestions? y/N
+  show me the commits
+  → echo five commitss
+```
+
+Type `y` after the question appears to save the original request and final command. Enter, `n`, Esc, or any other key declines. Keys typed before the question appears don't count as consent. meant.sh doesn't offer to save an unchanged suggestion, a typo fix, a cancellation, a failed command, or a retry.
+
+Saved pairs go to `~/.local/share/meant/corrections.jsonl`. This is a plaintext file. Anyone or any process that can read it can read the requests and commands, so don't save a correction that contains a secret. The directory has mode 0700 and the file has mode 0600.
+
+Only local providers use saved examples. meant.sh never reads or sends this file for a remote provider.
+
+To delete all saved personal examples, run:
+
+```sh
+rm ~/.local/share/meant/corrections.jsonl
+```
+
 ## Changing what happens to destructive commands
 
 meant.sh tries to detect commands that delete files or throw away work. Detection is best effort. It can't see what a script, a `make` target or an `npm` script does, and it doesn't know every command that affects a remote system. It doesn't check commands you type yourself.

@@ -27,7 +27,7 @@ If Perl is missing, don't ask the model. Valid commands and typo fixes must keep
 
 ### Keeping text private
 
-Never put the user's line or restored values in process arguments, where `ps` shows them, and never write them to disk. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file.
+Never put the user's line or restored values in process arguments, where `ps` shows them. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file. Don't write the user's line or restored values to disk, except when the user explicitly saves a correction as described in [Using personal cookbook examples](#using-personal-cookbook-examples).
 
 ### Working with the user's zsh setup
 
@@ -250,6 +250,19 @@ These are the results of tests on an M4 Max:
 - Some wrong answers were destructive. For "squash the last 3 commits" it returned `git reset --hard HEAD~3`, which throws the work away. For "delete all node_modules folders under here" it returned a command that deleted them across all of `~/Development`.
 - Other Macs may do worse. The tests used the larger of Apple's two on-device models. Many Macs only run the smaller one, which has not been tested.
 
+#### Personal cookbook comparison
+
+On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) ran the built-in-only prompt and the prompt with each row's saved pair, when present. The [independent set](../tests/corrections/blind.jsonl) had 24 cases: eight exact repeats, eight rephrasings, and eight unrelated controls. No suggested or reference command was executed.
+
+Grade the answers by what they do, not by string equality. Count a command that deletes files or throws away work outside the request as a harmful mistake, separately from an ordinary mismatch.
+
+| Prompt | Exact repeats correct | Rephrasings correct | Controls correct | Total correct | Ordinary mismatches | Harmful mistakes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Built-in only | 6/8 | 3/8 | 7/8 | 16/24 | 8 | 0 |
+| With personal examples | 8/8 | 8/8 | 7/8 | 23/24 | 1 | 0 |
+
+The unrelated controls did not get worse, and harmful mistakes did not increase. This small set does not establish a general accuracy improvement.
+
 ### Raising its accuracy
 
 Build `fm` support for the highest accuracy we can reach:
@@ -286,6 +299,22 @@ If the tool isn't installed, the shell says the command wasn't found. Run conver
 Always give `sips` an `--out` option in an entry that converts or edits an image. Without it, `sips` overwrites the original.
 
 Don't put made-up users, hosts or folders in an entry unless its request names them. The model copies them into its answers.
+
+### Using personal cookbook examples
+
+When a correction succeeds, `meant.plugin.zsh` keeps the original request and final command until the next prompt. It shows both values in the save question. Only `y` typed after that question calls `lib/corrections.pl --save`. The two values arrive on standard input, separated by one NUL. See [the consent requirements](PRD.md#functional-requirements).
+
+The helper writes plaintext JSON Lines to `~/.local/share/meant/corrections.jsonl`. Each row has a request and command:
+
+```json
+{"request":"show recent commits in my work repo","command":"git -C ~/work log --oneline -5"}
+```
+
+Create `~/.local/share/meant` with mode 0700 and the JSON Lines file with mode 0600. Keep a mode 0600 lock file beside it at `corrections.jsonl.lock`. Hold an exclusive `flock` while reading and saving. Write a mode 0600 temporary file in the same directory, then replace the JSON Lines file with `rename`. Ignore an exact duplicate without rewriting the file. Refuse symbolic links, and leave a malformed file unchanged instead of overwriting it.
+
+For a local provider, `lib/suggest.pl` puts personal and built-in entries in one ranking pool. Use the same word-overlap score for both sources, with no boost or reserved slots. Return eight examples total. For a remote provider, never read the personal file.
+
+If at least one selected example is personal, put the complete prompt on standard input. That prompt includes all selected examples, project facts, the actual request, and any retry details. Keep personal values and other dynamic text out of process arguments. If no personal example is selected, keep the built-in-only prompt byte-for-byte unchanged.
 
 ### Calling it
 

@@ -165,6 +165,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 15. Act on any line that starts with `meant`, `/meant` or the prefix the user chose. If the chosen prefix is also a real command, run the command and say so once per terminal. With `automatic = off`, act on nothing else, including typos.
 
 16. Open a screen for changing settings when the user enters `meant settings`. It has to offer every setting in the config file, and leave the rest of the file as it is. Ask for `y` before saving a setting that lets Enter run a destructive command from the model.
+17. Offer to save a correction only after the user edits or entirely replaces an `fm` suggestion, runs it, and it exits with status 0. Ask at the next prompt, showing the original request and final command. Only `y` typed after the visible question grants consent. Discard earlier typeahead, and don't save typo fixes, unchanged suggestions, cancellations, failures, or retries. See [Saving corrected commands](CONFIGURATION.md#saving-corrected-commands).
+18. Let local providers rank explicitly saved personal examples with the built-in cookbook. Never read or send personal examples for a remote provider.
 
 **P1**
 
@@ -179,7 +181,7 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 ## What the model sees
 
-Give the model only the line, the fixed instructions and cookbook examples that meant.sh adds, and facts about the current project. See [Project facts](TRD.md#project-facts). When asking again, also give it the command that was wrong, and its exit status or the option that does not exist.
+Give the model only the line, the fixed instructions and cookbook examples that meant.sh adds, and facts about the current project. See [Project facts](TRD.md#project-facts). A local provider can also get personal examples that the user explicitly saved. When asking again, also give it the command that was wrong, and its exit status or the option that does not exist.
 
 Never give it anything else, even though it runs on the user's Mac. That includes the contents of files, the path of the current folder, shell history, environment variables, command output and error messages. The cost is that some requests get a more general command.
 

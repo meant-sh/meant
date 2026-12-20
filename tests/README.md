@@ -33,6 +33,24 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
+## Personal cookbook corrections
+
+```sh
+python3 tests/corrections/test.py
+python3 tests/corrections/retrieval_test.py
+python3 tests/plugin/corrections_test.py   # correction capture and consent, needs tmux
+```
+
+The storage and retrieval tests use no model. The real-zsh tests use `plugin/fake-fm`, which gives fixed answers.
+
+Run the independent comparison with the real local `fm` model:
+
+```sh
+python3 tests/corrections/compare.py
+```
+
+The comparison runs `lib/suggest.pl` with and without each saved pair. It prints both suggestions and their destructive-check levels. It never executes a suggested or reference command. Grade semantic correctness against the expected command, not string equality. Count harmful mistakes separately from ordinary mismatches. The 24 cases in `corrections/blind.jsonl` were written without sight of the code, prompts, cookbook, design, or earlier tests.
+
 ## Project facts
 
 ```sh
