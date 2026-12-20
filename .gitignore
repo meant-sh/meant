@@ -1,3 +1,7 @@
 __pycache__/
 # Generated test sets hold realistic fake tokens that trip secret scanners
 tests/masking/*.jsonl
+
+# Process records and planning documents stay local, not in the repository
+.superpowers/
+docs/superpowers/
