@@ -189,13 +189,20 @@ def wait_for_file(path, lines=1, seconds=6):
     return False
 
 
-def editor_shell(editor="fake-editor --wait", status=0):
+def terminal_state(shell):
+    """Read the live tmux terminal without leaving the settings screen."""
+    tty = tmux("display-message", "-p", "#{pane_tty}").strip()
+    return subprocess.run(["/bin/stty", "-g", "-f", tty], capture_output=True, text=True).stdout.strip()
+
+
+def editor_shell(editor="fake-editor --wait", status=0, changes_terminal=False):
     # The normal-terminal snapshot must match what the fake editor sees. The vi
     # function catches both fallback cases without ever starting a real editor.
     before = f"""
       fake-editor() {{
         print -rl -- "$@" >| $HOME/editor-args
         /bin/stty -g >| $HOME/editor-terminal
+        {"/bin/stty -opost -icrnl -ixon" if changes_terminal else ":"}
         print -r -- 'fake editor running'
         return {status}
       }}
@@ -277,6 +284,45 @@ def test_corrections_editor():
     s = Shell(); open_screen(s); tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
     check("a short window keeps the corrections path and shortcut visible", all(text in s.screen() for text in
           ("Personal corrections", "~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    for status in (0, 17):
+        s = editor_shell(status=status, changes_terminal=True); open_screen(s)
+        before = terminal_state(s); s.key("C-e"); invoked = wait_for_file(s.home / "editor-terminal"); time.sleep(0.4)
+        check(f"an editor with status {status} cannot leave other terminal modes changed",
+              invoked and terminal_state(s) == before, s)
+        s.key("Escape"); s.wait("Nothing was changed")
+
+    s = Shell(); open_screen(s); tmux("resize-window", "-x", "50", "-y", "12"); time.sleep(1.2)
+    check("a 12-line window keeps the path and Ctrl-E visible", all(text in s.screen() for text in
+          ("~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = editor_shell(); target = s.home / "original.jsonl"; target.write_text("keep me\n")
+    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s)
+    tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2); s.key("C-e")
+    check("a 13-line window shows helper refusal and Ctrl-E", s.wait("Couldn't prepare personal corrections") and
+          "Ctrl-E edit corrections" in s.screen(), s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = editor_shell(status=17); open_screen(s); tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2)
+    s.key("C-e")
+    check("a 13-line window shows editor failure and Ctrl-E", s.wait("Editor failed") and
+          "Ctrl-E edit corrections" in s.screen(), s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = Shell(); open_screen(s); s.key("Down", "Down", "Down", "Left", "Enter"); s.wait("y save")
+    tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
+    check("a 14-line confirmation shows the entire warning", all(text in s.screen() for text in
+          ("may be gone for good.", "y save")), s)
+    s.key("Escape", "Escape"); s.wait("Nothing was changed")
+
+    s = Shell(); open_screen(s); tmux("resize-window", "-x", "30", "-y", "14"); time.sleep(1.2)
+    lines = s.screen().splitlines()
+    path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
+    visible_path = "".join(line.strip() for line in lines[path_start:path_start + 2]) if path_start >= 0 else ""
+    check("a narrow window wraps the whole path and keeps Ctrl-E",
+          visible_path == "~/.local/share/meant/corrections.jsonl" and "Ctrl-E edit corrections" in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
     tmux("kill-server")
 

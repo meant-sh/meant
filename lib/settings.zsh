@@ -322,6 +322,9 @@ _meant_open_corrections_editor() {
   local -a editor_command=( ${=editor} )
   (( $#editor_command )) || editor_command=(vi)
   local -i editor_status=0
+  # Keep every raw setting, not just the three changed above. An editor can alter
+  # output processing, input translation, flow control, or any other mode.
+  local settings_terminal=$(/bin/stty -g)
   {
     # Give the editor the screen, cursor, wrapping, and terminal settings it had
     # when the settings screen opened.
@@ -330,9 +333,9 @@ _meant_open_corrections_editor() {
     "${editor_command[@]}" "$file"
     editor_status=$?
   } always {
-    # An editor can fail or be interrupted. Settings always gets its screen and
-    # raw key-reading mode back before the next draw.
-    /bin/stty -echo -icanon -isig
+    # An editor can fail or be interrupted. Settings always gets its complete
+    # terminal state and alternate screen back before the next draw.
+    /bin/stty $settings_terminal
     print -n '\e[?1049h\e[?25l\e[?7l'
   }
   (( editor_status == 0 )) || problem='Editor failed. Your changes are still here.'
@@ -399,16 +402,29 @@ _meant_draw_settings() {
   local bold=$'\e[1m' quiet=$'\e[90m' accent=$'\e[36m' danger=$'\e[1;31m' normal=$'\e[0m'
   [[ -n $NO_COLOR ]] && bold='' quiet='' accent='' danger='' normal=''
 
-  # In a short window, leave out the empty lines and most headings. The rows about
-  # destructive commands make no sense without theirs.
+  # Short windows leave out empty lines and optional headings to make room for
+  # the path, shortcut, and errors. Keep the destructive heading except when a
+  # very small window needs that line for the shortcut.
   local -i roomy=$(( LINES >= 24 ))
-  local -a output=("  ${bold}meant.sh settings$normal")
+  local -i focused_confirmation=0
+  (( ! roomy )) && [[ $mode == confirming ]] && focused_confirmation=1
+  local -i compact=$(( LINES <= 13 || COLUMNS < 40 ))
+  [[ -n $problem ]] && compact=1
+  local -i omit_title=$(( LINES <= 13 ))
+  local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
+  local -a output=()
+  (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
   local row heading value marker style changed REPLY
   for row in "${_meant_rows[@]}"; do
+    # A short confirmation uses its height for the complete destructive warning.
+    (( focused_confirmation )) && [[ $row != $_meant_rows[selected] ]] && continue
     heading=$_meant_row_headings[$row]
     if [[ -n $heading ]]; then
-      (( roomy )) && output+=('')
-      (( roomy )) || [[ $row == 'fm destructive' ]] && output+=("  $bold$heading$normal")
+      if (( roomy )); then
+        output+=('' "  $bold$heading$normal")
+      elif [[ $row == 'fm destructive' ]] && (( ! omit_destructive_heading )); then
+        output+=("  $bold$heading$normal")
+      fi
     fi
 
     _meant_value_text $row "$values[$row]"
@@ -425,9 +441,19 @@ _meant_draw_settings() {
     output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
   done
 
-  (( roomy )) && output+=('')
-  output+=("  ${bold}Personal corrections$normal")
-  output+=("  ${quiet}~/.local/share/meant/corrections.jsonl$normal")
+  if (( ! focused_confirmation )); then
+    (( roomy )) && output+=('')
+    (( roomy || ! compact )) && output+=("  ${bold}Personal corrections$normal")
+    # The path has no spaces, so wrap it by character instead of using _meant_wrap.
+    # [1,path_width] takes the next slice and [path_width+1,-1] keeps the rest.
+    local personal_path='~/.local/share/meant/corrections.jsonl'
+    local -i path_width=$(( COLUMNS - 4 ))
+    while (( $#personal_path > path_width )); do
+      output+=("  ${quiet}${personal_path[1,path_width]}$normal")
+      personal_path=${personal_path[path_width+1,-1]}
+    done
+    output+=("  ${quiet}$personal_path$normal")
+  fi
 
   row=$_meant_rows[selected]
   local message keys
