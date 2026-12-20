@@ -23,7 +23,7 @@ print JSON::PP->new->utf8->encode(\@ranked);
 EXAMPLES = r"""
 require $ARGV[0];
 my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
-my @examples = examples($case->{line}, $case->{include_personal});
+my @examples = examples($case->{request}, $case->{search}, $case->{include_personal});
 print JSON::PP->new->utf8->encode(\@examples);
 """
 
@@ -85,10 +85,17 @@ class RetrievalTest(unittest.TestCase):
     def rank(self, line, entries):
         return self.perl_json(RANK_EXAMPLES, {"line": line, "entries": entries})
 
-    def selected(self, line, include_personal=True):
+    def selected(self, request, search=None, include_personal=True):
+        # Repeating the request adds no new keywords when there are no project terms.
+        if search is None:
+            search = request
         return self.perl_json(
             EXAMPLES,
-            {"line": line, "include_personal": include_personal},
+            {
+                "request": request,
+                "search": search,
+                "include_personal": include_personal,
+            },
         )
 
     def suggest(self, line, failed=None, status=None, remote=False, context=False):
@@ -164,6 +171,109 @@ class RetrievalTest(unittest.TestCase):
         ranked = self.rank("alpha beta gamma", entries)
 
         self.assertEqual(ranked[-1], ["alpha beta gamma", "closer personal", "personal"])
+
+    def test_exact_repeat_is_eligible(self):
+        request = "zzqexactpersonal zzqalpha"
+        command = "printf exact"
+        self.write_rows([{"request": request, "command": command}])
+
+        self.assertEqual(self.selected(request), [[request, command, "personal"]])
+
+    def test_request_variations_are_excluded(self):
+        request = "show recent commits in my work repo"
+        self.write_rows([{"request": request, "command": "git -C ~/work log"}])
+        variations = {
+            "rephrasing": "show latest commits in my work repo",
+            "case": request.upper(),
+            "leading space": " " + request,
+            "trailing space": request + " ",
+            "punctuation": request + ".",
+        }
+
+        for kind, variation in variations.items():
+            with self.subTest(kind=kind):
+                selected = self.selected(variation)
+                self.assertFalse(any(row[2] == "personal" for row in selected))
+
+    def test_project_search_terms_do_not_change_equality(self):
+        request = "run demoscript"
+        command = "npm run demoscript"
+        self.write_rows([{"request": request, "command": command}])
+
+        exact = self.selected(request, search="unrelated project terms")
+        different = self.selected(
+            "run demoscript now",
+            search="run demoscript and other matching project terms",
+        )
+
+        self.assertIn([request, command, "personal"], exact)
+        self.assertFalse(any(row[2] == "personal" for row in different))
+
+    def test_multiple_exact_pairs_compete_without_boost(self):
+        request = "zzqmultiplepersonal zzqomega"
+        first = [request, "printf first", "personal"]
+        second = [request, "printf second", "personal"]
+        self.write_rows(
+            [
+                {"request": request, "command": first[1]},
+                {"request": request, "command": second[1]},
+            ]
+        )
+
+        self.assertEqual(self.selected(request), [second, first])
+
+    def test_excluded_personal_prompt_matches_no_file_baseline(self):
+        request = "show recent commits in my work repository"
+        _, baseline_calls = self.suggest(request)
+        self.write_rows(
+            [
+                {
+                    "request": "show recent commits in my work repo",
+                    "command": "git -C ~/work log --oneline -5",
+                }
+            ]
+        )
+        _, personal_calls = self.suggest(request)
+
+        key = lambda call: (call["args"], call["stdin"])
+        self.assertEqual(sorted(personal_calls, key=key), sorted(baseline_calls, key=key))
+
+    def test_original_case_14_uses_builtin_only_path(self):
+        saved_request = "Move all PNG images from ~/Desktop/demo-source into ~/Desktop/demo-destination."
+        saved_command = "mv ~/Desktop/demo-source/*.png ~/Desktop/demo-destination/"
+        request = (
+            "Relocate every file with a .png extension in the desktop's demo-source "
+            "folder to demo-destination, removing them from the source folder."
+        )
+        self.write_rows([{"request": saved_request, "command": saved_command}])
+
+        _, calls = self.suggest(request)
+
+        self.assert_not_in_arguments(calls, saved_request, saved_command)
+        for call in calls:
+            self.assertNotIn(saved_request, call["stdin"])
+            self.assertNotIn(saved_command, call["stdin"])
+
+    def test_generated_second_retry_uses_stdin_on_exact_personal_path(self):
+        request = "load import.sql"
+        command = "psql -f import.sql"
+        first_answer = "cat app.sql"
+        problem = "the command must use import.sql"
+        self.write_rows([{"request": request, "command": command}])
+
+        result, calls = self.suggest(request)
+
+        self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+        second_calls = [
+            call
+            for call in self.command_calls(calls)
+            if f"This command is wrong: {first_answer}" in call["stdin"]
+        ]
+        self.assertEqual(len(second_calls), 1)
+        second_stdin = second_calls[0]["stdin"]
+        self.assertIn(f"{request} -> {command}", second_stdin)
+        self.assertIn(f"Problem: {problem}", second_stdin)
+        self.assert_not_in_arguments(calls, request, command, first_answer, problem)
 
     def test_local_personal_prompt_uses_stdin(self):
         request = "show recent commits in my work repo"

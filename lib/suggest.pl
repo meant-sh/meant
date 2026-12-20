@@ -128,7 +128,7 @@ sub rank_examples {
 # The cookbook entries that share the most telling words with the line, best last.
 # The optional warning reference keeps storage problems separate from model retries.
 sub examples {
-    my ($line, $include_personal, $warning_ref) = @_;
+    my ($request, $search, $include_personal, $warning_ref) = @_;
     open my $fh, '<:encoding(UTF-8)', "$LIB/fm-cookbook.tsv" or die "cannot read the cookbook: $!\n";
     my @entries;
     while (my $row = <$fh>) {
@@ -143,10 +143,11 @@ sub examples {
     if ($include_personal) {
         my ($personal, $warning) = correction_examples();
         $personal_warning = $warning;
-        push @entries, map { [$_->{request}, $_->{command}, 'personal'] } @$personal;
+        push @entries, map { [$_->{request}, $_->{command}, 'personal'] }
+            grep { $_->{request} eq $request } @$personal;
     }
     $$warning_ref = $personal_warning if ref $warning_ref;
-    return rank_examples($line, \@entries);
+    return rank_examples("$request $search", \@entries);
 }
 
 # ---- Restoring hidden values ------------------------------------------------
@@ -459,7 +460,7 @@ sub suggest {
     ($context, $search, $rules) = project_context($line) if !$remote && ($ENV{MEANT_CONTEXT} // '') ne 'off';
 
     my $personal_warning = '';
-    my @examples = examples("$line $search", !$remote, \$personal_warning);
+    my @examples = examples($line, $search, !$remote, \$personal_warning);
     my $personal_path = grep { $_->[2] eq 'personal' } @examples;
     if (!$personal_path) {
         if (@examples) {
