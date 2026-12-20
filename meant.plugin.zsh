@@ -117,10 +117,28 @@ _meant_is_failure() {
   return 0
 }
 
+# Check both pending fields without exposing them in process arguments. The
+# appended status keeps command substitution from hiding extra trailing newlines.
+_meant_correction_is_clear() {
+  emulate -L zsh
+  local result
+  result=$(
+    print -rn -- "$_meant_pending_request"$'\0'"$_meant_pending_command" | \
+      /usr/bin/perl "$_meant_dir/lib/corrections.pl" --sensitive 2>/dev/null
+    print -rn -- $'\t'$?
+  )
+  [[ $result == $'clear\n\t0' ]]
+}
+
 # Runs when a new prompt appears. Offers another try if a suggestion just failed.
 _meant_line_init() {
   emulate -L zsh
   if [[ -z $BUFFER && -n $_meant_pending_request && -n $_meant_pending_command ]]; then
+    # Sensitive-looking input, malformed output, and helper errors all fail closed.
+    if ! _meant_correction_is_clear; then
+      _meant_pending_request='' _meant_pending_command=''
+      return 0
+    fi
     # Prepare the complete note before activating its answers. ZLE redraws after
     # this hook returns, so the drain in _meant_wait_for_key is still pre-visible.
     _meant_show_note normal $'\n  Save this correction for future suggestions? ' key y/N \

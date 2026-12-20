@@ -45,6 +45,24 @@ class CorrectionStorageTest(unittest.TestCase):
     def save(self, request, command):
         return self.save_raw(request.encode("utf-8") + b"\0" + command.encode("utf-8"))
 
+    def sensitive_raw(self, value, module=MODULE):
+        """Check sensitivity without putting either field in process arguments."""
+        return subprocess.run(
+            ["/usr/bin/perl", str(module), "--sensitive"],
+            input=value,
+            capture_output=True,
+            env=self.env,
+            timeout=15,
+        )
+
+    def sensitive(self, request, command, module=MODULE):
+        return self.sensitive_raw(request.encode("utf-8") + b"\0" + command.encode("utf-8"), module)
+
+    def assert_sensitive_result(self, result, expected):
+        self.assertEqual(result.stdout, expected, result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(result.returncode, 0)
+
     def assert_saved(self, request, command):
         result = self.save(request, command)
         self.assertEqual(result.stdout, b"ok\n", result.stderr.decode("utf-8", "replace"))
@@ -70,6 +88,82 @@ class CorrectionStorageTest(unittest.TestCase):
     def write_rows(self, rows):
         self.file.parent.mkdir(parents=True, mode=0o700)
         self.file.write_bytes(b"".join(json.dumps(row).encode("utf-8") + b"\n" for row in rows))
+
+    def test_sensitive_safe_pair_is_clear(self):
+        result = self.sensitive("list files", "ls -la")
+
+        self.assert_sensitive_result(result, b"clear\n")
+
+    def test_sensitive_recognized_credential_in_each_field(self):
+        credential = "sk-ant-" + "a1B2" * 6
+        pairs = {
+            "request": (f"call claude with {credential}", "ls -la"),
+            "command": ("list files", f"echo '{credential}'"),
+        }
+        for field, (request, command) in pairs.items():
+            with self.subTest(field=field):
+                self.assert_sensitive_result(self.sensitive(request, command), b"sensitive\n")
+
+    def test_sensitive_placeholder_value_in_each_field(self):
+        password = "Winter2026!"
+        pairs = {
+            "request": (f"extract it with password {password}", "ls -la"),
+            "command": ("list files", f"echo '{password}'"),
+        }
+        for field, (request, command) in pairs.items():
+            with self.subTest(field=field):
+                self.assert_sensitive_result(self.sensitive(request, command), b"sensitive\n")
+
+    def test_sensitive_invalid_input_fails_closed(self):
+        invalid_inputs = {
+            "empty input": b"",
+            "missing command": b"request",
+            "empty command": b"request\0",
+            "empty request": b"\0command",
+            "both empty": b"\0",
+            "extra field": b"request\0command\0extra",
+            "extra empty field": b"request\0command\0",
+            "invalid UTF-8": b"request\0\xff",
+        }
+        for name, value in invalid_inputs.items():
+            with self.subTest(kind=name):
+                self.assert_sensitive_result(self.sensitive_raw(value), b"sensitive\n")
+
+    def test_sensitive_missing_word_list_fails_closed(self):
+        helper_dir = self.home / "helper-without-vocab"
+        helper_dir.mkdir()
+        module = helper_dir / "corrections.pl"
+        module.write_bytes(MODULE.read_bytes())
+        (helper_dir / "mask.pl").write_bytes((ROOT / "lib" / "mask.pl").read_bytes())
+        request = "list files"
+        command = "ls -la"
+
+        result = self.sensitive(request, command, module)
+
+        self.assert_sensitive_result(result, b"sensitive\n")
+        for value in (request, command):
+            self.assertNotIn(value.encode("utf-8"), result.stdout)
+            self.assertNotIn(value.encode("utf-8"), result.stderr)
+
+    def test_sensitive_check_does_not_touch_storage(self):
+        row = {"request": "keep", "command": "keep this"}
+        self.write_rows([row])
+        before = self.file.read_bytes()
+
+        self.assert_sensitive_result(self.sensitive("list files", "ls -la"), b"clear\n")
+
+        self.assertEqual(self.file.read_bytes(), before)
+
+    def test_sensitive_output_does_not_echo_values(self):
+        credential = "sk-ant-" + "a1B2" * 6
+        password = "Winter2026!"
+
+        result = self.sensitive(f"call claude with {credential}", f"echo '{password}'")
+
+        self.assert_sensitive_result(result, b"sensitive\n")
+        for value in (credential, password):
+            self.assertNotIn(value.encode("utf-8"), result.stdout)
+            self.assertNotIn(value.encode("utf-8"), result.stderr)
 
     def test_round_trip_and_permissions(self):
         request = "show \"quotes\"\tand \\slashes\nwith café and ☃"

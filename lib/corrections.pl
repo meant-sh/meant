@@ -1,10 +1,10 @@
 #!/usr/bin/perl
 # Store personal cookbook examples in a user-only JSON Lines file.
 #
-# As a library, this provides correction_file(), correction_examples(), and
-# save_correction(). As a script with --save, it reads two nonempty UTF-8 fields
-# separated by one NUL on standard input. Standard input keeps personal values
-# out of the process list.
+# As a library, this provides correction_file(), correction_examples(),
+# save_correction(), and correction_is_sensitive(). As a script with --save or
+# --sensitive, it reads two nonempty UTF-8 fields separated by one NUL on
+# standard input. Standard input keeps personal values out of the process list.
 
 use strict;
 use warnings;
@@ -16,6 +16,8 @@ use File::Basename qw(dirname);
 use File::Path qw(make_path);
 use File::Temp qw(tempfile);
 use JSON::PP ();
+
+require(dirname(__FILE__) . '/mask.pl');
 
 my $JSON = JSON::PP->new->utf8->canonical;
 my $READ_WARNING = 'Some personal examples could not be read';
@@ -172,17 +174,35 @@ sub save_correction {
     return $finished ? ($ok, $reason) : (0, 'cannot save personal example');
 }
 
+sub correction_is_sensitive {
+    my ($request, $command) = @_;
+    my $sensitive = 0;
+    my $finished = eval {
+        for my $field ($request, $command) {
+            my ($masked, $values) = mask($field);
+            if (!defined $masked || ref $values ne 'HASH' || %$values || $masked ne $field) {
+                $sensitive = 1;
+                last;
+            }
+        }
+        1;
+    };
+    return 1 unless $finished;
+    return $sensitive;
+}
+
 sub run_corrections {
     binmode STDIN;
     binmode STDOUT;
-    if (@ARGV != 1 || $ARGV[0] ne '--save') {
+    if (@ARGV != 1 || ($ARGV[0] ne '--save' && $ARGV[0] ne '--sensitive')) {
         print "fail\tinvalid arguments\n";
         return;
     }
+    my $sensitive = $ARGV[0] eq '--sensitive';
     my $input = do { local $/; <STDIN> } // '';
     my @fields = split /\0/, $input, -1;
     if (@fields != 2 || !length $fields[0] || !length $fields[1]) {
-        print "fail\tinvalid input\n";
+        print $sensitive ? "sensitive\n" : "fail\tinvalid input\n";
         return;
     }
 
@@ -193,7 +213,11 @@ sub run_corrections {
         1;
     };
     if (!$decoded) {
-        print "fail\tinvalid UTF-8\n";
+        print $sensitive ? "sensitive\n" : "fail\tinvalid UTF-8\n";
+        return;
+    }
+    if ($sensitive) {
+        print correction_is_sensitive($request, $command) ? "sensitive\n" : "clear\n";
         return;
     }
     my ($ok, $reason) = save_correction($request, $command);

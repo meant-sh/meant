@@ -330,7 +330,11 @@ Don't put made-up users, hosts or folders in an entry unless its request names t
 
 ### Using personal cookbook examples
 
-When a correction succeeds, `meant.plugin.zsh` keeps the original request and final command until the next prompt. It shows both values in the save question. Only `y` typed after that question calls `lib/corrections.pl --save`. The two values arrive on standard input, separated by one NUL. See [the consent requirements](PRD.md#functional-requirements).
+When a correction succeeds, `meant.plugin.zsh` keeps the original request and final command until the next prompt. Before showing the save question, it sends both values on standard input to `lib/corrections.pl --sensitive`, separated by one NUL. The helper loads `mask()` from `lib/mask.pl` and checks both decoded fields. It prints `sensitive` if either field has a recognized credential, any placeholder values, or any other modification. Invalid UTF-8, invalid fields, missing word lists, and detector errors also print `sensitive`. The helper prints only `sensitive` or `clear`, never either field or a masked value.
+
+The plugin proceeds only when the helper exits with status 0 and prints exactly `clear` followed by one newline. Any other output or a helper failure clears both pending fields and returns to an ordinary prompt without a note or consent keymap. Only `y` typed after the visible question calls `lib/corrections.pl --save`. The two values arrive on standard input, separated by one NUL. See [the consent requirements](PRD.md#functional-requirements).
+
+A sensitivity check does not read or write the personal file. Existing saved examples stay unchanged. Detection is best effort, so false positives can suppress safe corrections and missed secrets can still be saved.
 
 The helper writes plaintext JSON Lines to `~/.local/share/meant/corrections.jsonl`. Each row has a request and command:
 

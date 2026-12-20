@@ -40,6 +40,13 @@ _meant_wait_for_key() {
 """
 
 
+FAIL_SENSITIVITY_CHECK = r"""
+_meant_correction_is_clear() {
+  return 1
+}
+"""
+
+
 def generation(shell):
     """Return the last completed prompt observed by the test shell."""
     return int((shell.home / "pending-generation").read_text())
@@ -87,11 +94,16 @@ def review(shell):
     return tmux("capture-pane", "-p", "-J").rstrip()
 
 
-def start_correction(shell, request="show me the commits", command="echo five commitss"):
+def run_correction(shell, request="show me the commits", command="echo five commitss"):
     edited_suggestion(shell, request)
     replace_line(shell, command)
     after = generation(shell)
     shell.key("Enter")
+    return after
+
+
+def start_correction(shell, request="show me the commits", command="echo five commitss"):
+    after = run_correction(shell, request, command)
     shown = shell.wait(QUESTION)
     pair = pending(shell, after=after)
     return shown, pair
@@ -133,6 +145,21 @@ def saved_examples(shell):
     if not path.exists():
         return None
     return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def check_suppressed_correction(label, shell, request, command, output):
+    run_correction(shell, request, command)
+    ran_once = printed(shell, output) and shell.screen().splitlines().count(output) == 1
+    ready = ordinary_prompt(shell)
+    check(f"{label}runs once without a save question or personal file",
+          ran_once and ready and QUESTION not in shell.screen()
+          and not (shell.home / CORRECTIONS).exists(), shell)
+
+    after = generation(shell)
+    shell.enter("echo prompt works")
+    check(f"{label}leaves the next ordinary command working",
+          printed(shell, "prompt works"), shell)
+    check_pending(f"{label}clears both pending fields", shell, after=after)
 
 
 def consent_smoke(shell, label):
@@ -328,6 +355,24 @@ def main():
     check("an unsuccessful multiline construct has no save question or file",
           QUESTION not in s.screen() and not (s.home / CORRECTIONS).exists(), s)
 
+    credential = "sk-ant-" + "a1B2" * 6
+    password = "Winter2026!"
+    sensitive_cases = [
+        ("a recognized credential in the request ",
+         f"call claude with {credential}", "echo five commitss", "five commitss"),
+        ("a recognized credential in the command ",
+         "show me the commits", f"echo '{credential}'", credential),
+        ("a placeholder-producing password in the request ",
+         f"show the secretfile with password {password}", "echo five commitss", "five commitss"),
+        ("a placeholder-producing password in the command ",
+         "show me the commits", f"echo '{password}'", password),
+    ]
+    for label, request, command, output in sensitive_cases:
+        check_suppressed_correction(label, Shell(after=OBSERVER), request, command, output)
+
+    check_suppressed_correction("a sensitivity helper failure ", Shell(after=OBSERVER + FAIL_SENSITIVITY_CHECK),
+                                "show me the commits", "echo five commitss", "five commitss")
+
     consent_smoke(Shell(after=OBSERVER), "")
 
     for key, label in (("Enter", "Enter"), ("n", "n"), ("Escape", "Esc")):
@@ -383,8 +428,8 @@ def main():
               {"request": "show me the commits", "command": "echo five commitss"}
           ], s)
 
-    request = "please review " + "request-" * 22 + "without shortening it"
-    command = "printf '%s\\n' '# " + "corrected-comment-" * 14 + "'"
+    request = "please review " + "commits " * 15 + "without shortening it"
+    command = "echo " + "commits " * 19 + "commits"
     s = Shell(after=OBSERVER)
     shown, pair = start_correction(s, request, command)
     visible = review(s)
