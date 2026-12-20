@@ -2,9 +2,11 @@
 # Store personal cookbook examples in a user-only JSON Lines file.
 #
 # As a library, this provides correction_file(), correction_examples(),
-# save_correction(), and correction_is_sensitive(). As a script with --save or
-# --sensitive, it reads two nonempty UTF-8 fields separated by one NUL on
-# standard input. Standard input keeps personal values out of the process list.
+# save_correction(), ensure_correction_file(), and correction_is_sensitive(). As
+# a script with --save or --sensitive, it reads two nonempty UTF-8 fields
+# separated by one NUL on standard input. Standard input keeps personal values
+# out of the process list. The --ensure mode prepares the file without reading
+# standard input.
 
 use strict;
 use warnings;
@@ -91,6 +93,59 @@ sub prepare_correction_directory {
         return 0 if $errors && @$errors;
     }
     return chmod 0700, $directory;
+}
+
+sub ensure_correction_file_unlocked {
+    return (0, 'home unavailable') unless ($ENV{HOME} // '') ne '';
+
+    my $file = correction_file();
+    my $directory = dirname($file);
+    return (0, 'cannot prepare personal directory')
+        unless prepare_correction_directory($directory);
+
+    # Saves and preparation share this lock so a save cannot replace the file
+    # between its type check and chmod.
+    my $lock_path = "$file.lock";
+    if (lstat $lock_path) {
+        return (0, 'unsupported lock file') if -l _ || !-f _;
+    }
+    elsif ($! != ENOENT) {
+        return (0, 'cannot inspect lock file');
+    }
+    return (0, 'cannot open lock file')
+        unless sysopen(my $lock_fh, $lock_path, O_RDWR | O_CREAT | O_NOFOLLOW, 0600);
+    return (0, 'unsupported lock file') unless S_ISREG((stat $lock_fh)[2]);
+    return (0, 'cannot secure lock file') unless chmod 0600, $lock_fh;
+    return (0, 'cannot lock personal examples') unless flock($lock_fh, LOCK_EX);
+
+    my $file_fh;
+    if (lstat $file) {
+        return (0, 'unsupported personal file') if -l _ || !-f _;
+        # O_NONBLOCK prevents a FIFO swapped in after lstat from blocking the
+        # open. It has no effect on regular files.
+        return (0, 'cannot open personal file')
+            unless sysopen($file_fh, $file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    }
+    elsif ($! == ENOENT) {
+        return (0, 'cannot create personal file')
+            unless sysopen($file_fh, $file, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    }
+    else {
+        return (0, 'cannot inspect personal examples');
+    }
+    return (0, 'unsupported personal file') unless S_ISREG((stat $file_fh)[2]);
+    return (0, 'cannot secure personal file') unless chmod 0600, $file_fh;
+    return (0, 'cannot close personal file') unless close $file_fh;
+    return (1, '');
+}
+
+sub ensure_correction_file {
+    my ($ok, $reason);
+    my $finished = eval {
+        ($ok, $reason) = ensure_correction_file_unlocked();
+        1;
+    };
+    return $finished ? ($ok, $reason) : (0, 'cannot prepare personal file');
 }
 
 sub save_correction_unlocked {
@@ -194,6 +249,11 @@ sub correction_is_sensitive {
 sub run_corrections {
     binmode STDIN;
     binmode STDOUT;
+    if (@ARGV == 1 && $ARGV[0] eq '--ensure') {
+        my ($ok, $reason) = ensure_correction_file();
+        print $ok ? "ok\n" : "fail\t$reason\n";
+        return;
+    }
     if (@ARGV != 1 || ($ARGV[0] ne '--save' && $ARGV[0] ne '--sensitive')) {
         print "fail\tinvalid arguments\n";
         return;

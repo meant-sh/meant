@@ -45,6 +45,20 @@ class CorrectionStorageTest(unittest.TestCase):
     def save(self, request, command):
         return self.save_raw(request.encode("utf-8") + b"\0" + command.encode("utf-8"))
 
+    def ensure(self, value=b"", env=None):
+        return subprocess.run(
+            ["/usr/bin/perl", str(MODULE), "--ensure"],
+            input=value,
+            capture_output=True,
+            env=self.env if env is None else env,
+            timeout=15,
+        )
+
+    def assert_ensure_result(self, result, expected):
+        self.assertEqual(result.stdout, expected, result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(result.returncode, 0)
+
     def sensitive_raw(self, value, module=MODULE):
         """Check sensitivity without putting either field in process arguments."""
         return subprocess.run(
@@ -208,6 +222,113 @@ class CorrectionStorageTest(unittest.TestCase):
             {(row["request"], row["command"]) for row in rows},
             set(pairs),
         )
+
+    def test_ensure_creates_empty_file_and_permissions(self):
+        private_input = b"private request\0private command"
+
+        result = self.ensure(private_input)
+
+        self.assert_ensure_result(result, b"ok\n")
+        self.assertEqual(self.file.read_bytes(), b"")
+        self.assertEqual(stat.S_IMODE(self.file.parent.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        self.assertNotIn(private_input, result.stdout)
+
+    def test_ensure_preserves_existing_and_malformed_bytes(self):
+        contents = {
+            "valid JSON": b'{"request":"keep","command":"keep this"}\n',
+            "malformed text": b'not json\n{"request":\n',
+            "unterminated final line": b'{"request":"last","command":"no newline"}',
+        }
+        self.file.parent.mkdir(parents=True)
+        for name, expected in contents.items():
+            with self.subTest(kind=name):
+                self.file.write_bytes(expected)
+
+                self.assert_ensure_result(self.ensure(), b"ok\n")
+
+                self.assertEqual(self.file.read_bytes(), expected)
+
+    def test_ensure_tightens_existing_permissions(self):
+        expected = b'{"request":"keep","command":"keep this"}\n'
+        self.file.parent.mkdir(parents=True, mode=0o777)
+        self.file.parent.chmod(0o777)
+        self.file.write_bytes(expected)
+        self.file.chmod(0o666)
+
+        self.assert_ensure_result(self.ensure(), b"ok\n")
+
+        self.assertEqual(stat.S_IMODE(self.file.parent.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
+        self.assertEqual(self.file.read_bytes(), expected)
+
+    def test_ensure_refuses_symlink_and_special_file(self):
+        self.file.parent.mkdir(parents=True)
+        target = self.home / "existing-target.jsonl"
+        target_bytes = b'{"request":"private","command":"keep this"}\n'
+        target.write_bytes(target_bytes)
+        self.file.symlink_to(target)
+
+        with self.subTest(kind="symbolic link"):
+            result = self.ensure()
+            self.assert_ensure_result(result, b"fail\tunsupported personal file\n")
+            self.assertTrue(self.file.is_symlink())
+            self.assertEqual(target.read_bytes(), target_bytes)
+            self.assertNotIn(target_bytes, result.stdout)
+
+        self.file.unlink()
+        self.file.mkdir()
+        with self.subTest(kind="directory"):
+            self.assert_ensure_result(self.ensure(), b"fail\tunsupported personal file\n")
+            self.assertTrue(self.file.is_dir())
+
+        self.file.rmdir()
+        os.mkfifo(self.file)
+        with self.subTest(kind="FIFO"):
+            self.assert_ensure_result(self.ensure(), b"fail\tunsupported personal file\n")
+            self.assertTrue(stat.S_ISFIFO(self.file.lstat().st_mode))
+
+    def test_ensure_requires_home_and_reports_fixed_errors(self):
+        for name, home in (("unset", None), ("empty", "")):
+            with self.subTest(kind=name):
+                env = self.env.copy()
+                if home is None:
+                    env.pop("HOME")
+                else:
+                    env["HOME"] = home
+
+                result = self.ensure(env=env)
+
+                self.assert_ensure_result(result, b"fail\thome unavailable\n")
+
+        private_bytes = b"private directory blocker 8f4c2d"
+        self.file.parent.parent.mkdir(parents=True)
+        self.file.parent.write_bytes(private_bytes)
+        result = self.ensure()
+        self.assert_ensure_result(result, b"fail\tcannot prepare personal directory\n")
+        self.assertNotIn(private_bytes, result.stdout)
+        self.assertNotIn(private_bytes, result.stderr)
+
+    def test_ensure_and_concurrent_save_preserve_pair(self):
+        pair = ("concurrent request", "concurrent command")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            ensure_future = pool.submit(self.ensure)
+            save_future = pool.submit(self.save, *pair)
+            ensure_result = ensure_future.result(timeout=20)
+            save_result = save_future.result(timeout=20)
+
+        self.assert_ensure_result(ensure_result, b"ok\n")
+        self.assertEqual(save_result.stdout, b"ok\n", save_result.stderr.decode("utf-8", "replace"))
+        self.assertEqual(save_result.stderr, b"")
+        self.assertEqual(
+            self.examples(),
+            {
+                "examples": [{"request": pair[0], "command": pair[1]}],
+                "warning": "",
+            },
+        )
+        self.assertEqual(stat.S_IMODE(self.file.parent.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o600)
 
     def test_symlink_and_malformed_file_fail_closed(self):
         self.file.parent.mkdir(parents=True)
