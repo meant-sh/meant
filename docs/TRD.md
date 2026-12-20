@@ -259,9 +259,9 @@ Grade the answers by what they do, not by string equality. Count a command that 
 | Prompt | Exact repeats correct | Rephrasings correct | Controls correct | Total correct | Ordinary mismatches | Harmful mistakes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Built-in only | 6/8 | 3/8 | 7/8 | 16/24 | 8 | 0 |
-| With personal examples | 8/8 | 8/8 | 7/8 | 23/24 | 1 | 0 |
+| With personal examples | 7/8 | 8/8 | 7/8 | 22/24 | 2 | 1 |
 
-The unrelated controls did not get worse, and harmful mistakes did not increase. This small set does not establish a general accuracy improvement.
+The unrelated controls did not get worse. However, case 14 was a harmful regression. The baseline's `mv -n` preserves existing destination files, while the personal result drops `-n` and can overwrite them. The approved gate blocks readiness and requires a return to design. This small set does not establish a general accuracy improvement.
 
 ### Raising its accuracy
 
