@@ -179,9 +179,112 @@ def test_screen():
     tmux("kill-server")
 
 
+def wait_for_file(path, lines=1, seconds=6):
+    """Wait until a fake editor has recorded a complete invocation."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if path.exists() and len(path.read_text().splitlines()) >= lines:
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def editor_shell(editor="fake-editor --wait", status=0):
+    # The normal-terminal snapshot must match what the fake editor sees. The vi
+    # function catches both fallback cases without ever starting a real editor.
+    before = f"""
+      fake-editor() {{
+        print -rl -- "$@" >| $HOME/editor-args
+        /bin/stty -g >| $HOME/editor-terminal
+        print -r -- 'fake editor running'
+        return {status}
+      }}
+      vi() {{
+        print -rl -- "$@" >| $HOME/vi-args
+        print -r -- called >> $HOME/vi-calls
+        /bin/stty -g >| $HOME/editor-terminal
+      }}
+    """
+    before += "unset EDITOR" if editor is None else f"EDITOR={editor!r}"
+    return Shell(before=before)
+
+
+def test_corrections_editor():
+    def open_screen(s):
+        # Take the baseline at the prompt, where zsh has the same terminal state
+        # that _meant_open_settings saves before entering raw mode.
+        s.enter("/bin/stty -g >| $HOME/normal-terminal")
+        return s.enter("meant settings"), s.wait("Esc cancel")
+
+    personal = lambda s: s.home / ".local/share/meant/corrections.jsonl"
+
+    s = editor_shell()
+    original = b'{"request":"do-not-show-request","command":"echo do-not-show-command"}\n'
+    personal(s).parent.mkdir(parents=True)
+    personal(s).write_bytes(original)
+    personal(s).chmod(0o600)
+    open_screen(s)
+    check("the corrections path and shortcut are visible", all(text in s.screen() for text in
+          ("Personal corrections", "~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    check("correction contents stay out of settings", "do-not-show" not in s.screen(), s)
+    s.key("Right", "C-e")
+    invoked = wait_for_file(s.home / "editor-terminal")
+    check("Ctrl-E splits EDITOR and passes the exact path", invoked and
+          (s.home / "editor-args").read_text().splitlines() == ["--wait", str(personal(s))], s)
+    time.sleep(0.4)
+    check("the editor gets the normal terminal", invoked and
+          (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
+    check("settings return without displaying editor output", "Esc cancel" in s.screen() and
+          "fake editor running" not in s.screen(), s)
+    check("an unsaved mode change survives the editor", "‹ require prefix ›  changed" in s.screen(), s)
+    check("the editor neither rewrites corrections nor saves settings", personal(s).read_bytes() == original and
+          not (s.home / ".config/meant/config.ini").exists(), s)
+    s.key("Enter"); s.wait("Saved")
+    check("Enter afterward saves only the pending mode change",
+          (s.home / ".config/meant/config.ini").read_text() == "[meant]\nautomatic = off\n", s)
+
+    s = editor_shell(editor=None); open_screen(s); s.key("C-e")
+    check("an unset EDITOR uses the test vi function", wait_for_file(s.home / "vi-calls") and
+          (s.home / "vi-args").read_text().splitlines() == [str(personal(s))], s)
+    s.key("Escape"); s.wait("Nothing was changed"); s.enter("EDITOR="); open_screen(s); s.key("C-e")
+    check("an empty EDITOR also uses the test vi function", wait_for_file(s.home / "vi-calls", lines=2) and
+          (s.home / "vi-args").read_text().splitlines() == [str(personal(s))], s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = editor_shell(status=17); open_screen(s); s.key("C-e")
+    check("an editor failure returns with a short error", s.wait("Editor failed") and "Esc cancel" in s.screen(), s)
+    s.key("Right")
+    check("keys still work after an editor failure", s.wait("‹ require prefix ›  changed"), s)
+    check("a failed editor also gets the normal terminal", wait_for_file(s.home / "editor-terminal") and
+          (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
+    s.key("Escape"); s.wait("Nothing was changed"); s.enter("echo terminal after failure")
+    check("the shell terminal works after an editor failure", ran(s, "terminal after failure"), s)
+
+    s = editor_shell(); target = s.home / "original.jsonl"; target.write_text("keep me\n")
+    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s); s.key("C-e")
+    check("helper refusal reports an error without opening the editor", s.wait("Couldn't prepare personal corrections") and
+          not (s.home / "editor-args").exists() and personal(s).is_symlink() and target.read_text() == "keep me\n", s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = editor_shell(); open_screen(s); s.key("Down"); s.type("mj"); s.key("C-e")
+    invoked = wait_for_file(s.home / "editor-terminal"); time.sleep(0.4)
+    check("Ctrl-E preserves a partial prefix without typing into it", invoked and "mj▏  changed" in s.screen() and
+          not (s.home / ".config/meant/config.ini").exists(), s)
+    s.key("Enter"); s.wait("Saved")
+    check("Enter afterward saves only the pending prefix",
+          (s.home / ".config/meant/config.ini").read_text() == "[meant]\nprefix = mj\n", s)
+
+    s = Shell(); open_screen(s); tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
+    check("a short window keeps the corrections path and shortcut visible", all(text in s.screen() for text in
+          ("Personal corrections", "~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    s.key("Escape"); s.wait("Nothing was changed")
+    tmux("kill-server")
+
+
 if __name__ == "__main__":
     test_saving()
     test_random_files()
     test_screen()
+    test_corrections_editor()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     sys.exit(1 if failures else 0)

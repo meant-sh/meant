@@ -246,7 +246,8 @@ _meant_open_settings() {
 }
 
 # Set REPLY to the key the user pressed: up, down, left, right, enter, escape,
-# delete, clear, redraw, or the character itself. Fails if the terminal is gone.
+# delete, clear, redraw, edit-corrections, or the character itself. Fails if the
+# terminal is gone.
 _meant_read_key() {
   emulate -L zsh
   local key rest
@@ -261,6 +262,7 @@ _meant_read_key() {
   case $key in
     ($'\n'|$'\r') REPLY=enter ;;
     ($'\C-c') REPLY=escape ;;
+    ($'\C-e') REPLY=edit-corrections ;;
     ($'\C-?'|$'\C-h') REPLY=delete ;;
     ($'\C-u') REPLY=clear ;;
     ($'\t') REPLY=down ;;
@@ -293,12 +295,47 @@ _meant_handle_settings_key() {
     (down) (( selected = selected < $#_meant_rows ? selected + 1 : 1 )) ;;
     (enter) _meant_start_saving ;;
     (escape) mode=canceled ;;
+    (edit-corrections) _meant_open_corrections_editor ;;
     (left|right) _meant_change_choice $row $key ;;
     (*)
       if [[ $row == 'meant prefix' ]]; then _meant_type_prefix "$key"
       elif [[ $key == r ]]; then values[$row]=$_meant_row_defaults[$row]
       fi ;;
   esac
+}
+
+# Open the real personal file, then come back with every unsaved setting intact.
+# This function shares old_terminal, problem, values, originals, and selected with
+# _meant_open_settings. The helper only prepares the path; it never reads it out.
+_meant_open_corrections_editor() {
+  emulate -L zsh
+  local file=$HOME/.local/share/meant/corrections.jsonl
+  local prepared
+  if ! prepared=$(/usr/bin/perl "$_meant_dir/lib/corrections.pl" --ensure 2>/dev/null) || [[ $prepared != ok ]]; then
+    problem="Couldn't prepare personal corrections."
+    return 1
+  fi
+
+  # = splits EDITOR at whitespace, so an option such as --wait stays an argument.
+  # No eval means the editor setting is never run as shell code.
+  local editor=${EDITOR:-vi}
+  local -a editor_command=( ${=editor} )
+  (( $#editor_command )) || editor_command=(vi)
+  local -i editor_status=0
+  {
+    # Give the editor the screen, cursor, wrapping, and terminal settings it had
+    # when the settings screen opened.
+    print -n '\e[?7h\e[?25h\e[?1049l'
+    /bin/stty $old_terminal
+    "${editor_command[@]}" "$file"
+    editor_status=$?
+  } always {
+    # An editor can fail or be interrupted. Settings always gets its screen and
+    # raw key-reading mode back before the next draw.
+    /bin/stty -echo -icanon -isig
+    print -n '\e[?1049h\e[?25l\e[?7l'
+  }
+  (( editor_status == 0 )) || problem='Editor failed. Your changes are still here.'
 }
 
 # Move a row to its next or previous value, going around at the ends.
@@ -388,25 +425,48 @@ _meant_draw_settings() {
     output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
   done
 
+  (( roomy )) && output+=('')
+  output+=("  ${bold}Personal corrections$normal")
+  output+=("  ${quiet}~/.local/share/meant/corrections.jsonl$normal")
+
   row=$_meant_rows[selected]
   local message keys
+  local -i show_message=$roomy
   _meant_value_help $row "$values[$row]"; message=$REPLY style=''
-  if [[ $row == 'meant prefix' ]] && _meant_prefix_problem "$values[$row]"; then message=$REPLY style=$danger; fi
-  [[ $row == *' destructive' && $values[$row] == allow ]] && style=$danger
-  [[ -n $problem ]] && message=$problem style=$danger
-  keys='↑↓ choose   ←→ change   r reset to default   Enter save   Esc cancel'
-  [[ $row == 'meant prefix' ]] && keys='↑↓ choose   type to change   Ctrl-U clear   Enter save   Esc cancel'
+  if [[ $row == 'meant prefix' ]] && _meant_prefix_problem "$values[$row]"; then
+    message=$REPLY style=$danger show_message=1
+  fi
+  if [[ $row == *' destructive' && $values[$row] == allow ]]; then style=$danger show_message=1; fi
+  if [[ -n $problem ]]; then message=$problem style=$danger show_message=1; fi
+  if [[ $row == 'meant prefix' ]]; then
+    keys='↑↓ choose   type to change   Ctrl-U clear   Enter save'
+  else
+    keys='↑↓ choose   ←→ change   r reset to default   Enter save'
+  fi
+  if (( roomy )); then keys+='   Ctrl-E edit corrections   Esc cancel'
+  else keys+='   Esc cancel'; fi
   if [[ $mode == confirming ]]; then
     message='🛑 If you allow this, Enter runs commands from the model even if they are detected as destructive. The model makes mistakes, and deleted files may be gone for good.'
-    style=$danger keys='y save   any other key go back'
+    style=$danger keys='y save   any other key go back' show_message=1
   fi
 
-  output+=('')
-  local -a reply
-  _meant_wrap "${(V)message}" $(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
-  for value in "${reply[@]}"; do output+=("  $style$value$normal"); done
-  (( roomy )) && output+=('')
-  output+=("  $quiet$keys$normal")
+  # Ordinary value help is optional in a short window. Warnings and errors stay.
+  # Short windows put keys first so the path and Ctrl-E never get clipped.
+  local -a reply=() message_lines=() key_lines=()
+  if (( show_message )); then
+    _meant_wrap "${(V)message}" $(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
+    for value in "${reply[@]}"; do message_lines+=("  $style$value$normal"); done
+  fi
+  _meant_wrap "$keys" $(( COLUMNS - 4 ))
+  for value in "${reply[@]}"; do key_lines+=("  $quiet$value$normal"); done
+  if (( ! roomy )) && [[ $mode != confirming ]]; then
+    key_lines+=("  ${quiet}Ctrl-E edit corrections$normal")
+  fi
+  if (( roomy )); then
+    output+=('' "${message_lines[@]}" '' "${key_lines[@]}")
+  else
+    output+=("${key_lines[@]}" "${message_lines[@]}")
+  fi
 
   # Draw over the old screen instead of clearing it first, which would flicker.
   # \e[K clears the rest of a line and \e[J everything below.

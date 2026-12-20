@@ -43,6 +43,18 @@ When you add a setting, add a row for it there. Read it the same way as the code
 
 Save by writing a copy and moving it into place. Follow links first, because the config file is often a link into a dotfiles repo.
 
+### Opening personal corrections from settings
+
+The screen always shows `~/.local/share/meant/corrections.jsonl` and the Ctrl-E shortcut. `_meant_read_key()` maps Ctrl-E to `edit-corrections`. Handle it before row-specific input so it also works while someone is typing a custom prefix.
+
+Run `lib/corrections.pl --ensure` before starting an editor. Only its `ok` result permits the editor to open. Preparation creates the directory as mode 0700 and the file as mode 0600, tightens those modes on existing paths, and preserves existing bytes. It accepts malformed JSON without reading the entries into settings. Symbolic links and non-regular files are refused.
+
+Split `${EDITOR:-vi}` at whitespace without `eval`. Invoke the resulting command with its arguments followed by the personal file path. Open the actual file, never a temporary copy.
+
+Before invoking the editor, leave the alternate screen and restore the terminal state saved when settings opened. In an `always` block, restore raw key-reading mode and the alternate screen even if the editor fails. Report a short fixed error for preparation or editor failure. Don't change the selected row, saved originals, or unsaved values, and don't save the config file.
+
+After the editor closes, don't parse, validate or rewrite the personal file. Existing readers keep reporting malformed lines, and saving another correction keeps refusing to overwrite a malformed file.
+
 ### Showing the settings tip once
 
 The empty file `~/.local/state/meant/settings-tip-shown` records that the user has seen [the tip about settings](PRD.md#first-use). Delete it to see the tip again. If the file can't be created, don't show the tip, or it would come back with every suggestion.

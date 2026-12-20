@@ -22,7 +22,7 @@ Both masking sets have now been seen. Write a new one before trusting the score 
 
 ```sh
 python3 tests/plugin/test.py      # types into a real zsh, needs tmux
-python3 tests/plugin/settings_test.py   # the settings screen and saving, needs tmux
+python3 tests/plugin/settings_test.py   # settings, saving, and fake-editor round trips, needs tmux
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
 python3 tests/plugin/options_test.py   # finds the options of each command in a loop
@@ -30,6 +30,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 ```
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
+- `plugin/settings_test.py` uses fake editor commands and a test `vi` function to check the corrections editor round trip. It never opens a real editor.
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 

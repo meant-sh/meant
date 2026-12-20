@@ -15,7 +15,10 @@ meant.sh works without a config file. To change something, run `meant settings`.
   Model
     Wait for an answer               ‹ 10 seconds ›
 
-  ↑↓ choose   ←→ change   r reset to default   Enter save   Esc cancel
+  Personal corrections
+  ~/.local/share/meant/corrections.jsonl
+
+  ↑↓ choose   ←→ change   r reset to default   Enter save   Ctrl-E edit corrections   Esc cancel
 ```
 
 `meant --settings` works too.
@@ -133,6 +136,14 @@ Detection is best effort. It can suppress a safe correction, and it can miss a s
 meant.sh uses a saved pair only when you repeat the original request byte-for-byte after removing `meant`, `/meant`, or your chosen prefix. Differences in case, whitespace, punctuation, or wording exclude the pair. Corrections stay saved for later exact repeats. Rephrased requests use built-in examples only.
 
 Saved pairs go to `~/.local/share/meant/corrections.jsonl`. This is a plaintext file. Anyone or any process that can read it can read the requests and commands, so don't save a correction that contains a secret. The directory has mode 0700 and the file has mode 0600.
+
+To add, edit or delete individual entries, run `meant settings` and press Ctrl-E from any row. The screen shows the file path. Ctrl-E opens that file directly in `${EDITOR:-vi}`, which means the command in `$EDITOR` when it is nonempty and `vi` otherwise. Editor commands can include arguments, such as `code --wait`.
+
+Ctrl-E creates the file if it is missing. Preparation doesn't read or change existing entries. It also tightens the directory and file to the modes above. A symbolic link or anything other than a regular file is refused.
+
+Each line is one JSON object with `request` and `command` strings. You can open a malformed file to repair it. meant.sh doesn't validate or rewrite the file after editing. It ignores malformed lines when reading examples and shows a warning. Saving another correction fails without changing a malformed file.
+
+Ctrl-E doesn't save the config file. Any unsaved settings keep their values and stay marked as changed when the editor closes. Press Enter afterward to save those pending settings.
 
 Only local providers use saved examples. meant.sh never reads or sends this file for a remote provider.
 
