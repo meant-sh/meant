@@ -43,6 +43,7 @@ source "$_meant_dir/lib/trash.zsh"
 #   suggested  the user to run or cancel a suggestion
 #   failed     the user to run the line as typed, or change it
 #   retry      the user to ask for another command after one failed
+#   correction the user to consent to saving a successful edit
 typeset -g _meant_state=idle
 typeset -g _meant_line=''          # what the user typed
 typeset -g _meant_suggestion=''    # the command offered for it
@@ -117,6 +118,18 @@ _meant_is_failure() {
 # Runs when a new prompt appears. Offers another try if a suggestion just failed.
 _meant_line_init() {
   emulate -L zsh
+  if [[ -z $BUFFER && -n $_meant_pending_request && -n $_meant_pending_command ]]; then
+    # Keys typed while the corrected command ran are not consent. Only input
+    # arriving after this visible question can answer it.
+    local key
+    while read -s -t 0 -k 1 key; do :; done
+    _meant_wait_for_key correction
+    # (V) renders control characters visibly. Leave the fields whole so ZLE
+    # wraps them instead of hiding part of what a y would save.
+    _meant_show_note normal $'\n  Save this correction for future suggestions? ' key y/N \
+      normal $'\n  '"${(V)_meant_pending_request}"$'\n  → '"${(V)_meant_pending_command}"
+    return
+  fi
   (( _meant_ran_status )) && [[ -z $BUFFER ]] || return 0
   _meant_wait_for_key retry
   _meant_show_note normal "  That didn't work. " key Enter normal ' to try another command, or keep typing'
@@ -492,14 +505,25 @@ _meant_fail() {
   _meant_show_note normal $'\n  '"$1. " key Enter normal ' to run it as typed, ' key Esc normal ' to dismiss'
 }
 
-# Switch to a copy of the user's keys where only Esc, y and n differ.
+# Switch to a copy of the user's keys where only the answer keys differ.
 _meant_wait_for_key() {
   emulate -L zsh
   [[ $_meant_state == idle ]] && _meant_old_keymap=${KEYMAP:-main}
   _meant_state=$1
   bindkey -D _meant_pending 2>/dev/null
   bindkey -N _meant_pending $_meant_old_keymap
-  bindkey -M _meant_pending '^[' _meant_cancel y _meant_yes n _meant_no
+  if [[ $_meant_state == correction ]]; then
+    # A printable key that is not an answer dismisses the question and then
+    # inserts itself. Specific answers below replace these generic bindings.
+    bindkey -M _meant_pending -R ' '-'~' _meant_correction_key
+    # UTF-8 arrives through zsh's high-byte range, written \M-^@ to \M-^?.
+    # Override its inherited self-insert bindings too, for keys such as é.
+    bindkey -M _meant_pending -R "\M-^@"-"\M-^?" _meant_correction_key
+    bindkey -M _meant_pending '^[' _meant_discard_correction '^M' _meant_discard_correction '^J' _meant_discard_correction \
+      y _meant_save_correction n _meant_discard_correction
+  else
+    bindkey -M _meant_pending '^[' _meant_cancel y _meant_yes n _meant_no
+  fi
   zle -K _meant_pending
 }
 
@@ -719,6 +743,40 @@ _meant_prepare_run() {
   if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
 }
 
+_meant_discard_correction() {
+  emulate -L zsh
+  [[ $_meant_state == correction ]] || return 0
+  _meant_pending_request='' _meant_pending_command=''
+  _meant_reset
+}
+
+_meant_correction_key() {
+  emulate -L zsh
+  [[ $_meant_state == correction ]] || return 0
+  _meant_discard_correction
+  zle self-insert
+}
+
+_meant_save_correction() {
+  emulate -L zsh
+  [[ $_meant_state == correction ]] || return 0
+  local request=$_meant_pending_request command=$_meant_pending_command
+  # The two fields travel on standard input, separated by NUL. Neither personal
+  # value appears in the helper's process arguments.
+  local result
+  result=$(print -rn -- "$request"$'\0'"$command" | /usr/bin/perl "$_meant_dir/lib/corrections.pl" --save 2>/dev/null)
+  local -a fields=("${(@ps:\t:)result}")
+  _meant_pending_request='' _meant_pending_command=''
+  _meant_reset
+  if [[ $fields[1] == ok ]]; then
+    _meant_show_note normal $'\n  Correction saved'
+  else
+    local reason='storage helper failed'
+    [[ $fields[1] == fail && -n $fields[2] ]] && reason=$fields[2]
+    _meant_show_note danger $'\n  Correction not saved: '"${(V)reason}"
+  fi
+}
+
 _meant_yes() {
   if [[ $_meant_state == suggested && $BUFFER == $_meant_suggestion ]] && (( _meant_needs_y )); then
     _meant_prepare_run
@@ -749,6 +807,9 @@ _meant_cancel() {
 zle -N _meant_yes
 zle -N _meant_no
 zle -N _meant_cancel
+zle -N _meant_discard_correction
+zle -N _meant_correction_key
+zle -N _meant_save_correction
 zle -N _meant_draw_note
 zle -N _meant_line_init
 # Keep whatever Enter did before, so other plugins that change it still work.
