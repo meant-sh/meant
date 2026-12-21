@@ -161,7 +161,10 @@ def test_screen():
     open_screen(s); s.key("Down", "Down", "Down"); s.type("r"); s.key("Enter"); s.wait("Saved"); check("r goes back to the default without asking", config(s).read_text() == "[fm]\ndestructive = block\n", s)
 
     s = Shell(config="[fm]\ntimeout = 45\n"); open_screen(s)
-    s.key("Up"); check("Up from the top goes to the bottom, with your own timeout", s.wait("❯ Wait for an answer") and "‹ 45 seconds ›" in s.screen(), s)
+    s.key("Up"); check("Up from the top selects the corrections action", s.wait("❯ Personal corrections") and
+                      "Open in editor" in s.screen(), s)
+    s.key("Up"); check("Up from the action reaches your own timeout", s.wait("❯ Wait for an answer") and
+                      "‹ 45 seconds ›" in s.screen(), s)
     s.key("Right"); check("the next choice is in order", s.wait("‹ 60 seconds ›"), s)
     s.key("Left"); check("and yours stays on offer", s.wait("‹ 45 seconds ›") and "changed" not in s.screen(), s)
     tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
@@ -259,36 +262,52 @@ def test_corrections_editor():
     personal(s).write_bytes(original)
     personal(s).chmod(0o600)
     open_screen(s)
-    check("the corrections path and shortcut are visible", all(text in s.screen() for text in
-          ("Personal corrections", "~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    check("the corrections path is visible without Ctrl-E", all(text in s.screen() for text in
+          ("Personal corrections", "~/.local/share/meant/corrections.jsonl")) and "Ctrl-E" not in s.screen(), s)
     check("correction contents stay out of settings", "do-not-show" not in s.screen(), s)
-    s.key("Right", "C-e")
+    s.key("Up")
+    check("Up from the first row selects Personal corrections", s.wait("❯ Personal corrections") and
+          all(text in s.screen() for text in ("Open in editor", "Enter open editor")), s)
+    s.key("Left", "Right"); s.type("r")
+    check("left, right and reset leave the action unchanged", "❯ Personal corrections" in s.screen() and
+          "Open in editor" in s.screen() and "changed" not in s.screen(), s)
+    s.key("Down")
+    check("Down from the action wraps to the first row", s.wait("❯ Mode"), s)
+    s.key("Right", "Down"); s.type("mj"); s.key("C-e"); time.sleep(0.4)
+    check("Ctrl-E opens nothing and leaves a prefix unchanged", not (s.home / "editor-args").exists() and
+          not (s.home / "vi-calls").exists() and "mj▏  changed" in s.screen() and "Ctrl-E" not in s.screen(), s)
+    s.key("Up", "Up")
+    check("the action keeps pending mode and prefix edits", s.wait("❯ Personal corrections") and
+          "‹ require prefix ›  changed" in s.screen() and "mj  changed" in s.screen(), s)
+    s.key("Enter")
     invoked = wait_for_file(s.home / "editor-terminal")
-    check("Ctrl-E splits EDITOR and passes the exact path", invoked and
+    check("Enter splits EDITOR and passes the exact path", invoked and
           (s.home / "editor-args").read_text().splitlines() == ["--wait", str(personal(s))], s)
     time.sleep(0.4)
     check("the editor gets the normal terminal", invoked and
           (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
-    check("settings return without displaying editor output", "Esc cancel" in s.screen() and
-          "fake editor running" not in s.screen(), s)
-    check("an unsaved mode change survives the editor", "‹ require prefix ›  changed" in s.screen(), s)
+    check("settings return to the action without editor output", "❯ Personal corrections" in s.screen() and
+          "Esc cancel" in s.screen() and "fake editor running" not in s.screen(), s)
+    check("unsaved mode and prefix changes survive the editor", "‹ require prefix ›  changed" in s.screen() and
+          "mj  changed" in s.screen(), s)
     check("the editor neither rewrites corrections nor saves settings", personal(s).read_bytes() == original and
-          not (s.home / ".config/meant/config.ini").exists(), s)
-    s.key("Enter"); s.wait("Saved")
-    check("Enter afterward saves only the pending mode change",
-          (s.home / ".config/meant/config.ini").read_text() == "[meant]\nautomatic = off\n", s)
+          not config(s).exists(), s)
+    s.key("Down", "Down", "Enter"); s.wait("Saved")
+    check("Enter on an actual setting saves pending values without action config",
+          config(s).read_text() == "[meant]\nautomatic = off\nprefix = mj\n" and
+          "[action]" not in config(s).read_text(), s)
 
-    s = editor_shell(editor=None); open_screen(s); s.key("C-e")
+    s = editor_shell(editor=None); open_screen(s); s.key("Up", "Enter")
     check("an unset EDITOR uses the test vi function", wait_for_file(s.home / "vi-calls") and
           (s.home / "vi-args").read_text().splitlines() == [str(personal(s))], s)
-    s.key("Escape"); s.wait("Nothing was changed"); s.enter("EDITOR="); open_screen(s); s.key("C-e")
+    s.key("Escape"); s.wait("Nothing was changed"); s.enter("EDITOR="); open_screen(s); s.key("Up", "Enter")
     check("an empty EDITOR also uses the test vi function", wait_for_file(s.home / "vi-calls", lines=2) and
           (s.home / "vi-args").read_text().splitlines() == [str(personal(s))], s)
     s.key("Escape"); s.wait("Nothing was changed")
 
-    s = editor_shell(status=17); open_screen(s); s.key("C-e")
+    s = editor_shell(status=17); open_screen(s); s.key("Up", "Enter")
     check("an editor failure returns with a short error", s.wait("Editor failed") and "Esc cancel" in s.screen(), s)
-    s.key("Right")
+    s.key("Down", "Right")
     check("keys still work after an editor failure", s.wait("‹ require prefix ›  changed"), s)
     check("a failed editor also gets the normal terminal", wait_for_file(s.home / "editor-terminal") and
           (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
@@ -296,47 +315,43 @@ def test_corrections_editor():
     check("the shell terminal works after an editor failure", ran(s, "terminal after failure"), s)
 
     s = editor_shell(); target = s.home / "original.jsonl"; target.write_text("keep me\n")
-    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s); s.key("C-e")
+    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s); s.key("Up", "Enter")
     check("helper refusal reports an error without opening the editor", s.wait("Couldn't prepare personal corrections") and
           not (s.home / "editor-args").exists() and personal(s).is_symlink() and target.read_text() == "keep me\n", s)
     s.key("Escape"); s.wait("Nothing was changed")
 
-    s = editor_shell(); open_screen(s); s.key("Down"); s.type("mj"); s.key("C-e")
-    invoked = wait_for_file(s.home / "editor-terminal"); time.sleep(0.4)
-    check("Ctrl-E preserves a partial prefix without typing into it", invoked and "mj▏  changed" in s.screen() and
-          not (s.home / ".config/meant/config.ini").exists(), s)
-    s.key("Enter"); s.wait("Saved")
-    check("Enter afterward saves only the pending prefix",
-          (s.home / ".config/meant/config.ini").read_text() == "[meant]\nprefix = mj\n", s)
-
-    s = Shell(); open_screen(s); tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
-    check("a short window keeps the corrections path and shortcut visible", all(text in s.screen() for text in
-          ("Personal corrections", "~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
+    check("a short window keeps the selected action and path visible", all(text in s.screen() for text in
+          ("❯ Personal corrections", "Open in editor", "~/.local/share/meant/corrections.jsonl")) and
+          "Ctrl-E" not in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
 
     for status in (0, 17):
         s = editor_shell(status=status, changes_terminal=True); open_screen(s)
-        before = terminal_state(s); s.key("C-e"); invoked = wait_for_file(s.home / "editor-terminal"); time.sleep(0.4)
+        before = terminal_state(s); s.key("Up", "Enter"); invoked = wait_for_file(s.home / "editor-terminal"); time.sleep(0.4)
         check(f"an editor with status {status} cannot leave other terminal modes changed",
               invoked and terminal_state(s) == before, s)
         s.key("Escape"); s.wait("Nothing was changed")
 
-    s = Shell(); open_screen(s); tmux("resize-window", "-x", "50", "-y", "12"); time.sleep(1.2)
-    check("a 12-line window keeps the path and Ctrl-E visible", all(text in s.screen() for text in
-          ("~/.local/share/meant/corrections.jsonl", "Ctrl-E edit corrections")), s)
+    s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "50", "-y", "12"); time.sleep(1.2)
+    check("a 12-line window keeps the selected action and path visible", all(text in s.screen() for text in
+          ("❯ Personal corrections", "Open in editor", "~/.local/share/meant/corrections.jsonl")) and
+          "Ctrl-E" not in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
 
     s = editor_shell(); target = s.home / "original.jsonl"; target.write_text("keep me\n")
-    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s)
-    tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2); s.key("C-e")
-    check("a 13-line window shows helper refusal and Ctrl-E", s.wait("Couldn't prepare personal corrections") and
-          "Ctrl-E edit corrections" in s.screen(), s)
+    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s); s.key("Up")
+    tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2); s.key("Enter")
+    check("a 13-line window shows the action, path and helper refusal", s.wait("Couldn't prepare personal corrections") and
+          all(text in s.screen() for text in ("❯ Personal corrections", "~/.local/share/meant/corrections.jsonl")) and
+          "Ctrl-E" not in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
 
-    s = editor_shell(status=17); open_screen(s); tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2)
-    s.key("C-e")
-    check("a 13-line window shows editor failure and Ctrl-E", s.wait("Editor failed") and
-          "Ctrl-E edit corrections" in s.screen(), s)
+    s = editor_shell(status=17); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "50", "-y", "13"); time.sleep(1.2)
+    s.key("Enter")
+    check("a 13-line window shows the action, path and editor failure", s.wait("Editor failed") and
+          all(text in s.screen() for text in ("❯ Personal corrections", "~/.local/share/meant/corrections.jsonl")) and
+          "Ctrl-E" not in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
 
     s = Shell(); open_screen(s); s.key("Down", "Down", "Down", "Left", "Enter"); s.wait("y save")
@@ -359,22 +374,23 @@ def test_corrections_editor():
     check("y saves after resizing shows the complete warning",
           config(s).read_text() == "[fm]\ndestructive = allow\n", s)
 
-    s = Shell(); open_screen(s); tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2)
+    s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2)
     lines = s.screen().splitlines()
     path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
     visible_path = "".join(line.strip() for line in lines[path_start:path_start + 3]) if path_start >= 0 else ""
     visible_text = " ".join(s.screen().split())
-    check("a 20 by 14 window wraps the whole path and Ctrl-E",
+    check("a 20 by 14 window keeps the selected action and whole path",
           visible_path == "~/.local/share/meant/corrections.jsonl" and
-          "Ctrl-E edit corrections" in visible_text, s)
+          "❯ Personal corrections" in visible_text and "Open in editor" in visible_text and "Ctrl-E" not in visible_text, s)
     s.key("Escape"); s.wait("Nothing was changed")
 
-    s = Shell(); open_screen(s); tmux("resize-window", "-x", "30", "-y", "14"); time.sleep(1.2)
+    s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "30", "-y", "14"); time.sleep(1.2)
     lines = s.screen().splitlines()
     path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
     visible_path = "".join(line.strip() for line in lines[path_start:path_start + 2]) if path_start >= 0 else ""
-    check("a narrow window wraps the whole path and keeps Ctrl-E",
-          visible_path == "~/.local/share/meant/corrections.jsonl" and "Ctrl-E edit corrections" in s.screen(), s)
+    check("a narrow window keeps the selected action and whole path",
+          visible_path == "~/.local/share/meant/corrections.jsonl" and "❯ Personal corrections" in s.screen() and
+          "Open in editor" in s.screen() and "Ctrl-E" not in s.screen(), s)
     s.key("Escape"); s.wait("Nothing was changed")
     tmux("kill-server")
 

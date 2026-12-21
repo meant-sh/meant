@@ -5,20 +5,23 @@
 
 # ---- The settings -------------------------------------------------------------
 
-# Each row of the screen, in order. A row's name is "section key", which is also
-# where its value lives in the config file.
+# Each row of the screen, in order. A config row's name is "section key", which
+# is also where its value lives. An action row has a fixed value and never reads
+# or writes the config file.
 typeset -ga _meant_rows
 _meant_rows=(
   'meant automatic' 'meant prefix' 'meant project_context'
   'fm destructive' 'meant destructive' 'fm timeout'
+  'action corrections'
 )
 
 # The heading to show above a row.
 typeset -gA _meant_row_headings
 _meant_row_headings=(
-  'meant automatic' 'When to help'
-  'fm destructive'  'When a command is detected as destructive'
-  'fm timeout'      'Model'
+  'meant automatic'   'When to help'
+  'fm destructive'    'When a command is detected as destructive'
+  'fm timeout'        'Model'
+  'action corrections' 'Personal corrections'
 )
 
 typeset -gA _meant_row_labels
@@ -29,6 +32,7 @@ _meant_row_labels=(
   'fm destructive'        'If the model wrote it'
   'meant destructive'     "If it's a fixed typo"
   'fm timeout'            'Wait for an answer'
+  'action corrections'    'Personal corrections'
 )
 
 typeset -gA _meant_row_defaults
@@ -39,13 +43,24 @@ _meant_row_defaults=(
   'fm destructive'        block
   'meant destructive'     confirm
   'fm timeout'            10
+  'action corrections'    open
 )
+
+# Succeed for an action row, which has no value in the config file.
+_meant_is_action_row() {
+  emulate -L zsh
+  [[ $1 == 'action corrections' ]]
+}
 
 # Set REPLY to the value a row has now. A missing or unusable value counts as
 # the default, the same as when meant.sh reads the setting to use it.
 _meant_current_value() {
   emulate -L zsh
   local row=$1
+  if _meant_is_action_row "$row"; then
+    REPLY=$_meant_row_defaults[$row]
+    return
+  fi
   _meant_setting ${=row}    # = splits the name into its section and key
   case $row in
     ('meant automatic'|'meant project_context') [[ $REPLY == off ]] || REPLY=on ;;
@@ -80,6 +95,7 @@ _meant_value_text() {
     ('fm timeout=1') REPLY='1 second' ;;
     ('fm timeout='*) REPLY="$2 seconds" ;;
     ('meant prefix=') REPLY='not set' ;;
+    ('action corrections=open') REPLY='Open in editor' ;;
     (*) REPLY=$2 ;;
   esac
 }
@@ -100,6 +116,7 @@ _meant_value_help() {
     ('fm destructive=confirm') REPLY='Only y runs a command detected as destructive. Other commands from the model run with Enter.' ;;
     (*' destructive=allow') REPLY='Enter runs every command, even one detected as destructive. Those still show a warning.' ;;
     ('fm timeout='*) REPLY='How long to wait for the model before giving up. You can always press Ctrl-C to stop waiting.' ;;
+    ('action corrections=open') REPLY='Open ~/.local/share/meant/corrections.jsonl in ${EDITOR:-vi}. Unsaved settings stay here and are not saved.' ;;
   esac
 }
 
@@ -248,8 +265,7 @@ _meant_open_settings() {
 }
 
 # Set REPLY to the key the user pressed: up, down, left, right, enter, escape,
-# delete, clear, redraw, edit-corrections, or the character itself. Fails if the
-# terminal is gone.
+# delete, clear, redraw, or the character itself. Fails if the terminal is gone.
 _meant_read_key() {
   emulate -L zsh
   local key rest
@@ -264,7 +280,6 @@ _meant_read_key() {
   case $key in
     ($'\n'|$'\r') REPLY=enter ;;
     ($'\C-c') REPLY=escape ;;
-    ($'\C-e') REPLY=edit-corrections ;;
     ($'\C-?'|$'\C-h') REPLY=delete ;;
     ($'\C-u') REPLY=clear ;;
     ($'\t') REPLY=down ;;
@@ -295,9 +310,11 @@ _meant_handle_settings_key() {
   case $key in
     (up) (( selected = selected > 1 ? selected - 1 : $#_meant_rows )) ;;
     (down) (( selected = selected < $#_meant_rows ? selected + 1 : 1 )) ;;
-    (enter) _meant_start_saving ;;
+    (enter)
+      if _meant_is_action_row "$row"; then _meant_open_corrections_editor
+      else _meant_start_saving
+      fi ;;
     (escape) mode=canceled ;;
-    (edit-corrections) _meant_open_corrections_editor ;;
     (left|right) _meant_change_choice $row $key ;;
     (*)
       if [[ $row == 'meant prefix' ]]; then _meant_type_prefix "$key"
@@ -388,6 +405,7 @@ _meant_try_to_save() {
   local row
   local -a changes=()
   for row in "${_meant_rows[@]}"; do
+    _meant_is_action_row "$row" && continue
     [[ $values[$row] != $originals[$row] ]] && changes+=("$row" "$values[$row]")
   done
   if (( ! $#changes )); then mode=canceled
@@ -405,14 +423,14 @@ _meant_draw_settings() {
   [[ -n $NO_COLOR ]] && bold='' quiet='' accent='' danger='' normal=''
 
   # Short windows leave out empty lines and optional headings to make room for
-  # the path, shortcut, and errors. Keep the destructive heading except when a
-  # very small window needs that line for the shortcut.
+  # the action, path, and errors. Keep the destructive heading except when a
+  # very small window needs that line for required content.
   local -i roomy=$(( LINES >= 24 ))
   local -i focused_confirmation=0
   (( ! roomy )) && [[ $mode == confirming ]] && focused_confirmation=1
   local -i compact=$(( LINES <= 13 || COLUMNS < 40 ))
   [[ -n $problem ]] && compact=1
-  local -i omit_title=$(( LINES <= 13 ))
+  local -i omit_title=$(( LINES <= 13 || COLUMNS <= 20 ))
   local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
   local -a output=() personal_lines=()
   (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
@@ -430,7 +448,9 @@ _meant_draw_settings() {
     fi
 
     _meant_value_text $row "$values[$row]"
-    value="‹ $REPLY ›"
+    if _meant_is_action_row "$row"; then value=$REPLY
+    else value="‹ $REPLY ›"
+    fi
     marker=' ' style='' changed=''
     if [[ $row == $_meant_rows[selected] ]]; then
       marker='❯' style=$accent
@@ -439,13 +459,36 @@ _meant_draw_settings() {
       value=$REPLY
     fi
     [[ $values[$row] != $originals[$row] ]] && changed="  ${quiet}changed$normal"
+    if _meant_is_action_row "$row"; then
+      # Keep both action words and its value visible instead of clipping them.
+      if (( COLUMNS >= 51 )); then
+        # (r:32:) pads the label with spaces to 32 columns.
+        output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
+      elif (( COLUMNS >= 39 )); then
+        output+=("  $style$marker $_meant_row_labels[$row] ${(V)value}$normal$changed")
+      elif (( COLUMNS >= 24 )); then
+        output+=("  $style$marker ${(V)_meant_row_labels[$row]}$normal$changed"
+                 "    $style${(V)value}$normal")
+      else
+        # At 20 columns the label itself fills a line, so the marker needs one too.
+        output+=("  $style$marker$normal")
+        if (( COLUMNS <= 20 )); then
+          # Leave the right edge unused, where the last character would be clipped.
+          output+=("${style}Personal$normal$changed" "${style}corrections$normal"
+                   "$style${(V)value}$normal")
+
+        else
+          output+=("$style${(V)_meant_row_labels[$row]}$normal$changed" "$style${(V)value}$normal")
+        fi
+      fi
+      continue
+    fi
     # (r:32:) pads the label with spaces to 32 columns.
     output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
   done
 
   if (( ! focused_confirmation )); then
     (( roomy )) && output+=('')
-    (( roomy || ! compact )) && output+=("  ${bold}Personal corrections$normal")
     # The path has no spaces, so wrap it by character instead of using _meant_wrap.
     # [1,path_width] takes the next slice and [path_width+1,-1] keeps the rest.
     local personal_path='~/.local/share/meant/corrections.jsonl'
@@ -468,13 +511,14 @@ _meant_draw_settings() {
   fi
   if [[ $row == *' destructive' && $values[$row] == allow ]]; then style=$danger show_message=1; fi
   if [[ -n $problem ]]; then message=$problem style=$danger show_message=1; fi
-  if [[ $row == 'meant prefix' ]]; then
+  if _meant_is_action_row "$row"; then
+    keys='↑↓ choose   Enter open editor'
+  elif [[ $row == 'meant prefix' ]]; then
     keys='↑↓ choose   type to change   Ctrl-U clear   Enter save'
   else
     keys='↑↓ choose   ←→ change   r reset to default   Enter save'
   fi
-  if (( roomy )); then keys+='   Ctrl-E edit corrections   Esc cancel'
-  else keys+='   Esc cancel'; fi
+  keys+='   Esc cancel'
   if [[ $mode == confirming ]]; then
     message='🛑 If you allow this, Enter runs commands from the model even if they are detected as destructive. The model makes mistakes, and deleted files may be gone for good.'
     style=$danger keys='y save   any other key go back' show_message=1
@@ -482,7 +526,7 @@ _meant_draw_settings() {
 
   # Ordinary value help is optional in a short window. Warnings and errors stay.
   # Confirmation text uses the full terminal width because every word is required.
-  local -a reply=() message_lines=() key_lines=() shortcut_lines=()
+  local -a reply=() message_lines=() key_lines=()
   local margin='  '
   local -i text_width=$(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
   local -i key_width=$(( COLUMNS - 4 )) mandatory_text_fits=1
@@ -507,10 +551,6 @@ _meant_draw_settings() {
     (( $#value <= key_width )) || mandatory_text_fits=0
     key_lines+=("$margin$quiet$value$normal")
   done
-  if (( ! roomy )) && [[ $mode != confirming ]]; then
-    _meant_wrap 'Ctrl-E edit corrections' $key_width
-    for value in "${reply[@]}"; do shortcut_lines+=("  $quiet$value$normal"); done
-  fi
 
   if [[ $mode == confirming ]]; then
     # Reserve the complete warning and its controls before any optional content.
@@ -521,11 +561,11 @@ _meant_draw_settings() {
     output+=("${personal_lines[@]}" '' "${message_lines[@]}" '' "${key_lines[@]}")
   else
     # General help is optional. Include the whole block only when it fits after
-    # the path, wrapped Ctrl-E shortcut, and any warning or error are reserved.
-    if (( $#output + $#personal_lines + $#shortcut_lines + $#message_lines + $#key_lines <= LINES )); then
-      output+=("${personal_lines[@]}" "${key_lines[@]}" "${shortcut_lines[@]}" "${message_lines[@]}")
+    # the action, path, and any warning or error are reserved.
+    if (( $#output + $#personal_lines + $#message_lines + $#key_lines <= LINES )); then
+      output+=("${personal_lines[@]}" "${key_lines[@]}" "${message_lines[@]}")
     else
-      output+=("${personal_lines[@]}" "${shortcut_lines[@]}" "${message_lines[@]}")
+      output+=("${personal_lines[@]}" "${message_lines[@]}")
     fi
   fi
 

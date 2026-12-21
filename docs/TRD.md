@@ -45,7 +45,9 @@ Save by writing a copy and moving it into place. Follow links first, because the
 
 ### Opening personal corrections from settings
 
-The screen always shows `~/.local/share/meant/corrections.jsonl` and the Ctrl-E shortcut. `_meant_read_key()` maps Ctrl-E to `edit-corrections`. Handle it before row-specific input so it also works while someone is typing a custom prefix.
+The final entry in `_meant_rows` is `action corrections`. It is an explicit non-config action with the fixed internal value `open` and the display text `Open in editor`. `_meant_is_action_row()` distinguishes it from config rows. `_meant_current_value()` returns its fixed value without calling `_meant_setting()`, and `_meant_try_to_save()` excludes it from config changes. Left/right have no choices, and reset keeps the fixed value.
+
+Enter on `action corrections` calls `_meant_open_corrections_editor()`. Enter on every other row retains the save and confirmation path. Ctrl-E has no special key mapping or dispatch. The screen always shows `~/.local/share/meant/corrections.jsonl`. Compact layouts keep the selected action and complete path before optional general help. They have no dedicated shortcut lines.
 
 Run `lib/corrections.pl --ensure` before starting an editor. Only its `ok` result permits the editor to open. Preparation creates the directory as mode 0700 and the file as mode 0600, tightens those modes on existing paths, and preserves existing bytes. It accepts malformed JSON without reading the entries into settings. Symbolic links and non-regular files are refused.
 
