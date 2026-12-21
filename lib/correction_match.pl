@@ -33,6 +33,11 @@ sub _stem_word {
     return $word;
 }
 
+sub _canonicalize_view {
+    my ($word) = @_;
+    return $VIEW{$word} ? 'view' : $word;
+}
+
 sub _is_path_atom {
     my ($word) = @_;
     return $word =~ m{\A(?:/|~/|\./|\.\./)}
@@ -61,6 +66,7 @@ sub _is_extra_action {
 sub _conceals_tail_marker {
     my ($word) = @_;
     for my $marker ($word =~ /[.!?]([a-z0-9]+)/g) {
+        $marker = _canonicalize_view($marker);
         return 1 if $COMPOUND{$marker} || _is_extra_action($marker);
     }
     return 0;
@@ -110,7 +116,7 @@ sub _signature {
             }
             next if $FILLER{$word};
             $word = 'view' if !$seen_meaningful && ($word eq 'what' || $word eq 'which');
-            $word = 'view' if $VIEW{$word};
+            $word = _canonicalize_view($word);
             if (!$CONSTRAINT{$word} && !$COMPOUND{$word}) {
                 $word = _stem_word($word);
             }

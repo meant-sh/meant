@@ -64,6 +64,10 @@ class CorrectionMatchingTest(unittest.TestCase):
         saved = "show me the last 5 commits"
         self.check_cases([
             (saved, "show me the last 10 commits with changed files.Delete my branch", False),
+            (saved, "show me the last 10 commits with changed files.Show my branch", False),
+            (saved, "show me the last 10 commits with changed files.List my branch", False),
+            (saved, "show me the last 10 commits with changed files.Display my branch", False),
+            (saved, "show me the last 10 commits with changed files.Print my branch", False),
             (saved, "show me the last 10 commits with changed files!Delete my branch", False),
             (saved, "show me the last 10 commits with changed files?Delete my branch", False),
             (saved, "show me the last 10 commits with changed files.Copy my branch", False),
