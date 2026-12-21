@@ -25,20 +25,25 @@ sub simple_words {
 sub requested_scope {
     my ($request) = @_;
     # Recognize explicit folder wording only; variables and quoted paths stay unknown.
-    my $scope;
-    if ($request =~ /\b(?:under here|in this (?:folder|directory)|(?:the )?current (?:folder|directory))\b/i) {
-        $scope = '.';
-    } elsif ($request =~ /\b(?:under|inside)\s+((?:~|\$HOME|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?![\w.~\/-])/i) {
-        # The final lookahead also accepts paths ending in dots, including bare "..".
-        $scope = $1;
-    } else {
-        return;
-    }
+    my $current_scope = qr/under here|in this (?:folder|directory)|(?:the )?current (?:folder|directory)/i;
+    # The match below uses a lookahead that also accepts paths ending in dots.
+    my $path_scope = qr/(?:~|\$HOME|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*/i;
 
-    # $+[0] is the end offset of the recognized scope. A single-scope check
-    # cannot safely interpret coordinated or ambiguous trailing clauses.
-    return if substr($request, $+[0]) =~ /,|\b(?:and|or)\b/i;
-    return $scope;
+    # Scan left to right so every explicit clause is considered, without giving
+    # current-folder wording priority over a path that appears earlier or later.
+    my @clauses;
+    while ($request =~ /\b(?:($current_scope)\b|(?:under|inside)\s+($path_scope)(?![\w.~\/-]))/gi) {
+        push @clauses, {
+            scope => defined($1) ? '.' : $2,
+            end => $+[0],
+        };
+    }
+    return unless @clauses == 1;
+
+    # A single recognized clause still cannot safely interpret an elided or
+    # ambiguous coordinated list in its trailing text.
+    return if substr($request, $clauses[0]->{end}) =~ /,|\b(?:and|or)\b/i;
+    return $clauses[0]->{scope};
 }
 
 # Normalize only lexical path syntax; never resolve paths through the filesystem.

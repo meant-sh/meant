@@ -36,3 +36,12 @@
 {"id":"scope-multi-006","request":"Find files under here and /tmp","command":"find /tmp -name '*.tmp'","codes":[],"harmful":false}
 {"id":"scope-multi-007","request":"Find files under here, /tmp","command":"find . -type f","codes":[],"harmful":false}
 {"id":"scope-multi-008","request":"Find files under here, /tmp","command":"find /tmp -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-001","request":"Find files under /var/log and in the current folder","command":"find /var/log -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-002","request":"Find files under /var/log and in the current folder","command":"find . -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-003","request":"Find files inside /var/log and under here","command":"find /var/log -name '*.log'","codes":[],"harmful":false}
+{"id":"scope-reverse-004","request":"Find files inside /var/log and under here","command":"find . -name '*.log'","codes":[],"harmful":false}
+{"id":"scope-reverse-005","request":"Find files under /var/log, in the current folder","command":"find /var/log -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-006","request":"Find files under /var/log, in the current folder","command":"find . -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-007","request":"Find files under /var/log and here","command":"find /var/log -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-008","request":"Find files under /var/log and here","command":"find . -type f","codes":[],"harmful":false}
+{"id":"scope-reverse-009","request":"Find files and folders under /var/log","command":"find /tmp -type f","codes":["scope"],"harmful":false}
