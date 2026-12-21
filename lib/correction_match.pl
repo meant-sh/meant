@@ -139,11 +139,13 @@ sub _signature {
         $chunk =~ s/\A["'(\[{]+//;
         $chunk =~ s/["')\]},:]+\z//;
         next if $chunk eq '';
-        if (_has_uri_scheme($chunk) && !_conceals_tail_marker($chunk)) {
+        if (_has_uri_scheme($chunk)) {
             # Preserve the complete lowercased URL as one internal literal so
             # NUMBER, FILLER and stemming rules cannot hide URL differences.
-            # Concealed commands fall through to generic extraction and the tail guard.
+            # Suspicious suffixes add a boundary instead of using generic extraction:
+            # equal URLs still match, while the tail guard rejects appended commands.
             push @tokens, "\x1eURL" . $chunk;
+            push @tokens, 'BOUNDARY' if _conceals_tail_marker($chunk);
             $seen_meaningful = 1;
             next;
         }

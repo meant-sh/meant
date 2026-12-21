@@ -83,6 +83,21 @@ class CorrectionMatchingTest(unittest.TestCase):
                 "FETCH HEADERS FROM HTTP://EXAMPLE.COM/ARCHIVE.TAR.GZ USING A HEAD REQUEST",
                 True,
             ),
+            (
+                "Fetch headers from http://example.com/archive.zip/1 using a HEAD request.",
+                "Fetch headers from http://example.com/archive.zip/2 using a HEAD request.",
+                False,
+            ),
+            (
+                "Fetch headers from http://the.zip using a HEAD request.",
+                "Fetch headers from http://a.zip using a HEAD request.",
+                False,
+            ),
+            (
+                "Fetch headers from http://example.com/archive.zip using a HEAD request.",
+                "FETCH HEADERS FROM HTTP://EXAMPLE.COM/ARCHIVE.ZIP USING A HEAD REQUEST",
+                True,
+            ),
         ])
 
     def test_trailing_constraints(self):
