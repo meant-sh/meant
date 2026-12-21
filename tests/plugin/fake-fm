@@ -12,6 +12,10 @@ if [[ "$*" == *'Answer only YES or NO'* ]]; then
   exit
 fi
 case $request in
+  (*'Personal corrections'*dropsummary*) print 'du -h /Applications' ;;
+  (*dropsummary*) print 'du -sh /Applications' ;;
+  (*'Personal corrections'*'the command must use import.sql'*) print 'psql -f import.sql' ;;
+  (*'Personal corrections'*'show recent commits in my work repo'*) print 'git -C ~/work log --oneline -5' ;;
   (*'Personal corrections'*keepinvalid*) print 'ls --by-magic' ;;
   (*keepinvalid*) print 'echo fallback' ;;
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;

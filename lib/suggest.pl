@@ -340,6 +340,40 @@ sub known_options {
     return $manual{$tool} = length $text > 300 ? \%options : undef;
 }
 
+# Option flags in a command, without quoted text or numeric arguments. Short
+# clusters become individual flags, while forms such as -8 have no letter flag.
+sub option_flags {
+    my ($command) = @_;
+    $command =~ s/'[^']*'|"(?:[^"\\]|\\.)*"/ _ /g;
+    my @flags;
+    while ($command =~ /(?<![\w-])(--[A-Za-z][\w-]*|-[A-Za-z]+)/ga) {
+        my $option = $1;
+        if ($option =~ /\A--/) {
+            push @flags, $option;
+        }
+        else {
+            push @flags, map { "-$_" } split //, substr($option, 1);
+        }
+    }
+    return @flags;
+}
+
+# The closest personal correction is last. Its flags are preferences, but its
+# numeric and path arguments may change, so compare option presence only.
+sub personal_option_problems {
+    my ($command, $examples) = @_;
+    my $saved;
+    for my $example (@$examples) {
+        $saved = $example->[1] if $example->[2] eq 'personal';
+    }
+    return unless defined $saved;
+
+    my %candidate = map { $_ => 1 } option_flags($command);
+    my %seen;
+    return map { "the command must preserve personal option $_" }
+        grep { !$candidate{$_} && !$seen{$_}++ } option_flags($saved);
+}
+
 # Compare a command's long options with the manual. Returns the command, with
 # misspelled options such as --maxcount corrected, and the problems left over.
 sub check_options {
@@ -505,6 +539,7 @@ sub suggest {
 
     ($command, my @problems) = check_options($command);
     push @problems, check_names($text, $command), check_project_names($command, $rules);
+    push @problems, personal_option_problems($command, \@examples) if $personal_path;
     if (@problems) {
         my $second_retry = retry_details($command, @problems);
         my $second_request = $personal_path
@@ -514,6 +549,7 @@ sub suggest {
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
             push @remaining, check_names($text, $second), check_project_names($second, $rules);
+            push @remaining, personal_option_problems($second, \@examples) if $personal_path;
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
