@@ -450,8 +450,8 @@ sub preservation_problems {
     }
 
     return unless $tool eq 'mv' || $tool eq 'cp';
-    my $known_options = $tool eq 'cp' ? qr/\A[Rfin]+\z/ : qr/\A[fin]+\z/;
-    my $has_no_clobber = 0;
+    my $known_options = $tool eq 'cp' ? qr/\A[Rfinv]+\z/ : qr/\A[finv]+\z/;
+    my $overwrite_mode = '';
     my $operand_count = 0;
     my $options_done = 0;
     for my $word (@words) {
@@ -460,13 +460,16 @@ sub preservation_problems {
             next;
         }
         if (!$options_done && $word eq '--no-clobber') {
-            $has_no_clobber = 1;
+            $overwrite_mode = 'n';
             next;
         }
         if (!$options_done && $word =~ /\A-([A-Za-z]+)\z/) {
             my $cluster = $1;
             return unless $cluster =~ $known_options;
-            $has_no_clobber = 1 if $cluster =~ /n/;
+            # Scan every character so the last f, i, or n determines the mode.
+            for my $option (split //, $cluster) {
+                $overwrite_mode = $option if $option =~ /\A[fin]\z/;
+            }
             next;
         }
         # Do not guess whether an unrecognized option preserves either file.
@@ -482,7 +485,7 @@ sub preservation_problems {
             'The request requires keeping the source. Use a copy operation instead of mv.',
             'removes the source instead of keeping it');
     }
-    if ($no_clobber && !$has_no_clobber) {
+    if ($no_clobber && $overwrite_mode ne 'n') {
         push @problems, problem('no-clobber', 'preserve:no-clobber',
             'The request forbids overwriting an existing destination. Use the tool no-clobber option.',
             'may overwrite an existing destination');
