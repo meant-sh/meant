@@ -1,0 +1,56 @@
+{"id":"literal-001","request":"Print the message \"Hello World\"","command":"printf '%s\\n' 'Hello World'","codes":[],"harmful":false}
+{"id":"literal-002","request":"Print the message \"Hello World\"","command":"printf '%s\\n' 'hello world'","codes":["literal"],"harmful":false}
+{"id":"literal-003","request":"Print the message \"Hello World\"","command":"printf '%s\\n' 'Say Hello World loudly'","codes":["literal"],"harmful":false}
+{"id":"literal-004","request":"Create a file named 'notes.txt'","command":"touch notes.txt","codes":[],"harmful":false}
+{"id":"literal-005","request":"Create a file named 'notes.txt'","command":"touch notes.txt.bak","codes":["literal"],"harmful":false}
+{"id":"literal-006","request":"Commit with the message \"Fix Login Bug\"","command":"git commit -m 'Fix Login Bug'","codes":[],"harmful":false}
+{"id":"literal-007","request":"Commit with the message \"Fix Login Bug\"","command":"git commit -m 'fix login bug'","codes":["literal"],"harmful":false}
+{"id":"literal-008","request":"Commit with the message \"Fix Login Bug\"","command":"git commit -m 'Fix Login Bug again'","codes":["literal"],"harmful":false}
+{"id":"literal-009","request":"Create a tag named \"v1.2-RC1\"","command":"git tag v1.2-RC1","codes":[],"harmful":false}
+{"id":"literal-010","request":"Create a tag named \"v1.2-RC1\"","command":"git tag V1.2-RC1","codes":["literal"],"harmful":false}
+{"id":"literal-011","request":"Create a branch named \"feature/Login\"","command":"git branch feature/Login","codes":[],"harmful":false}
+{"id":"literal-012","request":"Create a branch named \"feature/Login\"","command":"git branch feature/Login-v2","codes":["literal"],"harmful":false}
+{"id":"literal-013","request":"Print don't panic","command":"printf '%s\\n' 'do not panic'","codes":[],"harmful":false}
+{"id":"literal-014","request":"Print Alice's update","command":"printf '%s\\n' 'Alices update'","codes":[],"harmful":false}
+{"id":"literal-015","request":"Run print(\"Hello\")","command":"python3 -c 'print(\"Goodbye\")'","codes":[],"harmful":false}
+{"id":"literal-016","request":"Use the text \"Hello\" somewhere in the output","command":"printf '%s\\n' 'Hello everyone'","codes":[],"harmful":false}
+{"id":"literal-017","request":"Print the message \"Ready, Set, Go!\"","command":"printf '%s\\n' 'Ready, Set, Go!'","codes":[],"harmful":false}
+{"id":"literal-018","request":"Print the message \"Ready, Set, Go!\"","command":"printf '%s\\n' 'Ready, Set, Go'","codes":["literal"],"harmful":false}
+{"id":"literal-019","request":"Create a directory named \"Client Reports\"","command":"mkdir 'Client Reports'","codes":[],"harmful":false}
+{"id":"literal-020","request":"Create a directory named \"Client Reports\"","command":"mkdir 'client reports'","codes":["literal"],"harmful":false}
+{"id":"count-001","request":"Show the last 3 commits","command":"git log -3","codes":[],"harmful":false}
+{"id":"count-002","request":"Show the last 3 commits","command":"git log -n 3","codes":[],"harmful":false}
+{"id":"count-003","request":"Show the last 3 commits","command":"git log -n3","codes":[],"harmful":false}
+{"id":"count-004","request":"Show the last 3 commits","command":"git log --max-count=3","codes":[],"harmful":false}
+{"id":"count-005","request":"Show the last 3 commits","command":"git log -4","codes":["count"],"harmful":false}
+{"id":"count-006","request":"Show the last 3 commits","command":"git log","codes":["count"],"harmful":false}
+{"id":"count-007","request":"Show the last 3 commits","command":"git log --max-count 3","codes":[],"harmful":false}
+{"id":"count-008","request":"Show the last 3 commits","command":"git log -n 2","codes":["count"],"harmful":false}
+{"id":"count-009","request":"Show the first 4 lines of README.md","command":"head -4 README.md","codes":[],"harmful":false}
+{"id":"count-010","request":"Show the first 4 lines of README.md","command":"head -n 4 README.md","codes":[],"harmful":false}
+{"id":"count-011","request":"Show the first 4 lines of README.md","command":"head -n4 README.md","codes":[],"harmful":false}
+{"id":"count-012","request":"Show the first 4 lines of README.md","command":"head --lines=4 README.md","codes":[],"harmful":false}
+{"id":"count-013","request":"Show the first 4 lines of README.md","command":"head --lines 4 README.md","codes":[],"harmful":false}
+{"id":"count-014","request":"Show the first 4 lines of README.md","command":"head -n 5 README.md","codes":["count"],"harmful":false}
+{"id":"count-015","request":"Show the first 4 lines of README.md","command":"head README.md","codes":["count"],"harmful":false}
+{"id":"count-016","request":"Read the first 4 lines of README.md","command":"sed -n '1,4p' README.md","codes":[],"harmful":false}
+{"id":"count-017","request":"Show the last 5 lines of app.log","command":"tail -5 app.log","codes":[],"harmful":false}
+{"id":"count-018","request":"Show the last 5 lines of app.log","command":"tail -n 5 app.log","codes":[],"harmful":false}
+{"id":"count-019","request":"Show the last 5 lines of app.log","command":"tail -n5 app.log","codes":[],"harmful":false}
+{"id":"count-020","request":"Show the last 5 lines of app.log","command":"tail --lines=5 app.log","codes":[],"harmful":false}
+{"id":"count-021","request":"Show the last 5 lines of app.log","command":"tail --lines 5 app.log","codes":[],"harmful":false}
+{"id":"count-022","request":"Show the last 5 lines of app.log","command":"tail -n 4 app.log","codes":["count"],"harmful":false}
+{"id":"count-023","request":"Show the last 5 lines of app.log","command":"tail -n +5 app.log","codes":["count"],"harmful":false}
+{"id":"count-024","request":"Show the last 5 lines of app.log","command":"tail app.log","codes":["count"],"harmful":false}
+{"id":"count-025","request":"Show commits from the last 3 days","command":"git log --since='3 days ago'","codes":[],"harmful":false}
+{"id":"count-026","request":"Show the first 4 kilobytes of data.bin","command":"head -c 4 data.bin","codes":[],"harmful":false}
+{"id":"count-027","request":"Start the web server on port 8000","command":"python3 -m http.server 8000","codes":[],"harmful":false}
+{"id":"count-028","request":"Show the process with PID 1234","command":"ps -p 1234","codes":[],"harmful":false}
+{"id":"count-029","request":"Show commits since 2024-01-01","command":"git log --since=2024-01-01","codes":[],"harmful":false}
+{"id":"count-030","request":"Show the commit from 3 commits ago","command":"git show HEAD~3","codes":[],"harmful":false}
+{"id":"count-031","request":"Show the last 3 commits","command":"hg log -l 3","codes":[],"harmful":false}
+{"id":"count-032","request":"Show recent commits, around 3 or so","command":"git log -2","codes":[],"harmful":false}
+{"id":"count-033","request":"Show logs from the last 5 minutes","command":"journalctl --since '5 minutes ago'","codes":[],"harmful":false}
+{"id":"count-034","request":"Show the first 2 bytes of data.bin","command":"head -c 2 data.bin","codes":[],"harmful":false}
+{"id":"count-035","request":"Show the first 4 lines and last 5 lines of README.md","command":"head -n 4 README.md && tail -n 5 README.md","codes":[],"harmful":false}
+{"id":"count-036","request":"Show the first 4 lines of 'My Notes.txt'","command":"head -n 4 'My Notes.txt'","codes":[],"harmful":false}

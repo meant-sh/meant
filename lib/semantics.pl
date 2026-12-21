@@ -493,6 +493,135 @@ sub preservation_problems {
     return @problems;
 }
 
+sub literal_problems {
+    my ($request, $command) = @_;
+
+    # A quote next to a word character is an apostrophe or concatenation, not
+    # a standalone requested value. Controls and shell interpolation syntax
+    # are outside this deliberately small literal language.
+    my @values;
+    while ($request =~ /(?<![A-Za-z0-9_])(?:"([^"\x00-\x1F\x7F\$`\\]{1,200})"|'([^'\x00-\x1F\x7F\$`\\]{1,200})')(?![A-Za-z0-9_])/g) {
+        my $value = defined($1) ? $1 : $2;
+        my ($start, $end) = ($-[0], $+[0]);
+        my $before = substr($request, 0, $start);
+        my $after = substr($request, $end);
+
+        # The description must be in the same unquoted phrase as the value.
+        # Also recognize forms such as 'use "..." as the commit message'.
+        my $described = $before =~ /\b(?:message|label|name|named|labelled|labeled)\b[^"'\r\n.!?;]*\z/i;
+        $described ||= $after =~ /\A\s*(?:as|for|is)\s+(?:the\s+)?(?:[A-Za-z-]+\s+){0,2}(?:message|label|name)\b/i;
+        push @values, $value if $described;
+    }
+    return unless @values;
+
+    my @words = simple_words($command);
+    return unless @words;
+    my $tool = $words[0];
+    # Script, shell, and query arguments are programs whose textual contents
+    # cannot establish whether the resulting command preserves a literal.
+    return if $tool =~ /\A(?:sed|[gm]?awk|nawk|perl|python(?:\d+(?:\.\d+)*)?|node(?:js)?|sh|zsh|bash|dash|fish|ksh|csh|tcsh|ruby|php|lua|jq|osascript|sqlite3|mysql|psql|eval|env|xargs|ssh)\z/;
+    return if grep { $_ eq '-exec' || $_ eq '-execdir' } @words;
+    # A variable can supply or extend any part of the eventual value.
+    return if index($command, '$') >= 0;
+
+    # shellwords understands concatenation, but a textual occurrence check
+    # does not. Decline every quoted form joined to the same shell word.
+    my $open_quote = '';
+    for my $index (0 .. length($command) - 1) {
+        my $character = substr($command, $index, 1);
+        if ($open_quote eq '') {
+            next if $character ne q{'} && $character ne q{"};
+            my $previous = $index ? substr($command, $index - 1, 1) : '';
+            return if $index && $previous !~ /\s/;
+            $open_quote = $character;
+        } elsif ($character eq $open_quote) {
+            my $next = substr($command, $index + 1, 1);
+            return if $next ne '' && $next !~ /\s/;
+            $open_quote = '';
+        }
+    }
+
+    my @problems;
+    for my $value (@values) {
+        my $quoted = quotemeta($value);
+        my $bounded = $command =~ /(?<![A-Za-z0-9_])$quoted(?![A-Za-z0-9_])/;
+        # A bounded substring can still be only part of a name or message
+        # (notes.txt.bak, or "Say Hello loudly"). Require a complete shell
+        # argument; echo's separate arguments jointly form its output.
+        my $present = grep { $_ eq $value } @words;
+        if (!$present && $tool eq 'echo' && @words > 1) {
+            $present = join(' ', @words[1 .. $#words]) eq $value;
+        }
+        next if $bounded && $present;
+
+        push @problems, problem('literal', "literal:$value",
+            "The command must preserve the exact requested value: $value",
+            'does not use the requested message or name');
+    }
+    return @problems;
+}
+
+sub count_problems {
+    my ($request, $command) = @_;
+
+    my @requested;
+    while ($request =~ /\b(?:last|latest|most recent|first|top)\s+([1-9])\s+(commits|lines)\b/gi) {
+        my ($count, $unit, $end) = ($1, lc($2), $+[0]);
+        next if substr($request, $end) =~ /\A\s+ago\b/i;
+        next if substr($request, $end) =~ /\A\s+(?:or\s+so|approximately|about)\b/i;
+        push @requested, { count => $count, unit => $unit };
+    }
+    # One simple command cannot unambiguously satisfy several count clauses.
+    return unless @requested == 1;
+    my ($count, $unit) = @{$requested[0]}{qw(count unit)};
+
+    my @words = simple_words($command);
+    return unless @words;
+    my $index;
+    my $long_option;
+    if ($unit eq 'commits') {
+        return unless @words >= 2 && $words[0] eq 'git' && $words[1] eq 'log';
+        $index = 2;
+        $long_option = '--max-count';
+    } else {
+        return unless $words[0] eq 'head' || $words[0] eq 'tail';
+        $index = 1;
+        $long_option = '--lines';
+    }
+
+    my ($seen_count, $actual_count) = (0, undef);
+    for (; $index < @words; $index++) {
+        my $word = $words[$index];
+        last if $word eq '--';
+
+        my $value;
+        if ($word eq '-n' || $word eq $long_option) {
+            return if $index == $#words;
+            $value = $words[++$index];
+        } elsif ($word =~ /\A-n(.+)\z/) {
+            $value = $1;
+        } elsif ($word =~ /\A\Q$long_option\E=(.*)\z/) {
+            $value = $1;
+        } elsif ($word =~ /\A-(\d+)\z/) {
+            $value = $1;
+        } else {
+            # Unknown options may consume values or change the output unit.
+            return if $word =~ /\A-./;
+            next;
+        }
+
+        # Repeated count options have tool-specific precedence; do not guess.
+        return if $seen_count;
+        $seen_count = 1;
+        $actual_count = $value;
+    }
+
+    return if $seen_count && $actual_count eq $count;
+    return problem('count', "count:$unit:$count",
+        "The request asks for exactly $count $unit. Preserve that output count in the appropriate option.",
+        'does not preserve the requested count');
+}
+
 # Unknown commands and wording deliberately produce no opinion.
 sub semantic_problems {
     my ($request, $command) = @_;
@@ -501,6 +630,8 @@ sub semantic_problems {
     push @problems, preview_problem($request, $command);
     push @problems, git_reset_problem($request, $command);
     push @problems, preservation_problems($request, $command);
+    push @problems, literal_problems($request, $command);
+    push @problems, count_problems($request, $command);
     return @problems;
 }
 
