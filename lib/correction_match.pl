@@ -75,6 +75,8 @@ sub _canonicalize_view {
 
 sub _is_path_atom {
     my ($word) = @_;
+    # URLs keep their scheme and host as task terms; only filesystem paths become PATH.
+    return 0 if $word =~ m{\A[a-z][a-z0-9+.-]*://};
     return $word =~ m{\A(?:/|~/|\./|\.\./)}
         || index($word, '/') >= 0
         || $word =~ /\A[a-z0-9_-]+(?:\.[a-z0-9]+)+\z/;
@@ -141,6 +143,14 @@ sub _signature {
             push @tokens, 'PATH';
             $seen_meaningful = 1;
             next;
+        }
+
+        # Keep a URI scheme out of ordinary stemming, which would turn https
+        # into http. The remaining URL text still contributes host words.
+        if ($chunk =~ /\A([a-z][a-z0-9+.-]*):\/\/(.*)\z/) {
+            push @tokens, $1;
+            $seen_meaningful = 1;
+            $chunk = $2;
         }
 
         for my $word ($chunk =~ /[a-z0-9]+/g) {

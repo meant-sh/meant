@@ -52,6 +52,14 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("list TODO comments excluding vendor", "List TODO comments excluding vendor.", True),
         ])
 
+    def test_url_schemes_and_hosts_remain_task_terms(self):
+        saved = "Fetch headers from http://example.com using a HEAD request."
+        self.check_cases([
+            (saved, "Fetch headers from https://example.com using a HEAD request.", False),
+            (saved, "FETCH HEADERS FROM HTTP://EXAMPLE.COM USING A HEAD REQUEST", True),
+            (saved, "Fetch headers from http://example.org using a HEAD request.", False),
+        ])
+
     def test_trailing_constraints(self):
         saved = "show me the last 5 commits"
         self.check_cases([
