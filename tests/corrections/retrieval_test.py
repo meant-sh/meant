@@ -293,8 +293,13 @@ class RetrievalTest(unittest.TestCase):
         key = lambda call: (call["args"], call["stdin"])
         self.assertEqual(sorted(personal_calls, key=key), sorted(baseline_calls, key=key))
 
-    def test_changed_git_ref_and_host_keep_builtin_only_prompt(self):
+    def test_changed_identities_keep_builtin_only_prompt(self):
         cases = (
+            (
+                "Display report-1 with line numbers.",
+                "Display report_1 with line numbers.",
+                "nl -ba report-1",
+            ),
             (
                 "show recent commits on origin/main",
                 "show recent commits on upstream/main",

@@ -85,7 +85,10 @@ sub _is_path_atom {
 
 sub _is_literal_atom {
     my ($word) = @_;
-    return index($word, '/') >= 0 || index($word, '.') >= 0;
+    # After URI and explicit-path handling, preserve punctuation and non-ASCII
+    # identity text as one atom. Pure alphabetic words still reach normal wording
+    # normalization; standalone integers were already typed as NUMBER.
+    return $word =~ /[^a-z0-9]/;
 }
 
 # Conservatively treat action-like suffixes as commands, even when they could be
@@ -161,19 +164,17 @@ sub _signature {
             next;
         }
         if (_is_literal_atom($chunk)) {
-            # Preserve ambiguous non-filesystem atoms as complete literals so
-            # punctuation-containing identities stay protected from NUMBER, FILLER
-            # and stemming normalization. Generic extraction separately keeps
-            # digit-only fragments literal, protecting embedded numeric name parts.
+            # Keep internal punctuation and non-ASCII text intact instead of letting
+            # generic extraction erase identity differences such as report-1/report_1.
             push @tokens, "\x1eLITERAL" . $chunk;
             push @tokens, 'BOUNDARY' if _conceals_command_marker($chunk);
             $seen_meaningful = 1;
             next;
         }
 
-        # Standalone integers were typed above. Digit-only fragments produced by
-        # splitting a larger identity must stay literal so HEAD~1 cannot match
-        # HEAD~2, and neither IPv6 nor attached-name digits become wildcards.
+        # Only ASCII alphanumeric chunks reach ordinary wording normalization.
+        # Standalone integers were typed above; attached letter/digit forms remain
+        # single tokens and cannot gain NUMBER wildcards.
         for my $word ($chunk =~ /[a-z0-9]+/g) {
             next if $FILLER{$word};
             $word = 'view' if !$seen_meaningful && ($word eq 'what' || $word eq 'which');

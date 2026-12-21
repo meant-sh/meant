@@ -59,8 +59,13 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("find files larger than 500 MB", "find files larger than 900 MB", True),
         ])
 
-    def test_embedded_numbers_and_attached_units_remain_literal(self):
+    def test_embedded_numbers_and_identity_punctuation_remain_literal(self):
         self.check_cases([
+            (
+                "Display report-1 with line numbers.",
+                "Display report_1 with line numbers.",
+                False,
+            ),
             ("::1", "::2", False),
             ("fe80::1", "fe80::2", False),
             ("2001:db8::1", "2001:db8::2", False),
@@ -68,7 +73,25 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("release-1", "release-2", False),
             ("report-1", "report-2", False),
             ("report_1", "report_2", False),
+            ("open café-1", "open café_1", False),
             ("find files larger than 500MB", "find files larger than 900MB", False),
+        ])
+
+    def test_same_identity_punctuation_surface_variations_match(self):
+        self.check_cases([
+            (
+                "Display 'report-1' with line numbers.",
+                "DISPLAY REPORT-1 WITH LINE NUMBERS",
+                True,
+            ),
+            (
+                "Display report_1 with line numbers.",
+                "DISPLAY REPORT_1 WITH LINE NUMBERS",
+                True,
+            ),
+            ("Show HEAD~1.", "show head~1", True),
+            ("Ping 2001:db8::1.", "PING 2001:DB8::1", True),
+            ("Open café-1.", "OPEN CAFÉ-1", True),
         ])
 
     def test_named_identities_and_implicit_paths_remain_literal(self):
