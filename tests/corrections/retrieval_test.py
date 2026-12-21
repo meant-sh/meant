@@ -180,19 +180,42 @@ class RetrievalTest(unittest.TestCase):
 
         self.assertEqual(self.selected(request), [[request, command, "personal"]])
 
-    def test_request_variations_are_excluded(self):
+    def test_surface_variations_are_eligible(self):
         request = "show recent commits in my work repo"
-        self.write_rows([{"request": request, "command": "git -C ~/work log"}])
-        variations = {
-            "rephrasing": "show latest commits in my work repo",
-            "case": request.upper(),
-            "leading space": " " + request,
-            "trailing space": request + " ",
-            "punctuation": request + ".",
-        }
+        command = "git -C ~/work log"
+        self.write_rows([{"request": request, "command": command}])
 
-        for kind, variation in variations.items():
-            with self.subTest(kind=kind):
+        for variation in (request.upper(), " " + request, request + " ", request + "."):
+            with self.subTest(variation=variation):
+                self.assertIn([request, command, "personal"], self.selected(variation))
+
+    def test_similar_task_and_trailing_constraints_are_eligible(self):
+        request = "show me the last 5 zzqcommits"
+        command = "git log -5 --format=preferred"
+        self.write_rows([{"request": request, "command": command}])
+        variations = (
+            "what are the last 5 zzqcommits",
+            "show me the last 10 zzqcommits",
+            "show me the last 10 zzqcommits by Alice",
+            "show me the last 10 zzqcommits with changed files",
+        )
+
+        for variation in variations:
+            with self.subTest(variation=variation):
+                self.assertIn([request, command, "personal"], self.selected(variation))
+
+    def test_conflicting_and_compound_variations_are_excluded(self):
+        request = "show me the last 5 zzqcommits"
+        self.write_rows([{"request": request, "command": "git log -5"}])
+        variations = (
+            "show latest commits in my work repo",
+            "delete the last 5 zzqcommits",
+            "show me the last 5 zzqbranches",
+            "show me the last 5 zzqcommits and delete my branch",
+        )
+
+        for variation in variations:
+            with self.subTest(variation=variation):
                 selected = self.selected(variation)
                 self.assertFalse(any(row[2] == "personal" for row in selected))
 
@@ -286,6 +309,21 @@ class RetrievalTest(unittest.TestCase):
         for call in calls:
             self.assertNotIn(saved_request, call["stdin"])
             self.assertNotIn(saved_command, call["stdin"])
+
+    def test_similar_personal_prompt_uses_stdin_and_actual_constraints(self):
+        saved = "show me the last 5 zzqcommits"
+        command = "git log -5 --format=preferred"
+        actual = "what are the last 10 zzqcommits by Alice with changed files"
+        self.write_rows([{"request": saved, "command": command}])
+
+        result, calls = self.suggest(actual)
+
+        self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
+        command_call = self.command_calls(calls)[0]
+        self.assertIn(f"{saved} -> {command}", command_call["stdin"])
+        self.assertIn(f"Actual request:\n{actual}", command_call["stdin"])
+        self.assertIn("preserve every name, number, path, constraint, and additional output", command_call["args"])
+        self.assert_not_in_arguments(calls, saved, command, actual)
 
     def test_generated_second_retry_uses_stdin_on_exact_personal_path(self):
         request = "load import.sql"

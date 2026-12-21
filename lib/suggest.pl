@@ -38,6 +38,7 @@ my $LIB = File::Spec->rel2abs(dirname(__FILE__));
 require "$LIB/mask.pl";
 require "$LIB/context.pl";
 require "$LIB/corrections.pl";
+require "$LIB/correction_match.pl";
 
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
@@ -74,8 +75,9 @@ my $INTENT_QUESTION = 'A user typed a request for a shell command. Decide whethe
 my $PLACEHOLDERS = ' Words like VALUE_1 stand for text that was hidden. '
     . 'Copy them exactly as they are, without quotes around them.';
 my $PRIVATE_INSTRUCTIONS = "\nThe standard input has these labels: Examples of correct commands on this Mac, "
-    . 'Project context, Actual request, and optional Retry details. Follow the closest example, '
-    . 'and keep the names and numbers from the actual request.';
+    . 'Project context, Actual request, and optional Retry details. Examples show command preferences, '
+    . 'not values to copy. Follow the closest example, but preserve every name, number, path, constraint, '
+    . 'and additional output requested in Actual request, including details absent from the examples.';
 
 # ---- Cookbook ---------------------------------------------------------------
 
@@ -145,7 +147,7 @@ sub examples {
         my ($personal, $warning) = correction_examples();
         $personal_warning = $warning;
         push @personal_entries, map { [$_->{request}, $_->{command}, 'personal'] }
-            grep { $_->{request} eq $request } @$personal;
+            grep { correction_request_matches($_->{request}, $request) } @$personal;
     }
     $$warning_ref = $personal_warning if ref $warning_ref;
 
