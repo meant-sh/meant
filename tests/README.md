@@ -77,6 +77,22 @@ This creates sample projects in a temporary folder and checks which facts `lib/c
 
 There is no automatic scoring for commands. The [results for `fm`](../docs/TRD.md#how-accurate-it-is) were graded by hand.
 
+## Semantic comparison harness
+
+The dropped semantic-repair experiment retains its independently tested comparison and scoring harness, without retaining the semantic layer or claiming an accuracy improvement:
+
+- `semantics/compare.py` runs baseline and modified suggestion helpers, randomizes their sides, and writes blinded answer pairs plus a private mapping. It treats suggested and reference commands only as text and never executes them.
+- `semantics/score.py` joins independent grades to the private mapping and reports paired correctness, fixes, regressions, harmful outcomes, retries, and latency.
+- `semantics/evaluation_test.py` smoke-tests both tools with fixed fake-model answers; no real model runs.
+
+```sh
+python3 tests/semantics/evaluation_test.py
+python3 tests/semantics/compare.py --help
+python3 tests/semantics/score.py --help
+```
+
+Keep local request sets, baseline helper copies, generated model outputs, blinded pairs, private mappings, grades, and summaries under `docs/superpowers/evaluation/`. That directory is ignored by git; do not commit those evaluation artifacts. The development sets were independently authored and graded, and their results are development evidence rather than a general accuracy score.
+
 ## Word list
 
 `lib/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
