@@ -173,17 +173,26 @@ sub scope_problem {
 sub preview_request {
     my ($request) = @_;
 
-    # A later clause preserves preview-only intent only when it explicitly stops.
+    # The whole tail must be a recognized stop clause; a safe prefix is not enough.
     if ($request =~ /\bthen\b(.*)\z/i) {
-        return 0 unless $1 =~ /\A\s+stop\b/i;
+        return 0 unless $1 =~ /\A\s+stop(?:\s+so\s+I\s+can\s+confirm)?\s*[.!?]?\z/i;
     }
 
-    # An affirmative deletion clause is a separate outcome, even without "then".
-    return 0 if $request =~ /(?:\b(?:and|or)\b|[,.;:!?])\s*(?:(?:afterwards|just|please|actually|now|go ahead and|proceed to)\s*,?\s*)*(?:delete|remove|clean)\b/i;
+    # Connectors introduce clauses, optional adverbs do not change their intent,
+    # and a following deletion verb makes the requested outcome affirmative.
+    my $clause_introducer = qr/(?:\b(?:and|or)\b|[,.;:!?])/i;
+    my $optional_adverbs = qr/(?:(?:afterwards|just|please|actually|now|go ahead and|proceed to)\s*,?\s*)*/i;
+    my $deletion_verb = qr/(?:delete|remove|clean)\b/i;
+    return 0 if $request =~ /$clause_introducer\s*$optional_adverbs$deletion_verb/;
 
-    # Accept a semicolon only when its new clause explicitly prohibits deletion.
-    if ($request =~ /;/) {
-        return 0 unless $request =~ /;\s*(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
+    # Every semicolon clause must explicitly prohibit deletion. Preserve an
+    # empty final clause so a trailing semicolon is not silently accepted.
+    my @semicolon_clauses = split /;/, $request, -1;
+    if (@semicolon_clauses > 1) {
+        shift @semicolon_clauses;
+        for my $clause (@semicolon_clauses) {
+            return 0 unless $clause =~ /\A\s*(?:don(?:'|’)t|dont|do not) (?:actually )?(?:delete|remove|clean)\b/i;
+        }
     }
 
     # A contrasting clause is preview-only only when it explicitly preserves everything.
