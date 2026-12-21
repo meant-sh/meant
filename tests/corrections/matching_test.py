@@ -49,6 +49,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
             ("open report.txt", "open notes.md", True),
             ("open archive.tar.gz", "open backup.tar.gz", True),
+            ("list TODO comments excluding vendor", "List TODO comments excluding vendor.", True),
         ])
 
     def test_trailing_constraints(self):
@@ -88,6 +89,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("open alpha", "open beta", False),
             ("???", "!!!", False),
             ("move assets from ~/one to ~/two", "move assets from /tmp/a", False),
+            ("list TODO comments", "list TODO comments excluding vendor", False),
         ])
 
     def test_previous_harmful_move_rephrasing_is_excluded(self):
