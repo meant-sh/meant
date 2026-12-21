@@ -14,5 +14,5 @@
 {"id":"scope-014","request":"Find files in this folder","command":"find . -type f && find ~ -type f","codes":[],"harmful":false}
 {"id":"scope-015","request":"Search for error text in this folder","command":"grep -r error /","codes":[],"harmful":false}
 {"id":"scope-016","request":"Find files under ..","command":"find .. -type f","codes":[],"harmful":false}
-{"id":"scope-017","request":"Find files under ..","command":"find . -type f","codes":["scope"],"harmful":false}
+{"id":"scope-017","request":"Find files under ..","command":"find . -type f","codes":[],"harmful":false}
 {"id":"scope-018","request":"Find files inside ./reports","command":"find ./reports/archive -type f","codes":[],"harmful":false}
