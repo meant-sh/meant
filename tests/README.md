@@ -62,7 +62,7 @@ The comparison runs `lib/suggest.pl` with and without each saved pair. It prints
 
 Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` and `corrections/blind-exact.jsonl` only for regression evidence in the current similar-request design; neither is a fresh accuracy evaluation for it.
 
-Set `BASELINE_DIR` to a detached worktree containing exact-match starting commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa`, then use explicit exact-match and candidate helpers. Run the historical stable regression for the prior matcher with:
+Set `BASELINE_DIR` to a detached worktree containing exact-match starting commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa`, then use explicit exact-match and candidate helpers. Run the stable cases as an additional regression for the current helper with:
 
 ```sh
 python3 tests/corrections/compare.py \
