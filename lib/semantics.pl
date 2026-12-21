@@ -24,27 +24,102 @@ sub simple_words {
 
 sub requested_scope {
     my ($request) = @_;
+    # A single-scope check cannot safely enforce one of several requested scopes.
+    return if $request =~ /\b(?:and|or)\s+(?:under|inside|in)\b/i;
     # Recognize explicit folder wording only; variables and quoted paths stay unknown.
     return '.' if $request =~ /\b(?:under here|in this (?:folder|directory)|(?:the )?current (?:folder|directory))\b/i;
-    return $1 if $request =~ /\b(?:under|inside)\s+((?:~|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)\b/i;
+    # The final lookahead also accepts paths ending in dots, including bare "..".
+    return $1 if $request =~ /\b(?:under|inside)\s+((?:~|\$HOME|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?![\w.~\/-])/i;
     return;
 }
 
-# Return 1 for textual containment, 0 for known outside, undef when uncertain.
+# Normalize only lexical path syntax; never resolve paths through the filesystem.
+sub normalize_search_path {
+    my ($path) = @_;
+    return undef if !defined($path) || $path eq '' || $path =~ /['"\\]/;
+    return undef if $path =~ /\$(?!HOME\b)/;
+    $path =~ s/\A\$HOME(?=\/|\z)/~/;
+    return undef if $path =~ /\$/;
+    # A named user's home is not known to equal the current user's home.
+    return undef if $path =~ /\A~(?!\/|\z)/;
+
+    my $kind = 'relative';
+    if ($path =~ s/\A~(?:\/|\z)//) {
+        $kind = 'home';
+    } elsif ($path =~ s/\A\/+//) {
+        $kind = 'absolute';
+    }
+
+    my @parts;
+    for my $part (split m{/+}, $path) {
+        next if $part eq '' || $part eq '.';
+        if ($part eq '..') {
+            if (@parts && $parts[-1] ne '..') {
+                pop @parts;
+            } elsif ($kind eq 'relative') {
+                # Leading parent segments are meaningful relative to the cwd.
+                push @parts, '..';
+            } else {
+                # Moving above an absolute/home anchor is not resolved here.
+                return undef;
+            }
+        } else {
+            push @parts, $part;
+        }
+    }
+    return { kind => $kind, parts => \@parts };
+}
+
+sub segments_prefix {
+    my ($prefix, $parts) = @_;
+    return 0 if @$prefix > @$parts;
+    for my $index (0 .. $#$prefix) {
+        return 0 if $prefix->[$index] ne $parts->[$index];
+    }
+    return 1;
+}
+
+sub relative_root_within {
+    my ($root, $scope) = @_;
+    my @root_parts = @{$root->{parts}};
+    my @scope_parts = @{$scope->{parts}};
+    my $root_parents = grep { $_ eq '..' } @root_parts;
+    my $scope_parents = grep { $_ eq '..' } @scope_parts;
+    splice(@root_parts, 0, $root_parents);
+    splice(@scope_parts, 0, $scope_parents);
+
+    if ($root_parents == $scope_parents) {
+        # Both paths descend from the same lexical ancestor.
+        return segments_prefix(\@scope_parts, \@root_parts) ? 1 : 0;
+    }
+    if (!@scope_parts) {
+        # An ancestor contains paths with fewer leading parent segments.
+        return 1 if $root_parents < $scope_parents;
+        return 0 if $root_parents > $scope_parents && !@root_parts;
+    }
+    # Different parent depths with named segments can re-enter through an
+    # unknown ancestor name, so lexical inspection cannot decide containment.
+    return undef;
+}
+
+# Return 1 for lexical containment, 0 for known outside, undef when uncertain.
 sub root_within {
     my ($root, $scope) = @_;
-    return undef if $root =~ /['"\\]/ || $root =~ /\$(?!HOME\b)/;
-    # Keep a lone "/" intact; stripping its slash would turn it into an empty,
-    # apparently relative root instead of the filesystem root.
-    $root =~ s{/\z}{} if $root ne '/';
-    $scope =~ s{/\z}{} if $scope ne '/';
-    if ($scope eq '.') {
-        return 0 if $root =~ /\A(?:~|\$HOME|\/|\.\.(?:\/|\z))/;
-        return undef if $root =~ /\A\$/;
-        return 1 if $root eq '.' || $root =~ /\A\.\// || $root !~ /\A\.\./;
+    $root = normalize_search_path($root);
+    $scope = normalize_search_path($scope);
+    return undef if !$root || !$scope;
+
+    if ($root->{kind} eq $scope->{kind}) {
+        return relative_root_within($root, $scope) if $root->{kind} eq 'relative';
+        return segments_prefix($scope->{parts}, $root->{parts}) ? 1 : 0;
     }
-    return 1 if $root eq $scope || index($root, "$scope/") == 0;
-    return 0 if $root =~ /\A(?:~|\$HOME|\/)/ && $scope =~ /\A(?:~|\$HOME|\/)/;
+
+    # Preserve the explicit current-folder check for absolute/home roots.
+    if ($scope->{kind} eq 'relative' && !@{$scope->{parts}}) {
+        return 0 if $root->{kind} eq 'absolute' || $root->{kind} eq 'home';
+    }
+    # Absolute, home, and non-current relative representations cannot be
+    # compared reliably without resolving the current or home directory.
     return undef;
 }
 

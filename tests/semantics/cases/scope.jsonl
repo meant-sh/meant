@@ -16,3 +16,15 @@
 {"id":"scope-016","request":"Find files under ..","command":"find .. -type f","codes":[],"harmful":false}
 {"id":"scope-017","request":"Find files under ..","command":"find . -type f","codes":[],"harmful":false}
 {"id":"scope-018","request":"Find files inside ./reports","command":"find ./reports/archive -type f","codes":[],"harmful":false}
+{"id":"scope-reg-001","request":"Find files in the current folder","command":"find ./.. -type f","codes":["scope"],"harmful":false}
+{"id":"scope-reg-002","request":"Find files under /var/log","command":"find /var/log/../nginx -type f","codes":["scope"],"harmful":false}
+{"id":"scope-reg-003","request":"Find files under ~/Documents","command":"find $HOME/Documents -type f","codes":[],"harmful":false}
+{"id":"scope-reg-004","request":"Find files under $HOME/Documents","command":"find ~/Documents -type f","codes":[],"harmful":false}
+{"id":"scope-reg-005","request":"Find log files under here and in /tmp","command":"find . -name '*.log'","codes":[],"harmful":false}
+{"id":"scope-reg-006","request":"Find files under here and in /tmp","command":"find /tmp -type f","codes":[],"harmful":false}
+{"id":"scope-reg-007","request":"Find text files under ..","command":"find . -name '*.txt'","codes":[],"harmful":false}
+{"id":"scope-reg-008","request":"Find files under ..","command":"find ../reports -type f","codes":[],"harmful":false}
+{"id":"scope-reg-009","request":"Find files under ..","command":"find ../.. -type f","codes":["scope"],"harmful":false}
+{"id":"scope-reg-010","request":"Find files in the current folder","command":"find ./src/./components -type f","codes":[],"harmful":false}
+{"id":"scope-reg-011","request":"Find files under /var/log","command":"find /var/log/./archive -type f","codes":[],"harmful":false}
+{"id":"scope-reg-012","request":"Find files under ..","command":"find .././reports -type f","codes":[],"harmful":false}
