@@ -93,7 +93,7 @@ python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development
 python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development-focused-pairs.jsonl --mapping docs/superpowers/evaluation/development-focused-pairs-mapping.jsonl --grades docs/superpowers/evaluation/development-focused-grades.jsonl --telemetry docs/superpowers/evaluation/development-focused-pairs-telemetry.jsonl --evidence-kind focused
 ```
 
-For an output named `NAME.jsonl`, the comparison writes `NAME-mapping.jsonl` and `NAME-telemetry.jsonl` beside it. Keep both private files away from the blinded grader. Telemetry rows contain `pair`, `a_seconds`, `a_attempts`, `b_seconds`, and `b_attempts`; the scorer requires an explicit `--telemetry` path and checks that its IDs and numeric fields match the public pairs.
+For an output named `NAME.jsonl`, the comparison writes `NAME-mapping.jsonl` and `NAME-telemetry.jsonl` beside it. Keep both private files away from the blinded grader. Telemetry rows contain `pair`, `a_seconds`, `a_attempts`, `b_seconds`, and `b_attempts`; the scorer requires an explicit `--telemetry` path and checks that its IDs match the public pairs and that its numeric fields are valid.
 
 Keep local request sets, baseline helper copies, generated model outputs, blinded pairs, private mappings, private telemetry, grades, and summaries under `docs/superpowers/evaluation/`. That directory is ignored by git; do not commit those evaluation artifacts. The development sets were independently authored and graded, and their results are development evidence rather than a general accuracy score.
 
