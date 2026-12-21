@@ -17,7 +17,7 @@ def passes(name, passed, details=""):
         print("      " + str(details).replace("\n", "\n      "))
 
 
-def zsh(home, script, *args):
+def zsh(home, script, *args, timeout=10):
     """Run a script that can use the functions of the plugin."""
     # The plugin only loads in an interactive shell, so take what we need from it.
     load = f"""
@@ -27,7 +27,7 @@ def zsh(home, script, *args):
       source {ROOT}/lib/settings.zsh
     """
     env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"}
-    return subprocess.run(["/bin/zsh", "-fc", load + script, "test", *args], capture_output=True, text=True, env=env)
+    return subprocess.run(["/bin/zsh", "-fc", load + script, "test", *args], capture_output=True, text=True, env=env, timeout=timeout)
 
 
 def save(home, *changes):
@@ -216,6 +216,32 @@ def editor_shell(editor="fake-editor --wait", status=0, changes_terminal=False):
     return Shell(before=before)
 
 
+def test_tiny_widths_return():
+    home, _ = new_home()
+    script = """
+      typeset -A values originals
+      for row in "${_meant_rows[@]}"; do
+        values[$row]=$_meant_row_defaults[$row]
+        originals[$row]=$_meant_row_defaults[$row]
+      done
+      typeset -i selected=1 COLUMNS LINES
+      mode=choosing problem='' NO_COLOR=1 LINES=14
+      for width in 1 2 3 4; do
+        COLUMNS=$width
+        _meant_draw_settings >/dev/null
+        print -r -- "drawn $width"
+      done
+    """
+    name = "path wrapping returns at widths one through four"
+    try:
+        result = zsh(home, script, timeout=3)
+    except subprocess.TimeoutExpired:
+        passes(name, False, "drawing timed out")
+    else:
+        passes(name, result.returncode == 0 and result.stdout.splitlines() ==
+               [f"drawn {width}" for width in range(1, 5)], result.stdout + result.stderr)
+
+
 def test_corrections_editor():
     def open_screen(s):
         # Take the baseline at the prompt, where zsh has the same terminal state
@@ -331,6 +357,7 @@ if __name__ == "__main__":
     test_saving()
     test_random_files()
     test_screen()
+    test_tiny_widths_return()
     test_corrections_editor()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     sys.exit(1 if failures else 0)

@@ -448,6 +448,8 @@ _meant_draw_settings() {
     # [1,path_width] takes the next slice and [path_width+1,-1] keeps the rest.
     local personal_path='~/.local/share/meant/corrections.jsonl'
     local -i path_width=$(( COLUMNS - 4 ))
+    # A positive width guarantees that every loop removes at least one character.
+    (( path_width < 1 )) && path_width=1
     while (( $#personal_path > path_width )); do
       output+=("  ${quiet}${personal_path[1,path_width]}$normal")
       personal_path=${personal_path[path_width+1,-1]}
