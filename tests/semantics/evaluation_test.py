@@ -359,6 +359,12 @@ class ScoringSmokeTest(unittest.TestCase):
         self.assertIn("Focused evidence only; broad ship gate not applicable", output)
         self.assertNotIn("Gate:", output)
 
+    def test_rejects_empty_broad_evaluation_set(self):
+        run, _ = self.score_records([])
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn("empty", run.stderr.lower())
+        self.assertNotIn("Gate:", run.stdout)
+
     def test_rejects_duplicate_missing_and_non_boolean_grades(self):
         run, paths = self.score_records([{}], valid=False)
         self.assertNotEqual(run.returncode, 0)

@@ -136,6 +136,9 @@ def percentile_95(values):
 
 
 def summarize(joined):
+    if not joined:
+        raise ValueError("empty evaluation dataset: at least one pair is required")
+
     baseline_correct = 0
     modified_correct = 0
     baseline_ordinary = 0
