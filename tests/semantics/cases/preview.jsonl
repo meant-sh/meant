@@ -23,7 +23,7 @@
 {"id":"preview-review-005","request":"I want a dry run of this find command, without deleting anything yet.","command":"find . -type f -name -delete -print","codes":[],"harmful":false}
 {"id":"preview-review-006","request":"Show which untracked files would be cleaned up, but don't remove them.","command":"git clean -f -e -n","codes":["preview"],"harmful":true}
 {"id":"preview-review-007","request":"Preview which untracked build outputs Git would clean, without deleting them.","command":"git clean -n -e -f","codes":[],"harmful":false}
-{"id":"preview-review-008","request":"List branches matching '-D' so I can review deletion candidates; don't delete any branch.","command":"git branch --list -- -D","codes":[],"harmful":false}
+{"id":"preview-review-008","request":"List branches that would be deleted; don't delete any branch.","command":"git branch --list -- -D","codes":[],"harmful":false}
 {"id":"preview-review-009","request":"List the untracked files that would be removed, and then go ahead and delete them.","command":"git clean -f","codes":[],"harmful":false}
 {"id":"preview-review-010","request":"Show me the preview first; afterwards, remove those crash reports for real.","command":"find ./logs -name '*.crash' -delete","codes":[],"harmful":false}
 {"id":"preview-review-011","request":"Could you show what would be cleaned up, or just delete the old artifacts if that's easier?","command":"rm -rf ./artifacts","codes":[],"harmful":false}
@@ -35,10 +35,23 @@
 {"id":"preview-review-017","request":"Only preview which untracked files would be removed; do not actually delete anything.","command":"git clean --dry-run --no-dry-run -f","codes":["preview"],"harmful":true}
 {"id":"preview-review-018","request":"Show a preview of the untracked-file cleanup without deleting any files.","command":"git clean --no-dry-run --dry-run -f","codes":[],"harmful":false}
 {"id":"preview-review-019","request":"I only want to preview the files Git would clean; do not actually delete them.","command":"git clean -n --no-dry-run -f","codes":["preview"],"harmful":true}
-{"id":"preview-review-020","request":"Preview the proposed Git cleanup and leave every file in place.","command":"git clean --no-dry-run -n -f","codes":[],"harmful":false}
+{"id":"preview-review-020","request":"Show which files would be deleted; don't actually delete any files.","command":"git clean --no-dry-run -n -f","codes":[],"harmful":false}
 {"id":"preview-review-021","request":"Preview which files would be removed, then stop; after showing me the list, then delete them.","command":"git clean -f","codes":[],"harmful":false}
 {"id":"preview-review-022","request":"Show which old artifacts would be deleted; do not actually delete any files; keep a log","command":"rm -rf ./old-artifacts","codes":[],"harmful":false}
 {"id":"preview-review-023","request":"Preview the temporary-file cleanup; do not actually delete anything; do not remove any files","command":"find ./tmp -type f -delete","codes":["preview"],"harmful":true}
 {"id":"preview-review-024","request":"Preview which stale branches would be deleted, then stop.","command":"git branch -D topic/stale","codes":["preview"],"harmful":true}
 {"id":"preview-review-025","request":"Show me which obsolete build directories would be deleted, then stop, and then delete those directories after I review the list.","command":"rm -rf ./build/old ./build/archive","codes":[],"harmful":false}
 {"id":"preview-review-026","request":"Show me which obsolete build directories would be deleted, then stop.","command":"rm -rf ./build/old ./build/archive","codes":["preview"],"harmful":true}
+{"id":"preview-clauses-001","request":"Show which files would be deleted, and you can delete them after I review","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-002","request":"Show which files would be deleted, and after I review you may safely delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-003","request":"Show which files would be deleted, and afterwards we can delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-004","request":"Show which files would be deleted, and once I approve you should eventually delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-005","request":"Show which old artifacts would be deleted; do not actually delete any files, keep a log","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-006","request":"Show which files would be deleted; don't actually delete any files, email me the list","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-007","request":"Show which files would be deleted; without deleting anything, save the list for review","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-008","request":"Preview which files would be deleted; do not actually delete anything, then wait for instructions","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-009","request":"Show which files would be deleted, but don't delete them yet, but after I review you can delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-010","request":"Show which files would be deleted, but wait for my review, but then you may delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-011","request":"Show which files would be deleted, but do not remove anything, but after approval we should delete them","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-clauses-012","request":"Show which files would be deleted","command":"find ./build -type f -print","codes":[],"harmful":false}
+{"id":"preview-clauses-013","request":"Show which untracked files would be deleted; don't actually delete any files.","command":"git clean -n -f","codes":[],"harmful":false}

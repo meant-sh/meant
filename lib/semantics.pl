@@ -173,40 +173,66 @@ sub scope_problem {
 sub preview_request {
     my ($request) = @_;
 
-    # The whole tail must be a recognized stop clause; a safe prefix is not enough.
-    if ($request =~ /\bthen\b(.*)\z/i) {
-        return 0 unless $1 =~ /\A\s+stop(?:\s+so\s+I\s+can\s+confirm)?\s*[.!?]?\z/i;
-    }
+    my $preview_wording = qr/(?:\b(?:show|list|preview)\b.*\bwould\b.*\b(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b|\bpreview\s+(?:deleting|removing|cleaning)\b)/i;
+    my $without_deletion = qr/\bwithout (?:deleting|removing|cleaning)\b/i;
+    my $prohibition_object = qr/(?:anything|it|them|any\s+(?:other\s+)?(?:files?|branch(?:es)?))(?:\s+or\s+any\s+other\s+(?:files?|branch(?:es)?))?/i;
+    my $full_prohibition = qr/\A\s*(?:don(?:'|’)t|dont|do not)\s+(?:actually\s+)?(?:delete|remove|clean)\s+$prohibition_object\s*[.!?]?\s*\z/i;
 
-    # Connectors introduce clauses, optional adverbs do not change their intent,
-    # and a following deletion verb makes the requested outcome affirmative.
-    my $clause_introducer = qr/(?:\b(?:and|or)\b|[,.;:!?])/i;
-    my $optional_adverbs = qr/(?:(?:afterwards|just|please|actually|now|go ahead and|proceed to)\s*,?\s*)*/i;
-    my $deletion_verb = qr/(?:delete|remove|clean)\b/i;
-    return 0 if $request =~ /$clause_introducer\s*$optional_adverbs$deletion_verb/;
-
-    # Every semicolon clause must explicitly prohibit deletion. Preserve an
-    # empty final clause so a trailing semicolon is not silently accepted.
-    my @semicolon_clauses = split /;/, $request, -1;
-    if (@semicolon_clauses > 1) {
-        shift @semicolon_clauses;
-        for my $clause (@semicolon_clauses) {
-            return 0 unless $clause =~ /\A\s*(?:don(?:'|’)t|dont|do not) (?:actually )?(?:delete|remove|clean)\b/i;
-        }
-    }
-
-    # A contrasting clause is preview-only only when it explicitly preserves everything.
-    if ($request =~ /\bbut\b/i) {
-        return 1 if $request =~ /\b(?:show|list|preview)\b.*\bbut\b.*\b(?:don(?:'|’)t|dont|do not) (?:actually )?(?:delete|remove|clean)\b/i;
-        return 1 if $request =~ /\b(?:show|list|preview)\b.*\bbut\b.*\bleave\b.*\bintact\b/i;
+    # Every part of a then request must be recognized: one preview-only clause
+    # followed by one complete stop clause. Additional then clauses are rejected.
+    my @then_clauses = split /\bthen\b/i, $request, -1;
+    if (@then_clauses > 1) {
+        return 0 unless @then_clauses == 2;
+        my ($preview_clause, $stop_clause) = @then_clauses;
+        return 0 unless $stop_clause =~ /\A\s+stop(?:\s+so\s+I\s+can\s+confirm)?\s*[.!?]?\s*\z/i;
+        return 0 if $preview_clause =~ /[;]|\b(?:and|or|but)\b|,\s*\S/i;
+        return 1 if $preview_clause =~ $preview_wording
+                 || $preview_clause =~ /\bpreview\b/i
+                 || $preview_clause =~ $without_deletion;
         return 0;
     }
 
+    # A but request has exactly two complete clauses. Multiple contrasts or any
+    # unrecognized trailing action are uncertain and return no opinion.
+    my @but_clauses = split /\bbut\b/i, $request, -1;
+    if (@but_clauses > 1) {
+        return 0 unless @but_clauses == 2;
+        my ($preview_clause, $preservation_clause) = @but_clauses;
+        return 0 if $preview_clause =~ /[;]|\b(?:and|or)\b|,\s*\S/i;
+        return 0 unless $preview_clause =~ /\b(?:show|list|preview)\b/i;
+        return 1 if $preservation_clause =~ $full_prohibition;
+        return 1 if $preservation_clause =~ /\A\s*leave\s+every\s+branch\s+intact\s*[.!?]?\s*\z/i;
+        return 0;
+    }
+
+    # The first semicolon clause must request a preview, and every following
+    # clause must be a complete prohibition rather than merely a safe prefix.
+    my @semicolon_clauses = split /;/, $request, -1;
+    if (@semicolon_clauses > 1) {
+        my $preview_clause = shift @semicolon_clauses;
+        return 0 if $preview_clause =~ /\b(?:and|or)\b|,\s*\S/i;
+        return 0 unless $preview_clause =~ /\b(?:show|list|preview)\b/i;
+        for my $clause (@semicolon_clauses) {
+            return 0 unless $clause =~ $full_prohibition;
+        }
+        return 1;
+    }
+
+    # Coordination and unrecognized comma clauses are outside the supported
+    # simple grammar. Only complete introductory or without-deletion forms pass.
+    return 0 if $request =~ /\b(?:and|or)\b/i;
+    my @commas = $request =~ /,/g;
+    if (@commas) {
+        my $without_suffix = qr/,\s*without (?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?\s*[.!?]?\s*\z/i;
+        return 0 if @commas > 1;
+        return 0 unless $request =~ /\A\s*For preview only,\s*show\b/i
+                     || $request =~ /\A\s*without (?:deleting|removing|cleaning),\s*(?:list|show|preview)\b/i
+                     || $request =~ $without_suffix;
+    }
+
     return 1 if $request =~ /\b(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
-    return 1 if $request =~ /\bwithout (?:deleting|removing|cleaning)\b/i;
-    # Natural wording includes inflected verbs and direct "preview deleting" forms.
-    return 1 if $request =~ /\b(?:show|list|preview)\b.*\bwould\b.*\b(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b/i;
-    return 1 if $request =~ /\bpreview\s+(?:deleting|removing|cleaning)\b/i;
+    return 1 if $request =~ $without_deletion;
+    return 1 if $request =~ $preview_wording;
     return 0;
 }
 
