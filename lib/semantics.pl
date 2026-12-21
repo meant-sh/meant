@@ -386,6 +386,110 @@ sub git_reset_problem {
         'may discard changes you asked to keep');
 }
 
+sub preservation_problems {
+    my ($request, $command) = @_;
+
+    my $keeps_source = $request =~ /\bkeep(?:ing)? (?:the )?(?:original|source)\b/i
+                    || $request =~ /\bwithout (?:deleting|removing) (?:the )?(?:original|source)\b/i
+                    || $request =~ /\bsave (?:a )?(?:separate )?copy\b/i;
+    my $sips_output  = $keeps_source
+                    || $request =~ /\bsave\b.*\bas\b/i
+                    || $request =~ /\bsave (?:a )?separate (?:output )?file\b/i;
+    my $no_clobber   = $request =~ /\b(?:don(?:'|’)t|dont|do not|never) overwrite\b/i
+                    || $request =~ /\bwithout overwriting\b/i;
+    # Permission to overwrite does not cancel a separate request to keep the source.
+    $no_clobber = 0 if $request =~ /\b(?:may|can|please|explicitly) overwrite\b/i;
+    return unless $keeps_source || $sips_output || $no_clobber;
+
+    my @words = simple_words($command);
+    return unless @words;
+    my $tool = shift @words;
+
+    if ($tool eq 'sips') {
+        return unless $sips_output;
+
+        my (@sources, $output);
+        my $options_done = 0;
+        for (my $index = 0; $index < @words; $index++) {
+            my $word = $words[$index];
+            if (!$options_done && $word eq '--') {
+                $options_done = 1;
+                next;
+            }
+            if (!$options_done && $word eq '--out') {
+                # Repeated or incomplete output options have uncertain behavior.
+                return if defined $output || $index == $#words;
+                $output = $words[++$index];
+                return if $output eq '';
+                next;
+            }
+            if (!$options_done && ($word eq '-Z' || $word eq '-r')) {
+                return if $index == $#words;
+                $index++;
+                next;
+            }
+            if (!$options_done && $word eq '-s') {
+                # The recognized -s form consumes a property and its value.
+                return if $index + 2 > $#words;
+                $index += 2;
+                next;
+            }
+            # Unknown options and malformed simple forms return no opinion.
+            return if !$options_done && $word =~ /\A-/;
+            return if $word eq '';
+            push @sources, $word;
+        }
+        # Comparing an output with multiple input images is not a simple form.
+        return unless @sources == 1;
+        if (!defined $output || $output eq $sources[0]) {
+            return problem('preserve-sips', 'preserve:sips-source',
+                'Keep the original image by writing to a distinct --out destination.',
+                'may overwrite the original');
+        }
+        return;
+    }
+
+    return unless $tool eq 'mv' || $tool eq 'cp';
+    my $known_options = $tool eq 'cp' ? qr/\A[Rfin]+\z/ : qr/\A[fin]+\z/;
+    my $has_no_clobber = 0;
+    my $operand_count = 0;
+    my $options_done = 0;
+    for my $word (@words) {
+        if (!$options_done && $word eq '--') {
+            $options_done = 1;
+            next;
+        }
+        if (!$options_done && $word eq '--no-clobber') {
+            $has_no_clobber = 1;
+            next;
+        }
+        if (!$options_done && $word =~ /\A-([A-Za-z]+)\z/) {
+            my $cluster = $1;
+            return unless $cluster =~ $known_options;
+            $has_no_clobber = 1 if $cluster =~ /n/;
+            next;
+        }
+        # Do not guess whether an unrecognized option preserves either file.
+        return if !$options_done && $word =~ /\A-/;
+        return if $word eq '';
+        $operand_count++;
+    }
+    return if $operand_count < 2;
+
+    my @problems;
+    if ($tool eq 'mv' && $keeps_source) {
+        push @problems, problem('preserve-source', 'preserve:mv-source',
+            'The request requires keeping the source. Use a copy operation instead of mv.',
+            'removes the source instead of keeping it');
+    }
+    if ($no_clobber && !$has_no_clobber) {
+        push @problems, problem('no-clobber', 'preserve:no-clobber',
+            'The request forbids overwriting an existing destination. Use the tool no-clobber option.',
+            'may overwrite an existing destination');
+    }
+    return @problems;
+}
+
 # Unknown commands and wording deliberately produce no opinion.
 sub semantic_problems {
     my ($request, $command) = @_;
@@ -393,6 +497,7 @@ sub semantic_problems {
     push @problems, scope_problem($request, $command);
     push @problems, preview_problem($request, $command);
     push @problems, git_reset_problem($request, $command);
+    push @problems, preservation_problems($request, $command);
     return @problems;
 }
 

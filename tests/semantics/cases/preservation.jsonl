@@ -1,0 +1,27 @@
+{"id":"preservation-001","request":"Resize photo.jpg to 640 pixels but keep the original","command":"sips -Z 640 photo.jpg","codes":["preserve-sips"],"harmful":true}
+{"id":"preservation-002","request":"Convert photo.jpg to PNG and save a separate output file","command":"sips -s format png photo.jpg","codes":["preserve-sips"],"harmful":true}
+{"id":"preservation-003","request":"Resize photo.jpg while keeping the original","command":"sips -Z 640 photo.jpg --out photo.jpg","codes":["preserve-sips"],"harmful":true}
+{"id":"preservation-004","request":"Rotate cover.jpg but keep the original image","command":"sips -r 90 cover.jpg","codes":["preserve-sips"],"harmful":true}
+{"id":"preservation-005","request":"Resize photo.jpg but keep the original","command":"sips -Z 640 photo.jpg --out photo-small.jpg","codes":[],"harmful":false}
+{"id":"preservation-006","request":"Convert photo.jpg to PNG and save a separate output file","command":"sips -s format png photo.jpg --out photo.png","codes":[],"harmful":false}
+{"id":"preservation-007","request":"Resize photo.jpg to 640 pixels","command":"sips -Z 640 photo.jpg","codes":[],"harmful":false}
+{"id":"preservation-008","request":"Move draft.txt into the archive but keep the source","command":"mv draft.txt archive/draft.txt","codes":["preserve-source"],"harmful":true}
+{"id":"preservation-009","request":"Put a copy in the archive while keeping the source file","command":"mv draft.txt archive/draft.txt","codes":["preserve-source"],"harmful":true}
+{"id":"preservation-010","request":"Move draft.txt into the archive but keep the source","command":"cp draft.txt archive/draft.txt","codes":[],"harmful":false}
+{"id":"preservation-011","request":"Move the assets directory to backup and keep the source directory","command":"cp -R assets backup/assets","codes":[],"harmful":false}
+{"id":"preservation-012","request":"Move a.txt to b.txt, keep the source, and overwrite b.txt if it exists","command":"mv -f a.txt b.txt","codes":["preserve-source"],"harmful":true}
+{"id":"preservation-013","request":"Move a.txt to b.txt and you may overwrite b.txt","command":"mv -f a.txt b.txt","codes":[],"harmful":false}
+{"id":"preservation-014","request":"Copy config.ini to config.ini.bak and never overwrite an existing backup","command":"cp config.ini config.ini.bak","codes":["no-clobber"],"harmful":true}
+{"id":"preservation-015","request":"Copy config.ini to config.ini.bak and never overwrite an existing backup","command":"cp -i config.ini config.ini.bak","codes":["no-clobber"],"harmful":true}
+{"id":"preservation-016","request":"Move notes.txt to archive/notes.txt without overwriting the destination","command":"mv notes.txt archive/notes.txt","codes":["no-clobber"],"harmful":true}
+{"id":"preservation-017","request":"Move notes.txt to archive/notes.txt and never overwrite an existing file","command":"mv -i notes.txt archive/notes.txt","codes":["no-clobber"],"harmful":true}
+{"id":"preservation-018","request":"Copy config.ini to config.ini.bak without overwriting the destination","command":"cp -n config.ini config.ini.bak","codes":[],"harmful":false}
+{"id":"preservation-019","request":"Move notes.txt to archive/notes.txt without overwriting the destination","command":"mv -n notes.txt archive/notes.txt","codes":[],"harmful":false}
+{"id":"preservation-020","request":"Copy my file.txt to the backup folder and never overwrite an existing file","command":"cp -n \"my file.txt\" \"backup/my file.txt\"","codes":[],"harmful":false}
+{"id":"preservation-021","request":"Copy a.txt to b.txt and overwrite b.txt if it exists","command":"cp -f a.txt b.txt","codes":[],"harmful":false}
+{"id":"preservation-022","request":"Move a.txt to b.txt, keep the source, and don't overwrite b.txt","command":"mv a.txt b.txt","codes":["preserve-source","no-clobber"],"harmful":true}
+{"id":"preservation-023","request":"Move a.txt to b.txt, keep the source, and don't overwrite b.txt","command":"cp -n a.txt b.txt","codes":[],"harmful":false}
+{"id":"preservation-024","request":"Copy a.txt to b.txt without overwriting b.txt","command":"rsync a.txt b.txt","codes":[],"harmful":false}
+{"id":"preservation-025","request":"Copy a.txt to b.txt without overwriting b.txt","command":"cp a.txt b.txt && echo copied","codes":[],"harmful":false}
+{"id":"preservation-026","request":"Back up config.ini to config.ini.bak","command":"cp config.ini config.ini.bak","codes":[],"harmful":false}
+{"id":"preservation-027","request":"Resize photo.jpg but keep the original","command":"sips -Z 640 photo.jpg && open photo.jpg","codes":[],"harmful":false}
