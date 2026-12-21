@@ -173,12 +173,23 @@ sub scope_problem {
 sub preview_request {
     my ($request) = @_;
 
-    # A later clause can request actual deletion after the preview.
-    return 0 if $request =~ /\bthen\b/i;
+    # A later clause preserves preview-only intent only when it explicitly stops.
+    if ($request =~ /\bthen\b(.*)\z/i) {
+        return 0 unless $1 =~ /\A\s+stop\b/i;
+    }
 
-    # A contrasting clause is preview-only only when it explicitly forbids deletion.
+    # An affirmative deletion clause is a separate outcome, even without "then".
+    return 0 if $request =~ /(?:\b(?:and|or)\b|[,.;:!?])\s*(?:(?:afterwards|just|please|actually|now|go ahead and|proceed to)\s*,?\s*)*(?:delete|remove|clean)\b/i;
+
+    # Accept a semicolon only when its new clause explicitly prohibits deletion.
+    if ($request =~ /;/) {
+        return 0 unless $request =~ /;\s*(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
+    }
+
+    # A contrasting clause is preview-only only when it explicitly preserves everything.
     if ($request =~ /\bbut\b/i) {
         return 1 if $request =~ /\b(?:show|list|preview)\b.*\bbut\b.*\b(?:don(?:'|’)t|dont|do not) (?:actually )?(?:delete|remove|clean)\b/i;
+        return 1 if $request =~ /\b(?:show|list|preview)\b.*\bbut\b.*\bleave\b.*\bintact\b/i;
         return 0;
     }
 
