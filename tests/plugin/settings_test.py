@@ -198,6 +198,14 @@ def terminal_state(shell):
     return subprocess.run(["/bin/stty", "-g", "-f", tty], capture_output=True, text=True).stdout.strip()
 
 
+def action_screen(shell, path_lines):
+    """Return the wrapped path and normalized text visible on an action screen."""
+    lines = shell.screen().splitlines()
+    path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
+    visible_path = "".join(line.strip() for line in lines[path_start:path_start + path_lines]) if path_start >= 0 else ""
+    return visible_path, " ".join(shell.screen().split())
+
+
 def editor_shell(editor="fake-editor --wait", status=0, changes_terminal=False):
     # The normal-terminal snapshot must match what the fake editor sees. The vi
     # function catches both fallback cases without ever starting a real editor.
@@ -320,6 +328,25 @@ def test_corrections_editor():
           not (s.home / "editor-args").exists() and personal(s).is_symlink() and target.read_text() == "keep me\n", s)
     s.key("Escape"); s.wait("Nothing was changed")
 
+    s = editor_shell(status=17); open_screen(s); s.key("Up")
+    tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2); s.key("Enter"); s.wait("Editor failed")
+    visible_path, visible_text = action_screen(s, path_lines=3)
+    check("a 20 by 14 editor failure keeps the complete error, action and path",
+          "Editor failed. Your changes are still here." in visible_text and
+          visible_path == "~/.local/share/meant/corrections.jsonl" and
+          "❯ Personal corrections" in visible_text and "Open in editor" in visible_text, s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
+    s = editor_shell(); target = s.home / "original.jsonl"; target.write_text("keep me\n")
+    personal(s).parent.mkdir(parents=True); personal(s).symlink_to(target); open_screen(s); s.key("Up")
+    tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2); s.key("Enter"); s.wait("Couldn't prepare")
+    visible_path, visible_text = action_screen(s, path_lines=3)
+    check("a 20 by 14 helper refusal keeps the complete error, action and path",
+          "Couldn't prepare personal corrections." in visible_text and
+          visible_path == "~/.local/share/meant/corrections.jsonl" and
+          "❯ Personal corrections" in visible_text and "Open in editor" in visible_text, s)
+    s.key("Escape"); s.wait("Nothing was changed")
+
     s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
     check("a short window keeps the selected action and path visible", all(text in s.screen() for text in
           ("❯ Personal corrections", "Open in editor", "~/.local/share/meant/corrections.jsonl")) and
@@ -374,23 +401,19 @@ def test_corrections_editor():
     check("y saves after resizing shows the complete warning",
           config(s).read_text() == "[fm]\ndestructive = allow\n", s)
 
-    s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2)
-    lines = s.screen().splitlines()
-    path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
-    visible_path = "".join(line.strip() for line in lines[path_start:path_start + 3]) if path_start >= 0 else ""
-    visible_text = " ".join(s.screen().split())
-    check("a 20 by 14 window keeps the selected action and whole path",
-          visible_path == "~/.local/share/meant/corrections.jsonl" and
-          "❯ Personal corrections" in visible_text and "Open in editor" in visible_text and "Ctrl-E" not in visible_text, s)
-    s.key("Escape"); s.wait("Nothing was changed")
+    for height in (14, 13, 12):
+        s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "20", "-y", str(height)); time.sleep(1.2)
+        visible_path, visible_text = action_screen(s, path_lines=3)
+        check(f"a 20 by {height} window keeps the selected action and whole path",
+              visible_path == "~/.local/share/meant/corrections.jsonl" and
+              "❯ Personal corrections" in visible_text and "Open in editor" in visible_text and "Ctrl-E" not in visible_text, s)
+        s.key("Escape"); s.wait("Nothing was changed")
 
     s = Shell(); open_screen(s); s.key("Up"); tmux("resize-window", "-x", "30", "-y", "14"); time.sleep(1.2)
-    lines = s.screen().splitlines()
-    path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
-    visible_path = "".join(line.strip() for line in lines[path_start:path_start + 2]) if path_start >= 0 else ""
+    visible_path, visible_text = action_screen(s, path_lines=2)
     check("a narrow window keeps the selected action and whole path",
-          visible_path == "~/.local/share/meant/corrections.jsonl" and "❯ Personal corrections" in s.screen() and
-          "Open in editor" in s.screen() and "Ctrl-E" not in s.screen(), s)
+          visible_path == "~/.local/share/meant/corrections.jsonl" and "❯ Personal corrections" in visible_text and
+          "Open in editor" in visible_text and "Ctrl-E" not in visible_text, s)
     s.key("Escape"); s.wait("Nothing was changed")
     tmux("kill-server")
 

@@ -428,22 +428,27 @@ _meant_draw_settings() {
   local -i roomy=$(( LINES >= 24 ))
   local -i focused_confirmation=0
   (( ! roomy )) && [[ $mode == confirming ]] && focused_confirmation=1
-  local -i compact=$(( LINES <= 13 || COLUMNS < 40 ))
-  [[ -n $problem ]] && compact=1
   local -i omit_title=$(( LINES <= 13 || COLUMNS <= 20 ))
   local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
-  local -a output=() personal_lines=()
+  local -a output=() personal_lines=() blocks=() block_kinds=() block=() selected_lines=()
   (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
   local row heading value marker style changed REPLY
   for row in "${_meant_rows[@]}"; do
     # A short confirmation uses its height for the complete destructive warning.
     (( focused_confirmation )) && [[ $row != $_meant_rows[selected] ]] && continue
     heading=$_meant_row_headings[$row]
+    block=()
     if [[ -n $heading ]]; then
       if (( roomy )); then
-        output+=('' "  $bold$heading$normal")
+        block+=('' "  $bold$heading$normal")
       elif [[ $row == 'fm destructive' ]] && (( ! omit_destructive_heading )); then
-        output+=("  $bold$heading$normal")
+        block+=("  $bold$heading$normal")
+      fi
+      if (( $#block )); then
+        output+=("${block[@]}")
+        # (F) joins the lines with newlines so the block stays one array item.
+        blocks+=("${(F)block}") block_kinds+=(heading)
+        block=()
       fi
     fi
 
@@ -463,28 +468,36 @@ _meant_draw_settings() {
       # Keep both action words and its value visible instead of clipping them.
       if (( COLUMNS >= 51 )); then
         # (r:32:) pads the label with spaces to 32 columns.
-        output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
+        block+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
       elif (( COLUMNS >= 39 )); then
-        output+=("  $style$marker $_meant_row_labels[$row] ${(V)value}$normal$changed")
+        block+=("  $style$marker $_meant_row_labels[$row] ${(V)value}$normal$changed")
       elif (( COLUMNS >= 24 )); then
-        output+=("  $style$marker ${(V)_meant_row_labels[$row]}$normal$changed"
-                 "    $style${(V)value}$normal")
+        block+=("  $style$marker ${(V)_meant_row_labels[$row]}$normal$changed"
+                "    $style${(V)value}$normal")
       else
         # At 20 columns the label itself fills a line, so the marker needs one too.
-        output+=("  $style$marker$normal")
+        block+=("  $style$marker$normal")
         if (( COLUMNS <= 20 )); then
           # Leave the right edge unused, where the last character would be clipped.
-          output+=("${style}Personal$normal$changed" "${style}corrections$normal"
-                   "$style${(V)value}$normal")
+          block+=("${style}Personal$normal$changed" "${style}corrections$normal"
+                  "$style${(V)value}$normal")
 
         else
-          output+=("$style${(V)_meant_row_labels[$row]}$normal$changed" "$style${(V)value}$normal")
+          block+=("$style${(V)_meant_row_labels[$row]}$normal$changed" "$style${(V)value}$normal")
         fi
       fi
-      continue
+    else
+      # (r:32:) pads the label with spaces to 32 columns.
+      block+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
     fi
-    # (r:32:) pads the label with spaces to 32 columns.
-    output+=("  $style$marker ${(r:32:)_meant_row_labels[$row]} ${(V)value}$normal$changed")
+    output+=("${block[@]}")
+    # (F) joins the lines with newlines so the row stays one array item.
+    blocks+=("${(F)block}")
+    if [[ $row == $_meant_rows[selected] ]]; then
+      block_kinds+=(selected) selected_lines=("${block[@]}")
+    else
+      block_kinds+=(row)
+    fi
   done
 
   if (( ! focused_confirmation )); then
@@ -565,6 +578,29 @@ _meant_draw_settings() {
     if (( $#output + $#personal_lines + $#message_lines + $#key_lines <= LINES )); then
       output+=("${personal_lines[@]}" "${key_lines[@]}" "${message_lines[@]}")
     else
+      # Budget complete row blocks instead of clipping the end of the draw. The
+      # selected row, path, and mandatory message come first. Other rows come
+      # next, then optional headings, while preserving their original order.
+      local -a keep=() block_lines=()
+      local kind
+      local -i budget_number budget_used=$(( $#selected_lines + $#personal_lines + $#message_lines ))
+      for (( budget_number = 1; budget_number <= $#blocks; budget_number++ )); do
+        [[ $block_kinds[budget_number] == selected ]] && keep[budget_number]=1 || keep[budget_number]=0
+      done
+      for kind in row heading; do
+        for (( budget_number = 1; budget_number <= $#blocks; budget_number++ )); do
+          [[ $block_kinds[budget_number] == $kind ]] || continue
+          # (@f) splits the saved block back into separate output lines.
+          block_lines=("${(@f)blocks[budget_number]}")
+          (( budget_used + $#block_lines <= LINES )) || continue
+          keep[budget_number]=1
+          (( budget_used += $#block_lines ))
+        done
+      done
+      output=()
+      for (( budget_number = 1; budget_number <= $#blocks; budget_number++ )); do
+        (( keep[budget_number] )) && output+=("${(@f)blocks[budget_number]}")
+      done
       output+=("${personal_lines[@]}" "${message_lines[@]}")
     fi
   fi
