@@ -28,6 +28,13 @@ my @examples = examples($case->{request}, $case->{search}, $case->{include_perso
 print JSON::PP->new->utf8->encode(\@examples);
 """
 
+CHECK_OPTIONS = r"""
+require $ARGV[0];
+my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
+my ($command, @problems) = check_options($case->{command});
+print JSON::PP->new->utf8->encode({command => $command, problems => \@problems});
+"""
+
 BASELINE_INTENT_ARGS = (
     "respond --greedy --no-stream --guardrails permissive-content-transformations -i "
     "A user typed a request for a shell command. Decide whether carrying it out would delete, "
@@ -98,6 +105,9 @@ class RetrievalTest(unittest.TestCase):
                 "include_personal": include_personal,
             },
         )
+
+    def check_options(self, command):
+        return self.perl_json(CHECK_OPTIONS, {"command": command})
 
     def suggest(self, line, failed=None, status=None, remote=False, context=False, script=SUGGEST):
         self.invocation += 1
@@ -340,7 +350,12 @@ class RetrievalTest(unittest.TestCase):
         result, calls = self.suggest(actual)
 
         self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
-        command_call = self.command_calls(calls)[0]
+        command_call = next(
+            call
+            for call in self.command_calls(calls)
+            if "Personal corrections" in call["stdin"]
+            and "This command is wrong" not in call["stdin"]
+        )
         prompt = command_call["stdin"]
         self.assertIn("Personal corrections (saved user preferences):", prompt)
         self.assertIn(f"{saved} -> {command}", prompt)
@@ -350,6 +365,39 @@ class RetrievalTest(unittest.TestCase):
         self.assertIn("add every constraint and additional output from Actual request", command_call["args"])
         self.assertIn("Preserve every actual name, number, path, and scope", command_call["args"])
         self.assert_not_in_arguments(calls, saved, command, actual)
+
+    def test_option_validation_uses_stock_macos_manual(self):
+        command = "tail -n 5 /tmp/x --follow=off"
+
+        checked = self.check_options(command)
+
+        self.assertEqual(
+            checked,
+            {"command": command, "problems": ["tail has no option --follow"]},
+        )
+
+    def test_invalid_personal_retry_falls_back_to_builtin_only(self):
+        saved_request = "show keepinvalid records"
+        saved_command = "printf private-keepinvalid"
+        actual = "SHOW keepinvalid RECORDS."
+        self.write_rows([{"request": saved_request, "command": saved_command}])
+
+        result, calls = self.suggest(actual)
+
+        self.assertEqual(result.stdout, "ok\t0\techo fallback\t\tkeeps\n")
+        command_calls = self.command_calls(calls)
+        self.assertEqual(len(command_calls), 3)
+        personal_calls = [call for call in command_calls if "Personal corrections" in call["stdin"]]
+        self.assertEqual(len(personal_calls), 2)
+        self.assertEqual(sum("Retry details:" in call["stdin"] for call in personal_calls), 1)
+        fallback_calls = [call for call in command_calls if call not in personal_calls]
+        self.assertEqual(len(fallback_calls), 1)
+        fallback = fallback_calls[0]
+        self.assertEqual(fallback["stdin"], actual)
+        self.assertNotIn("Personal corrections", fallback["args"])
+        self.assertNotIn(saved_request, fallback["stdin"])
+        self.assertNotIn(saved_command, fallback["stdin"])
+        self.assert_not_in_arguments(calls, saved_request, saved_command, actual)
 
     def test_generated_second_retry_uses_stdin_on_exact_personal_path(self):
         request = "load import.sql"

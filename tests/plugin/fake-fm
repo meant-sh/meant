@@ -12,6 +12,8 @@ if [[ "$*" == *'Answer only YES or NO'* ]]; then
   exit
 fi
 case $request in
+  (*'Personal corrections'*keepinvalid*) print 'ls --by-magic' ;;
+  (*keepinvalid*) print 'echo fallback' ;;
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
   (*'the command must use import.sql'*) print 'cat import.sql' ;;
   (*'This command is wrong'*) print 'ls -l' ;;

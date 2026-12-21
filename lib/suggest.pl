@@ -329,7 +329,8 @@ my %manual;
 sub known_options {
     my ($tool) = @_;
     return $manual{$tool} if exists $manual{$tool};
-    my $text = `MANPAGER=cat /usr/bin/man $tool 2>/dev/null | /usr/bin/col -bx`;
+    # Homebrew manuals can describe different options than the stock macOS tools.
+    my $text = `PATH=/usr/bin:/bin MANPATH=/usr/share/man:/Library/Developer/CommandLineTools/usr/share/man:/Applications/Xcode.app/Contents/Developer/usr/share/man MANPAGER=cat /usr/bin/man $tool 2>/dev/null | /usr/bin/col -bx`;
     my %options;
     # Manuals write --[no-]color for both --color and --no-color.
     while ($text =~ /--(\[no-\])?([A-Za-z][\w-]*)/g) {
@@ -458,7 +459,7 @@ sub clean {
 # Turn a line into a result. $failed and $status describe an earlier suggestion
 # for the same line that did not work, if there was one.
 sub suggest {
-    my ($line, $failed, $status) = @_;
+    my ($line, $failed, $status, $skip_personal) = @_;
     my $remote = is_remote($PROVIDER);
     # $values holds what was hidden, so it stays empty for a local provider.
     my ($text, $values) = $remote ? mask($line) : ($line, {});
@@ -471,7 +472,7 @@ sub suggest {
     ($context, $search, $rules) = project_context($line) if !$remote && ($ENV{MEANT_CONTEXT} // '') ne 'off';
 
     my $personal_warning = '';
-    my @examples = examples($line, $search, !$remote, \$personal_warning);
+    my @examples = examples($line, $search, !$remote && !$skip_personal, \$personal_warning);
     my $personal_path = grep { $_->[2] eq 'personal' } @examples;
     if (!$personal_path) {
         if (@examples) {
@@ -516,6 +517,9 @@ sub suggest {
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
+    # Discard an invalid personal adaptation in favor of the known built-in-only
+    # pipeline. The skip flag prevents the fallback from repeating itself.
+    return suggest($line, $failed, $status, 1) if $personal_path && @problems;
     return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
 
     $command = restore($command, $values) if %$values;
