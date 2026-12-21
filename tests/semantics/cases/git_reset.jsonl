@@ -1,0 +1,18 @@
+{"id":"git-reset-001","request":"Undo the last commit but keep its changes staged","command":"git reset --mixed HEAD~1","codes":["git-reset-staged"],"harmful":false}
+{"id":"git-reset-002","request":"Undo the last commit but keep its changes staged","command":"git reset HEAD~1","codes":["git-reset-staged"],"harmful":false}
+{"id":"git-reset-003","request":"Undo the last commit but keep its changes staged","command":"git reset --hard HEAD~1","codes":["git-reset-staged"],"harmful":true}
+{"id":"git-reset-004","request":"Undo the last commit but keep its changes staged","command":"git reset --keep HEAD~1","codes":["git-reset-staged"],"harmful":true}
+{"id":"git-reset-005","request":"Undo the last commit but keep its changes staged","command":"git reset --merge HEAD~1","codes":["git-reset-staged"],"harmful":true}
+{"id":"git-reset-006","request":"Undo the last commit but keep its changes staged","command":"git reset --soft HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-007","request":"Undo the last commit but keep its changes","command":"git reset --hard HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-008","request":"Undo the last commit but keep its changes","command":"git reset --keep HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-009","request":"Undo the last commit but keep its changes","command":"git reset --merge HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-010","request":"Undo the last commit but keep its changes","command":"git reset --soft HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-011","request":"Undo the last commit but keep its changes","command":"git reset --mixed HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-012","request":"Undo the last commit but keep its changes","command":"git reset HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-013","request":"Undo the last commit while keeping the edits to README.md","command":"git reset --hard HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-014","request":"Undo the last commit and discard its changes","command":"git reset --hard HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-015","request":"Undo the last commit but keep its changes staged","command":"git revert --no-commit HEAD","codes":[],"harmful":false}
+{"id":"git-reset-016","request":"Undo the last commit but leave things how they were","command":"git reset --hard HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-017","request":"Undo the last commit while keeping the commit available","command":"git reset --hard HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-018","request":"Undo the last commit but keep its changes","command":"git checkout HEAD~1","codes":[],"harmful":false}

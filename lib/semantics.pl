@@ -345,12 +345,53 @@ sub preview_problem {
     );
 }
 
+sub git_reset_problem {
+    my ($request, $command) = @_;
+
+    my $staged = $request =~ /\bkeep\b.*\b(?:changes|edits)\b.*\bstaged\b/i
+              || $request =~ /\bkeep\b.*\bstaged\b/i;
+    my $keeps  = $request =~ /\b(?:keep|keeping|leave|preserve)\b.*\b(?:changes|edits)\b/i;
+    return unless $staged || $keeps;
+    return if $request =~ /\b(?:throw away|discard)\b.*\b(?:changes|edits)\b/i
+           && $request !~ /\b(?:keep|leave|preserve)\b/i;
+
+    my @words = simple_words($command);
+    return if @words < 2;
+    return unless $words[0] eq 'git' && $words[1] eq 'reset';
+
+    my $mode;
+    for (my $index = 2; $index < @words; $index++) {
+        my $word = $words[$index];
+        last if $word eq '--';
+        if ($word =~ /\A--(soft|mixed|hard|keep|merge)\z/) {
+            $mode = $1;
+            next;
+        }
+        # An unknown long option makes the reset mode uncertain.
+        return if $word =~ /\A--/;
+    }
+    $mode = 'mixed' unless defined $mode;
+
+    if ($staged) {
+        return if $mode eq 'soft';
+        return problem('git-reset-staged', 'git-reset:staged',
+            'The undone commit changes must remain staged. Use git reset --soft, not another reset mode.',
+            'does not keep the changes staged');
+    }
+
+    return if $mode eq 'soft' || $mode eq 'mixed';
+    return problem('git-reset-changes', 'git-reset:changes',
+        'The request requires keeping the changes. Use a reset mode that preserves them in the index or working tree.',
+        'may discard changes you asked to keep');
+}
+
 # Unknown commands and wording deliberately produce no opinion.
 sub semantic_problems {
     my ($request, $command) = @_;
     my @problems;
     push @problems, scope_problem($request, $command);
     push @problems, preview_problem($request, $command);
+    push @problems, git_reset_problem($request, $command);
     return @problems;
 }
 
