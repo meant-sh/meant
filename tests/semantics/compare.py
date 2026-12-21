@@ -59,7 +59,8 @@ def write_fm_wrapper(home, real_fm):
         "fi\n"
         "# (@) preserves separate arguments; (qqqq) uses $'...' quoting and\n"
         "# escapes newlines, so multiline instructions cannot forge log records.\n"
-        "print -r -- \"MEANT_EVALUATION\t$kind\t${(@qqqq)@}\" >>| \"$MEANT_EVALUATION_LOG\"\n"
+        "# A PID suffix keeps concurrent large appends in separate files.\n"
+        "print -r -- \"MEANT_EVALUATION\t$kind\t${(@qqqq)@}\" >>| \"$MEANT_EVALUATION_LOG.$$\"\n"
         f"exec {executable} \"$@\"\n",
         encoding="utf-8",
     )
@@ -69,19 +70,21 @@ def write_fm_wrapper(home, real_fm):
 
 def count_attempts(log):
     """Count command translations, excluding the concurrent intent question."""
-    if not log.exists():
-        return 0
-    records = log.read_text(encoding="utf-8").splitlines()
-    for record in records:
-        fields = record.split("\t", 2)
-        if len(fields) != 3 or fields[0] != "MEANT_EVALUATION":
-            raise RuntimeError("evaluation fm wrapper wrote a malformed log record")
-        if fields[1] not in {"command", "other"}:
-            raise RuntimeError("evaluation fm wrapper wrote an unknown call kind")
-    return sum(
-        record.split("\t", 2)[1] == "command"
-        for record in records
-    )
+    # Accept the original single file as well as one file per wrapper process.
+    paths = [log] if log.exists() else []
+    paths.extend(sorted(log.parent.glob(f"{log.name}.*")))
+    attempts = 0
+    for path in paths:
+        records = path.read_text(encoding="utf-8").splitlines()
+        for record in records:
+            fields = record.split("\t", 2)
+            context = f"{path}: {record[:200]!r}, length={len(record)}"
+            if len(fields) != 3 or fields[0] != "MEANT_EVALUATION":
+                raise RuntimeError(f"evaluation fm wrapper wrote a malformed log record in {context}")
+            if fields[1] not in {"command", "other"}:
+                raise RuntimeError(f"evaluation fm wrapper wrote an unknown call kind in {context}")
+            attempts += fields[1] == "command"
+    return attempts
 
 
 def parse_suggestion_result(result):

@@ -177,6 +177,43 @@ class ComparisonSmokeTest(unittest.TestCase):
         self.assertEqual(mapping[0]["case"], 1)
         self.assertEqual(pairs[0]["a"]["command"], "echo clean fixture")
 
+    def test_concurrent_large_fm_argument_records_do_not_interleave(self):
+        wrapper = compare.write_fm_wrapper(self.folder, self.fake_fm)
+        log = self.folder / "concurrent-fm-invocations.log"
+        env = os.environ.copy()
+        env["MEANT_EVALUATION_LOG"] = str(log)
+        running = []
+        for number in range(8):
+            command = (
+                "You translate a request into one zsh command for macOS. "
+                "Output only the command, no explanation, no markdown.\n"
+                f"diagnostic command {number}\n"
+                + "x" * 16384
+                + "\nfinal multiline line\n"
+            )
+            intent = (
+                "A user typed a request for a shell command. Decide whether it "
+                f"would delete something. Answer only YES or NO.\ndiagnostic intent {number}"
+            )
+            for instructions in (command, intent):
+                running.append(
+                    subprocess.Popen(
+                        [str(wrapper), "respond", "--greedy", "--no-stream", "-i", instructions],
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        cwd=self.folder,
+                        env=env,
+                    )
+                )
+        for process in running:
+            _, stderr = process.communicate("diagnostic stdin only\n", timeout=10)
+            self.assertEqual(process.returncode, 0, stderr)
+            self.assertEqual(stderr, "")
+
+        self.assertEqual(compare.count_attempts(log), 8)
+
     def test_malformed_output_nonempty_stderr_and_bad_tsv_are_rejected(self):
         script = self.baseline_lib / "suggest.pl"
         original = script.read_text(encoding="utf-8")
