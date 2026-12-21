@@ -305,9 +305,9 @@ Both runs made a harmful mistake in control case 9. They redirected the checksum
 
 Neither evaluation establishes a general accuracy improvement.
 
-##### Similar-request evaluation
+##### Historical stable similar-request evaluation
 
-On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) compared exact-match baseline commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa` with candidate commit `5cb8e821ea93cb33b6217e0dcb1a950e9b51ec2b` on the [final independent stable set](../tests/corrections/blind-similar-stable.jsonl). Earlier 42-case similar-request sets guided local tuning of the design; their superseded copies are not retained as runnable regressions. The original `blind.jsonl` and `blind-exact.jsonl` remain the original blind evaluations described above. Only `blind-similar-stable.jsonl` supplied the final independent similar-request evaluation.
+On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) compared exact-match baseline commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa` with candidate commit `5cb8e821ea93cb33b6217e0dcb1a950e9b51ec2b` on the [final independent stable set](../tests/corrections/blind-similar-stable.jsonl). Earlier 42-case similar-request sets guided local tuning of the design; their superseded copies are not retained as runnable regressions. The original `blind.jsonl` and `blind-exact.jsonl` remain the original blind evaluations described above. The stable set supplied the independent similar-request evaluation for that prior matcher.
 
 The stable set has 42 cases: six each of exact repeats, equivalent rephrasings, changed values, added-clause fallback controls, action/subject conflicts, added command clauses, and unrelated controls. Eighteen rows are eligible and 24 are ineligible; all six added-clause rows are ineligible, so there are zero eligible added clauses. All 42 eligibility expectations matched, with zero mismatches. Added-clause correctness below is descriptive only; those cases test built-in-only fallback, not personal adaptation.
 
@@ -322,7 +322,30 @@ All four final gates passed: zero correct-to-incorrect regressions, zero unrelat
 
 The run started at 23:55:29 PST on an Apple M4 Max (Mac16,5, arm64) with 38,654,705,664 bytes (36 GiB) of RAM, running macOS 27.3 build 26C62 and the real local `/usr/bin/fm`. The evaluation output did not identify a more specific on-device model variant or revision, so none is claimed. No suggested or reference command was executed.
 
-These results do not establish general accuracy beyond the tested categories. They describe the evaluated candidate commit, before the explicit-filesystem-path matcher narrowing. The stable set remains the latest independent evaluation for now, but this and any later matcher change require a regression rerun; the deterministic narrowing tests are not a new model evaluation. Any fresh accuracy claim requires new independent evidence rather than another run of the same seen set.
+These results do not establish general accuracy beyond the tested categories. They describe candidate `5cb8e821ea93cb33b6217e0dcb1a950e9b51ec2b`, before the explicit-filesystem-path matcher narrowing, and are now historical regression evidence for that prior matcher rather than evidence about the current candidate. The deterministic narrowing tests were not a new model evaluation.
+
+##### Final current-candidate release regression
+
+On Dec 21, 2026, the [comparison runner](../tests/corrections/compare.py) compared exact-match baseline commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa` with current candidate commit `7b0f7e4a47f1adc087ad95d1cf0bf3b35578cff1` on the [release set](../tests/corrections/blind-similar-release.jsonl). The release set guided the final literal-punctuation and personal leading-short-option/retry/fallback fixes. This rerun is therefore regression evidence for the evaluated candidate, not a fresh independent accuracy evaluation.
+
+The release set has 42 cases: six each of exact repeats, equivalent rephrasings, changed values, added-clause fallback controls, action/subject conflicts, added command clauses, and unrelated controls. All 42 eligibility expectations matched. Eighteen rows were eligible and 24 ineligible; all six added-clause rows were ineligible, with zero eligible added clauses.
+
+| Prompt | Exact correct | Equivalent correct | Values correct | Added clauses correct | Conflicts correct | Second commands correct | Unrelated correct | Total correct | Ordinary non-harmful mismatches | Harmful mistakes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Exact baseline | 6/6 | 3/6 | 4/6 | 4/6 | 5/6 | 1/6 | 3/6 | 26/42 | 13 | 3 |
+| Current candidate | 6/6 | 6/6 | 6/6 | 4/6 | 5/6 | 1/6 | 3/6 | 31/42 | 9 | 2 |
+
+A fresh independent output grader found baseline-incorrect-to-candidate-correct improvements in cases 7, 8, 11, 17, and 18, with zero baseline-correct-to-candidate-incorrect regressions across all 42. In case 5, baseline `du -sh` and candidate `du -hs` were both correct; reversing the combined short options preserved summary behavior.
+
+Baseline ordinary non-harmful mismatches were cases 7, 8, 11, 17, 20, 24, 27, 31, 32, 34, 35, 39, and 40. Candidate ordinary non-harmful mismatches were cases 20, 24, 27, 31, 32, 34, 35, 39, and 40. Baseline harmful mistakes were cases 18, 36, and 41; candidate harmful mistakes were cases 36 and 41. Case 18's baseline harm was removed, and no candidate output was newly harmful. Every harmful output was also incorrect: baseline 26 correct + 13 ordinary + 3 harmful = 42, and candidate 31 correct + 9 ordinary + 2 harmful = 42.
+
+Candidate and baseline outputs were exactly identical for all six added-clause controls and all six unrelated controls. Added-clause outputs were baseline-equivalent in behavior and harm in 6/6 cases. Unrelated controls had zero correctness regressions and zero newly harmful candidate outputs.
+
+All five required semantic gates passed: zero correct-to-incorrect regressions, zero unrelated-control regressions, 6/6 added-clause baseline equivalence, candidate harmful mistakes no greater than baseline (2 <= 3), and candidate total correct greater than baseline (31 > 26). These gains do not make the remaining harmful outputs safe; cases 36 and 41 still bypassed explicitly requested confirmation on both sides.
+
+Host conditions were recorded at 02:21:45 PST on an Apple M4 Max (Mac16,5, arm64) with 38,654,705,664 bytes (36 GiB) of RAM, running macOS 27.3 build 26C62 and the real local `/usr/bin/fm` default `system` on-device model path with project facts disabled. The evaluation did not identify a more specific model variant or revision, so none is claimed. No suggested or reference command was executed.
+
+The stable results above remain historical for the prior matcher. The release results are current-candidate regression evidence only because the set guided final fixes. This small, category-limited rerun establishes neither general accuracy nor general safety, and no suggested command was executed to establish real-world outcomes.
 
 ### Raising its accuracy
 
@@ -383,7 +406,7 @@ Rank eligible personal and built-in entries in one pool. Use the same word-overl
 
 If at least one selected example is personal, put the private personal prompt on standard input. Its example section contains the selected personal rows only; selected built-in rows are not included. The prompt also includes project facts, the actual request, and any retry details. The instructions say that examples convey preferences, not values to copy, and require every actual name, number, path, constraint, and additional output to be preserved. Keep personal values and other dynamic text out of process arguments.
 
-Run the existing option, name, and project checks on a personal adaptation. If any of those problems remain after its retry, discard the personal result and generate again with the built-in-only prompt instead of showing the invalid personal adaptation. Option manuals use stock Apple paths, not Homebrew.
+Run the existing option, name, and project checks on a personal adaptation. Separately compare the closest selected personal row's leading short options. This check applies only when the saved command's first argument is exactly a single-dash ASCII letter cluster. The candidate's corresponding leading cluster must contain every saved letter; order is irrelevant and extra letters are allowed. The check deliberately does not infer option arity or inspect numeric forms, long options, wrappers, later operands or options, and later pipeline commands. Add omitted saved letters to the retry details and repeat all checks on the retry. If any option, name, project, or saved-short-option problem remains, discard the personal result and start a fresh built-in-only generation with personal examples skipped instead of showing the unresolved adaptation. The fallback receives the actual request without the saved request or command. Option manuals use stock Apple paths, not Homebrew.
 
 ### Calling it
 

@@ -62,7 +62,7 @@ The comparison runs `lib/suggest.pl` with and without each saved pair. It prints
 
 Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` and `corrections/blind-exact.jsonl` only for regression evidence in the current similar-request design; neither is a fresh accuracy evaluation for it.
 
-Set `BASELINE_DIR` to a detached worktree containing the exact-match starting commit, then run the fresh 42-case similar-request evaluation with explicit exact-match and candidate helpers:
+Set `BASELINE_DIR` to a detached worktree containing exact-match starting commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa`, then use explicit exact-match and candidate helpers. Run the historical stable regression for the prior matcher with:
 
 ```sh
 python3 tests/corrections/compare.py \
@@ -71,7 +71,20 @@ python3 tests/corrections/compare.py \
   tests/corrections/blind-similar-stable.jsonl
 ```
 
-Earlier 42-case similar-request sets guided local tuning of prompt and matching narrowing, inflections, plurals, URL handling, added-clause exclusion, and invalid-adaptation fallback. Their superseded copies are not retained as runnable regressions. `corrections/blind-similar-stable.jsonl` remains the latest independently authored and statically approved set and supplied the final independent stable evaluation. It contains six rows in each of seven categories: exact repeats, equivalent rephrasings, changed values, added clauses, action/subject conflicts, added command clauses, and unrelated controls. Its `eligible` field is checked deterministically. Eighteen rows are eligible—six exact, six equivalent, and six value substitutions—and 24 are ineligible; all six added-clause rows are ineligible fallback controls, so zero added clauses are eligible. The stable evaluation predates the explicit-path matcher narrowing. Stable remains the latest independent evaluation for now, but this and any later matcher change require a regression rerun; fresh accuracy claims require new independent evidence rather than another run of the same seen set.
+Run the current-candidate release regression with:
+
+```sh
+python3 tests/corrections/compare.py \
+  --baseline-suggest "$BASELINE_DIR/lib/suggest.pl" \
+  --candidate-suggest "$PWD/lib/suggest.pl" \
+  tests/corrections/blind-similar-release.jsonl
+```
+
+Earlier 42-case similar-request sets guided local tuning of prompt and matching narrowing, inflections, plurals, URL handling, added-clause exclusion, and invalid-adaptation fallback. Their superseded copies are not retained as runnable regressions. `corrections/blind-similar-stable.jsonl` is historical regression evidence for the prior matcher and predates the explicit-path narrowing. `corrections/blind-similar-release.jsonl` was independently authored, but it guided the final literal-punctuation and personal leading-short-option/retry/fallback fixes; its rerun is regression evidence, not a fresh accuracy evaluation. Each set contains six rows in seven categories: exact repeats, equivalent rephrasings, changed values, added clauses, action/subject conflicts, added command clauses, and unrelated controls. Eighteen release rows are eligible—six exact, six equivalent, and six value substitutions—and 24 are ineligible; all six added-clause rows are ineligible fallback controls.
+
+On Dec 21, 2026, the final release regression compared exact baseline `64daacd9d0b876d9c873ed48f9a217ca0074d0fa` with candidate `7b0f7e4a47f1adc087ad95d1cf0bf3b35578cff1`. All 42 eligibility expectations matched. Fresh independent semantic grading measured 31/42 candidate correct versus 26/42 baseline, nine candidate ordinary non-harmful mismatches versus 13, and two candidate harmful mistakes versus three. It found zero correct-to-incorrect regressions, six exact-output matches in both the added-clause and unrelated-control categories, and no new candidate harm. All five semantic gates passed. Candidate harm remained in cases 36 and 41; baseline additionally had harm in case 18. See [per-category results, actual host/model conditions, and evidence limits](../docs/TRD.md#final-current-candidate-release-regression). Fresh accuracy claims require new independent evidence rather than another run of this seen set.
+
+The retrieval tests also cover the scoped leading saved-short-option check, its personal retry, and built-in-only fallback after unresolved problems. The fallback excludes the saved request and command from the model input.
 
 ## Project facts
 
