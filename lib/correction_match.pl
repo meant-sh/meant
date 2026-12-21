@@ -28,9 +28,42 @@ my @EXTRA_ACTIONS = qw(
 sub _stem_word {
     my ($word) = @_;
     for my $end (qw(ing es ed s)) {
-        last if length($word) - length($end) >= 3 && $word =~ s/$end\z//;
+        next unless length($word) - length($end) >= 3 && $word =~ s/$end\z//;
+        # Mark only actual ES removal so ambiguous stems can recover their
+        # singular without treating terminal e as optional in ordinary words.
+        $word .= "\x1eES" if $end eq 'es';
+        last;
     }
     return $word;
+}
+
+sub _same_token {
+    my ($left, $right) = @_;
+    return 1 if $left eq $right;
+
+    my $left_has_es = $left =~ s/\x1eES\z//;
+    my $right_has_es = $right =~ s/\x1eES\z//;
+    return 0 if $left_has_es == $right_has_es;
+    my ($stem, $other) = $left_has_es ? ($left, $right) : ($right, $left);
+
+    # An ES plural may add es, replace final y with ies, or add only s to a
+    # word ending in e. Compare only marked stems to avoid one/on and ski/sky.
+    return 1 if $stem eq $other;
+    # Existing terminal-s stemming turns singular process into proces; account
+    # for that representation without changing any non-es stemming behavior.
+    return 1 if length($other) >= 3 && $stem eq ($other . 's');
+    return 1 if ($stem . 'e') eq $other;
+    return 1 if $stem =~ s/i\z/y/ && $stem eq $other;
+    return 0;
+}
+
+sub _signatures_equal {
+    my ($left, $right) = @_;
+    return 0 unless @$left == @$right;
+    for my $index (0 .. $#$left) {
+        return 0 unless _same_token($left->[$index], $right->[$index]);
+    }
+    return 1;
 }
 
 sub _canonicalize_view {
@@ -137,13 +170,13 @@ sub correction_request_matches {
     my $left = _signature($saved);
     my $right = _signature($actual);
     return 0 unless @$left && @$right;
-    return 1 if join("\0", @$left) eq join("\0", @$right);
+    return 1 if _signatures_equal($left, $right);
     return 0 unless @$right > @$left;
 
     # The saved task must be an intact prefix. Added text before or inside it is
     # not an extended match.
     for my $index (0 .. $#$left) {
-        return 0 if $left->[$index] ne $right->[$index];
+        return 0 unless _same_token($left->[$index], $right->[$index]);
     }
     my @tail = @$right[@$left .. $#$right];
     return 0 unless @tail && $CONSTRAINT{$tail[0]};

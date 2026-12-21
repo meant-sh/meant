@@ -70,6 +70,27 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("Print installed Homebrew packages", "Printed installed Homebrew packages", True),
         ])
 
+    def test_common_es_plurals_match_singulars(self):
+        self.check_cases([
+            ("print the names of attached disks", "Printed the name of attached disks", True),
+            ("show names", "show name", True),
+            ("show files", "show file", True),
+            ("show lines", "show line", True),
+            ("show volumes", "show volume", True),
+            ("show services", "show service", True),
+            ("show cases", "show case", True),
+            ("show caches", "show cache", True),
+            ("show processes", "show process", True),
+            ("show copies", "show copy", True),
+            ("show directories", "show directory", True),
+        ])
+
+    def test_unmarked_words_do_not_gain_plural_equivalences(self):
+        self.check_cases([
+            ("show one file", "show on file", False),
+            ("show ski", "show sky", False),
+        ])
+
     def test_no_whitespace_command_boundaries(self):
         saved = "show me the last 5 commits"
         self.check_cases([
