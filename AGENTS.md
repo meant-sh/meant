@@ -33,6 +33,8 @@ A command that works on your machine can fail on another platform. macOS and Lin
 
 The git history is the changelog, so someone should be able to scan it and see what changed between two versions. Put one change in each commit, and say what changed for the user. Write "Skip providers without a key quietly", not "Update files".
 
+Don't commit planning documents or agent process records unless the owner explicitly asks to commit them. Writing a design or plan is not permission to commit it, and neither is a tool or skill's default commit step. Keep artifacts such as design documents, implementation plans, task briefs, review reports, and execution ledgers in ignored local storage.
+
 ## When you release a version
 
 Ask the owner before you release.
