@@ -250,7 +250,7 @@ class RetrievalTest(unittest.TestCase):
                 selected = self.selected(variation)
                 self.assertFalse(any(row[2] == "personal" for row in selected))
 
-    def test_project_search_terms_do_not_change_equality(self):
+    def test_project_search_terms_do_not_change_eligibility(self):
         request = "run demoscript"
         command = "npm run demoscript"
         self.write_rows([{"request": request, "command": command}])
@@ -292,6 +292,37 @@ class RetrievalTest(unittest.TestCase):
 
         key = lambda call: (call["args"], call["stdin"])
         self.assertEqual(sorted(personal_calls, key=key), sorted(baseline_calls, key=key))
+
+    def test_changed_git_ref_and_host_keep_builtin_only_prompt(self):
+        cases = (
+            (
+                "show recent commits on origin/main",
+                "show recent commits on upstream/main",
+                "git log origin/main",
+            ),
+            (
+                "fetch headers from example.com",
+                "fetch headers from example.org",
+                "curl -I http://example.com",
+            ),
+        )
+
+        for saved, actual, command in cases:
+            with self.subTest(saved=saved, actual=actual):
+                if self.file.exists():
+                    self.file.unlink()
+                _, baseline_calls = self.suggest(actual)
+                self.write_rows([{"request": saved, "command": command}])
+
+                selected = self.selected(actual)
+                self.assertFalse(any(row[2] == "personal" for row in selected))
+                _, personal_calls = self.suggest(actual)
+
+                key = lambda call: (call["args"], call["stdin"])
+                self.assertEqual(
+                    sorted(personal_calls, key=key),
+                    sorted(baseline_calls, key=key),
+                )
 
     def test_below_cutoff_personal_entry_leaves_complete_prompt_unchanged(self):
         test_lib = self.home / "test-lib"

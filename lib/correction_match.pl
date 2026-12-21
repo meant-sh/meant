@@ -76,11 +76,16 @@ sub _has_uri_scheme {
 
 sub _is_path_atom {
     my ($word) = @_;
-    # URLs keep their scheme and host as task terms; only filesystem paths become PATH.
+    # Only explicit filesystem syntax becomes a typed PATH atom. Other names,
+    # including Git refs, remotes, hosts, and bare or implicit relative paths,
+    # must remain literal so changed identities cannot compare equal.
     return 0 if _has_uri_scheme($word);
-    return $word =~ m{\A(?:/|~/|\./|\.\./)}
-        || index($word, '/') >= 0
-        || $word =~ /\A[a-z0-9_-]+(?:\.[a-z0-9]+)+\z/;
+    return $word =~ m{\A(?:/|~/|\./|\.\./)};
+}
+
+sub _is_literal_atom {
+    my ($word) = @_;
+    return index($word, '/') >= 0 || index($word, '.') >= 0;
 }
 
 # Conservatively treat action-like suffixes as commands, even when they could be
@@ -152,6 +157,15 @@ sub _signature {
         }
         if (_is_path_atom($chunk) && !_conceals_command_marker($chunk)) {
             push @tokens, 'PATH';
+            $seen_meaningful = 1;
+            next;
+        }
+        if (_is_literal_atom($chunk)) {
+            # Preserve ambiguous non-filesystem atoms as complete literals. Generic
+            # extraction would turn every IPv4 segment into NUMBER and could hide
+            # changed numeric parts of other names as well.
+            push @tokens, "\x1eLITERAL" . $chunk;
+            push @tokens, 'BOUNDARY' if _conceals_command_marker($chunk);
             $seen_meaningful = 1;
             next;
         }

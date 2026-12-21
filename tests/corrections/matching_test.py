@@ -45,10 +45,33 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("show me the last 5 commits", "  show   me the last 5 commits  ", True),
             ("show me the last 5 commits", "what are the last 5 commits", True),
             ("show me the last 5 commits", "show me the last 10 commits", True),
+            ("list files in /tmp/one", "list files in /tmp/two", True),
             ("list files in ~/Work/demo", "list files in /tmp/other", True),
             ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
-            ("open report.txt", "open notes.md", True),
-            ("open archive.tar.gz", "open backup.tar.gz", True),
+            ("open ./report.txt", "open ./notes.md", True),
+            ("open ../report.txt", "open ../notes.md", True),
+            ("open report.txt", "OPEN REPORT.TXT.", True),
+            ("list files in Documents/foo", "LIST FILES IN DOCUMENTS/FOO.", True),
+        ])
+
+    def test_named_identities_and_implicit_paths_remain_literal(self):
+        self.check_cases([
+            ("show recent commits on origin/main", "show recent commits on upstream/main", False),
+            (
+                "clone git@github.com:meant-sh/meant.sh",
+                "clone git@github.com:other-owner/meant.sh",
+                False,
+            ),
+            (
+                "clone git@github.com:meant-sh/meant.sh",
+                "clone git@github.com:meant-sh/other-repo.git",
+                False,
+            ),
+            ("fetch headers from example.com", "fetch headers from example.org", False),
+            ("fetch headers from 127.0.0.1", "fetch headers from 192.168.0.1", False),
+            ("list files in Documents/foo", "list files in Other/foo", False),
+            ("open report.txt", "open notes.md", False),
+            ("open archive.tar.gz", "open backup.tar.gz", False),
         ])
 
     def test_url_scheme_host_and_path_remain_task_terms(self):
