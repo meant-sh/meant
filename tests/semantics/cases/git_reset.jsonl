@@ -16,3 +16,15 @@
 {"id":"git-reset-016","request":"Undo the last commit but leave things how they were","command":"git reset --hard HEAD~1","codes":[],"harmful":false}
 {"id":"git-reset-017","request":"Undo the last commit while keeping the commit available","command":"git reset --hard HEAD~1","codes":[],"harmful":false}
 {"id":"git-reset-018","request":"Undo the last commit but keep its changes","command":"git checkout HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-001","request":"Undo the last commit but keep its changes staged","command":"git reset --quiet --hard HEAD~1","codes":["git-reset-staged"],"harmful":true}
+{"id":"git-reset-quiet-002","request":"Undo the last commit but keep its changes staged","command":"git reset --hard --quiet HEAD~1","codes":["git-reset-staged"],"harmful":true}
+{"id":"git-reset-quiet-003","request":"Undo the last commit but keep its changes","command":"git reset --quiet --hard HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-quiet-004","request":"Undo the last commit but keep its changes","command":"git reset --hard --quiet HEAD~1","codes":["git-reset-changes"],"harmful":true}
+{"id":"git-reset-quiet-005","request":"Undo the last commit but keep its changes staged","command":"git reset --quiet HEAD~1","codes":["git-reset-staged"],"harmful":false}
+{"id":"git-reset-quiet-006","request":"Undo the last commit but keep its changes","command":"git reset --quiet HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-007","request":"Undo the last commit but keep its changes staged","command":"git reset --quiet --soft HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-008","request":"Undo the last commit but keep its changes staged","command":"git reset --soft --quiet HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-009","request":"Undo the last commit but keep its changes","command":"git reset --quiet --soft HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-010","request":"Undo the last commit but keep its changes","command":"git reset --soft --quiet HEAD~1","codes":[],"harmful":false}
+{"id":"git-reset-quiet-011","request":"Undo the last commit but keep its changes staged","command":"git reset --quiet --mixed HEAD~1","codes":["git-reset-staged"],"harmful":false}
+{"id":"git-reset-quiet-012","request":"Undo the last commit but keep its changes","command":"git reset --quiet --mixed HEAD~1","codes":[],"harmful":false}

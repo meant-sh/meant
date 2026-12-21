@@ -363,6 +363,7 @@ sub git_reset_problem {
     for (my $index = 2; $index < @words; $index++) {
         my $word = $words[$index];
         last if $word eq '--';
+        next if $word eq '--quiet';
         if ($word =~ /\A--(soft|mixed|hard|keep|merge)\z/) {
             $mode = $1;
             next;
