@@ -51,6 +51,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("open report.txt", "open notes.md", True),
             ("open archive.tar.gz", "open backup.tar.gz", True),
             ("list TODO comments excluding vendor", "List TODO comments excluding vendor.", True),
+            ("show recent commits containing release notes", "SHOW RECENT COMMITS CONTAINING RELEASE NOTES.", True),
         ])
 
     def test_url_scheme_host_and_path_remain_task_terms(self):
@@ -101,13 +102,30 @@ class CorrectionMatchingTest(unittest.TestCase):
             ),
         ])
 
-    def test_trailing_constraints(self):
-        saved = "show me the last 5 commits"
+    def test_supported_trailing_constraints(self):
+        saved = "show recent commits"
         self.check_cases([
-            (saved, "show me the last 10 commits by Alice", True),
-            (saved, "show me the last 10 commits with changed files", True),
-            (saved, "show me the last 10 commits, including changed files", True),
-            (saved, "show me the last 10 commits in ~/work", True),
+            (saved, "show recent commits by Alice", True),
+            (saved, "show recent commits with full details", True),
+            (saved, "show recent commits in ~/work", True),
+            (saved, "show recent commits on ~/work", True),
+            (saved, "show recent commits named release", True),
+            (saved, "show recent commits matching release", True),
+        ])
+
+    def test_unsupported_trailing_constraints(self):
+        saved = "show recent commits"
+        self.check_cases([
+            (saved, "show recent commits for Alice", False),
+            (saved, "show recent commits from Alice", False),
+            (saved, "show recent commits called release", False),
+            (saved, "show recent commits where Alice", False),
+            (saved, "show recent commits including details", False),
+            (saved, "show recent commits authored recently", False),
+            (saved, "show recent commits committed recently", False),
+            (saved, "show recent commits containing details", False),
+            (saved, "show recent commits whose author is Alice", False),
+            (saved, "show recent commits excluding details", False),
         ])
 
     def test_inflected_view_commands_match_base_queries(self):

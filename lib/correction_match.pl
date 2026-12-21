@@ -11,8 +11,7 @@ my %FILLER = map { $_ => 1 } qw(
 );
 my %VIEW = map { $_ => 1 } qw(show list display print);
 my %CONSTRAINT = map { $_ => 1 } qw(
-    by with for in on from named called where including authored committed
-    matching containing
+    by with in on named matching
 );
 my %COMPOUND = map { $_ => 1 } qw(and then also);
 my @EXTRA_ACTIONS = qw(
