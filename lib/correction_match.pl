@@ -1,0 +1,138 @@
+#!/usr/bin/perl
+# Decide whether a saved personal request can guide an actual request.
+# This module is pure: it performs no I/O and returns only a boolean.
+
+use strict;
+use warnings;
+
+my %FILLER = map { $_ => 1 } qw(
+    a an the me my i you your am is are was were be been being
+    this that these those there here please can could would will of
+);
+my %VIEW = map { $_ => 1 } qw(show list display print);
+my %CONSTRAINT = map { $_ => 1 } qw(
+    by with for in on from named called where whose including authored committed
+    matching containing excluding
+);
+my %COMPOUND = map { $_ => 1 } qw(and then also);
+my @EXTRA_ACTIONS = qw(
+    view add archive build check clean close compress convert copy create delete
+    destroy download drop edit eject erase execute extract fetch find flush install
+    kill make merge mount move open pull push rebase relocate remove rename reset
+    restart restore run search set start stop switch tag truncate unlink unmount
+    update write zip
+);
+
+# Match the cookbook's deliberately simple ending removal. It is not a full
+# English stemmer; unfamiliar forms simply fail to match.
+sub _stem_word {
+    my ($word) = @_;
+    for my $end (qw(ing es ed s)) {
+        last if length($word) - length($end) >= 3 && $word =~ s/$end\z//;
+    }
+    return $word;
+}
+
+sub _is_path_atom {
+    my ($word) = @_;
+    return $word =~ m{\A(?:/|~/|\./|\.\./)}
+        || index($word, '/') >= 0
+        || $word =~ /\A[a-z0-9_-]+\.[a-z0-9]+\z/;
+}
+
+# Added constraints may contain names that happen to be action-like. Rejecting
+# those is an intentional conservative false negative. Root-prefix checks catch
+# ordinary inflections left by _stem_word, such as delet/deleting and updat/update.
+sub _is_extra_action {
+    my ($word) = @_;
+    for my $action (@EXTRA_ACTIONS) {
+        my @roots = ($action);
+        push @roots, substr($action, 0, -1) if $action =~ /e\z/;
+        push @roots, substr($action, 0, -1) . 'i' if $action =~ /y\z/;
+        for my $root (@roots) {
+            return 1 if length($root) >= 3 && index($word, $root) == 0;
+        }
+    }
+    return 0;
+}
+
+sub _signature {
+    my ($text) = @_;
+    my $value = lc($text // '');
+    $value =~ s/\A\s+|\s+\z//g;
+    return [] if $value eq '';
+
+    # Keep internal clause boundaries so an extended match can reject a second
+    # command. Terminal sentence punctuation is only surface punctuation.
+    $value =~ s/[\r\n;]+/ BOUNDARY /g;
+    $value =~ s/[.!?](?=\s+\S)/ BOUNDARY /g;
+    $value =~ s/[.!?]+\z//;
+
+    my (@tokens, $seen_meaningful);
+    for my $chunk (split /\s+/, $value) {
+        next if $chunk eq '';
+        if ($chunk eq 'BOUNDARY') {
+            push @tokens, $chunk;
+            $seen_meaningful = 1;
+            next;
+        }
+
+        # Quotes, brackets, commas and colons do not distinguish task wording.
+        $chunk =~ s/\A["'(\[{]+//;
+        $chunk =~ s/["')\]},:]+\z//;
+        next if $chunk eq '';
+        if ($chunk =~ /\A\d+\z/) {
+            push @tokens, 'NUMBER';
+            $seen_meaningful = 1;
+            next;
+        }
+        if (_is_path_atom($chunk)) {
+            push @tokens, 'PATH';
+            $seen_meaningful = 1;
+            next;
+        }
+
+        for my $word ($chunk =~ /[a-z0-9]+/g) {
+            if ($word =~ /\A\d+\z/) {
+                push @tokens, 'NUMBER';
+                $seen_meaningful = 1;
+                next;
+            }
+            next if $FILLER{$word};
+            $word = 'view' if !$seen_meaningful && ($word eq 'what' || $word eq 'which');
+            $word = 'view' if $VIEW{$word};
+            if (!$CONSTRAINT{$word} && !$COMPOUND{$word}) {
+                $word = _stem_word($word);
+            }
+            push @tokens, $word;
+            $seen_meaningful = 1;
+        }
+    }
+    return \@tokens;
+}
+
+sub correction_request_matches {
+    my ($saved, $actual) = @_;
+    return 1 if defined $saved && defined $actual && $saved eq $actual;
+    return 0 unless defined $saved && defined $actual;
+
+    my $left = _signature($saved);
+    my $right = _signature($actual);
+    return 0 unless @$left && @$right;
+    return 1 if join("\0", @$left) eq join("\0", @$right);
+    return 0 unless @$right > @$left;
+
+    # The saved task must be an intact prefix. Added text before or inside it is
+    # not an extended match.
+    for my $index (0 .. $#$left) {
+        return 0 if $left->[$index] ne $right->[$index];
+    }
+    my @tail = @$right[@$left .. $#$right];
+    return 0 unless @tail && $CONSTRAINT{$tail[0]};
+    for my $word (@tail) {
+        return 0 if $word eq 'BOUNDARY' || $COMPOUND{$word} || _is_extra_action($word);
+    }
+    return 1;
+}
+
+1;

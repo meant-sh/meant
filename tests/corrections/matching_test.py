@@ -1,0 +1,90 @@
+"""Test deterministic compatibility between saved and actual requests."""
+
+import json
+import pathlib
+import subprocess
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+MODULE = ROOT / "lib" / "correction_match.pl"
+PROGRAM = r"""
+use JSON::PP ();
+require $ARGV[0];
+my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
+print JSON::PP->new->utf8->encode([
+    map { correction_request_matches($_->{saved}, $_->{actual}) ? 1 : 0 }
+    @{$case->{cases}}
+]);
+"""
+
+
+class CorrectionMatchingTest(unittest.TestCase):
+    def check_cases(self, cases):
+        result = subprocess.run(
+            ["/usr/bin/perl", "-e", PROGRAM, str(MODULE)],
+            input=json.dumps({"cases": [
+                {"saved": saved, "actual": actual} for saved, actual, _ in cases
+            ]}),
+            text=True,
+            capture_output=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        actual = json.loads(result.stdout)
+        self.assertEqual(len(actual), len(cases))
+        for (saved, request, expected), matched in zip(cases, actual):
+            with self.subTest(saved=saved, actual=request):
+                self.assertEqual(bool(matched), expected)
+
+    def test_exact_equivalent_and_typed_matches(self):
+        self.check_cases([
+            ("same request", "same request", True),
+            ("???", "???", True),
+            ("show me the last 5 commits", "SHOW ME THE LAST 5 COMMITS.", True),
+            ("show me the last 5 commits", "  show   me the last 5 commits  ", True),
+            ("show me the last 5 commits", "what are the last 5 commits", True),
+            ("show me the last 5 commits", "show me the last 10 commits", True),
+            ("list files in ~/Work/demo", "list files in /tmp/other", True),
+            ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
+            ("open report.txt", "open notes.md", True),
+        ])
+
+    def test_trailing_constraints(self):
+        saved = "show me the last 5 commits"
+        self.check_cases([
+            (saved, "show me the last 10 commits by Alice", True),
+            (saved, "show me the last 10 commits with changed files", True),
+            (saved, "show me the last 10 commits, including changed files", True),
+            (saved, "show me the last 10 commits in ~/work", True),
+        ])
+
+    def test_conflicts_compounds_and_unsupported_changes(self):
+        saved = "show me the last 5 commits"
+        self.check_cases([
+            (saved, "delete the last 5 commits", False),
+            (saved, "show me the last 5 branches", False),
+            (saved, "Alice, show me the last 5 commits", False),
+            (saved, "show me the last 5 recent commits", False),
+            (saved, "show me the last 5 commits and delete my branch", False),
+            (saved, "show me the last 5 commits with changed files and delete my branch", False),
+            (saved, "show me the last 5 commits with changed files. Delete my branch", False),
+            (saved, "show me the last 5 commits with changed files delete my branch", False),
+            ("show recent commits", "show latest commits", False),
+            ("open alpha", "open beta", False),
+            ("???", "!!!", False),
+            ("move assets from ~/one to ~/two", "move assets from /tmp/a", False),
+        ])
+
+    def test_previous_harmful_move_rephrasing_is_excluded(self):
+        self.check_cases([
+            (
+                "Move all PNG images from ~/Desktop/demo-source into ~/Desktop/demo-destination.",
+                "Relocate every file with a .png extension in the desktop's demo-source folder to demo-destination, removing them from the source folder.",
+                False,
+            ),
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main()
