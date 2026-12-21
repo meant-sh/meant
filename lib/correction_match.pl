@@ -161,9 +161,10 @@ sub _signature {
             next;
         }
         if (_is_literal_atom($chunk)) {
-            # Preserve ambiguous non-filesystem atoms as complete literals. Generic
-            # extraction would turn every IPv4 segment into NUMBER and could hide
-            # changed numeric parts of other names as well.
+            # Preserve ambiguous non-filesystem atoms as complete literals so
+            # punctuation-containing identities stay protected from NUMBER, FILLER
+            # and stemming normalization. Generic extraction separately keeps
+            # digit-only fragments literal, protecting embedded numeric name parts.
             push @tokens, "\x1eLITERAL" . $chunk;
             push @tokens, 'BOUNDARY' if _conceals_command_marker($chunk);
             $seen_meaningful = 1;
