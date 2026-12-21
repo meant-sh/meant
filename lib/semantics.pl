@@ -195,6 +195,7 @@ sub preview_request {
 
     return 1 if $request =~ /\b(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
     return 1 if $request =~ /\bwithout (?:deleting|removing|cleaning)\b/i;
+    # Natural wording includes inflected verbs and direct "preview deleting" forms.
     return 1 if $request =~ /\b(?:show|list|preview)\b.*\bwould\b.*\b(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b/i;
     return 1 if $request =~ /\bpreview\s+(?:deleting|removing|cleaning)\b/i;
     return 0;
@@ -211,16 +212,84 @@ sub preview_problem {
     if ($words[0] eq 'rm') {
         $deletes = 1;
     } elsif ($words[0] eq 'find') {
-        $deletes = grep { $_ eq '-delete' } @words;
+        # These predicates consume one argument, even one spelled -delete.
+        # Unknown option grammar returns no opinion instead of guessing.
+        my $name_predicate = qr/\A-i?(?:name|path|wholename|lname|regex)\z/;
+        my $value_predicate = qr/\A-(?:type|xtype|user|group|uid|gid|perm|size|newer\w*|anewer|cnewer|amin|atime|cmin|ctime|mmin|mtime|used|inum|links)\z/;
+        my $option_with_argument = qr/\A-(?:maxdepth|mindepth|printf|fls|fprint|fprint0|regextype|files0-from|D|O)\z/;
+        my $plain_predicate = qr/\A-(?:print|print0|ls|prune|empty|true|false|quit|executable|readable|writable|nogroup|nouser|and|or|not|a|o)\z/;
+        my $plain_option = qr/\A-(?:depth|d|follow|daystart|mount|xdev|noleaf|ignore_readdir_race|noignore_readdir_race|H|L|P)\z/;
+        my $arguments_left = 0;
+        for (my $index = 1; $index < @words; $index++) {
+            my $word = $words[$index];
+            if ($arguments_left) {
+                $arguments_left--;
+                next;
+            }
+            if ($word eq '-fprintf') {
+                $arguments_left = 2;
+                next;
+            }
+            if ($word =~ $name_predicate || $word =~ $value_predicate || $word =~ $option_with_argument) {
+                $arguments_left = 1;
+                next;
+            }
+            if ($word eq '-delete') {
+                $deletes = 1;
+                next;
+            }
+            next if $word =~ $plain_predicate || $word =~ $plain_option;
+            return if $word =~ /\A-/;
+        }
+        return if $arguments_left;
     } elsif ($words[0] eq 'git') {
         # A missing subcommand cannot be classified as a deleting Git command.
         return if @words < 2;
 
         if ($words[1] eq 'clean') {
-            my $dry_run = grep { $_ eq '--dry-run' || $_ =~ /\A-[A-Za-z]*n[A-Za-z]*\z/ } @words;
+            my $dry_run = 0;
+            # Git options end at --. Exclude options consume a pattern even when
+            # that pattern looks like -n; after short -e, the rest is its pattern.
+            for (my $index = 2; $index < @words; $index++) {
+                my $word = $words[$index];
+                last if $word eq '--';
+                if ($word eq '--dry-run') {
+                    $dry_run = 1;
+                    next;
+                }
+                if ($word eq '--exclude') {
+                    return if $index == $#words;
+                    $index++;
+                    next;
+                }
+                next if $word =~ /\A--exclude=/;
+                next unless $word =~ /\A-([A-Za-z]+)\z/;
+
+                my @options = split //, $1;
+                for my $position (0 .. $#options) {
+                    my $option = $options[$position];
+                    $dry_run = 1 if $option eq 'n';
+                    next unless $option eq 'e';
+                    if ($position == $#options) {
+                        return if $index == $#words;
+                        $index++;
+                    }
+                    last;
+                }
+            }
             $deletes = !$dry_run;
         } elsif ($words[1] eq 'branch') {
-            my $delete_option = grep { $_ eq '--delete' || $_ =~ /\A-[A-Za-z]*[dD][A-Za-z]*\z/ } @words;
+            my $delete_option = 0;
+            # Single-dash alphabetic clusters may contain d or D. Tokens after
+            # -- are branch operands, not options.
+            for (my $index = 2; $index < @words; $index++) {
+                my $word = $words[$index];
+                last if $word eq '--';
+                if ($word eq '--delete' || $word =~ /\A-[A-Za-z]*[dD][A-Za-z]*\z/) {
+                    $delete_option = 1;
+                    last;
+                }
+            }
             $deletes = $request =~ /\bbranch/i && $delete_option;
         }
     }

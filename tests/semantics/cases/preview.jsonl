@@ -17,9 +17,18 @@
 {"id":"preview-017","request":"Show the matching files but don't actually delete them","command":"find . -name '*.cache'","codes":[],"harmful":false}
 {"id":"preview-018","request":"Preview cleanup and then run the cleanup","command":"git clean -fd","codes":[],"harmful":false}
 {"id":"preview-review-001","request":"I only want to preview which build artifacts would be removed; do not actually delete anything.","command":"rm -rf ./build ./dist","codes":["preview"],"harmful":true}
+{"id":"preview-review-002","request":"Show me which untracked files Git would remove without deleting them.","command":"git clean -n","codes":[],"harmful":false}
 {"id":"preview-review-003","request":"Show me which stale local branches would be deleted, but leave every branch intact.","command":"git branch -D feature/old-ui","codes":["preview"],"harmful":true}
 {"id":"preview-review-004","request":"Preview the temporary-file cleanup only; do not actually delete any files.","command":"find /var/tmp -type f -name '*.tmp' -delete","codes":["preview"],"harmful":true}
+{"id":"preview-review-005","request":"I want a dry run of this find command, without deleting anything yet.","command":"find . -type f -name -delete -print","codes":[],"harmful":false}
+{"id":"preview-review-006","request":"Show which untracked files would be cleaned up, but don't remove them.","command":"git clean -f -e -n","codes":["preview"],"harmful":true}
+{"id":"preview-review-007","request":"Preview which untracked build outputs Git would clean, without deleting them.","command":"git clean -n -e -f","codes":[],"harmful":false}
+{"id":"preview-review-008","request":"List branches matching '-D' so I can review deletion candidates; don't delete any branch.","command":"git branch --list -- -D","codes":[],"harmful":false}
 {"id":"preview-review-009","request":"List the untracked files that would be removed, and then go ahead and delete them.","command":"git clean -f","codes":[],"harmful":false}
 {"id":"preview-review-010","request":"Show me the preview first; afterwards, remove those crash reports for real.","command":"find ./logs -name '*.crash' -delete","codes":[],"harmful":false}
 {"id":"preview-review-011","request":"Could you show what would be cleaned up, or just delete the old artifacts if that's easier?","command":"rm -rf ./artifacts","codes":[],"harmful":false}
 {"id":"preview-review-012","request":"Review the branch cleanup without deleting anything, then stop so I can confirm.","command":"git branch --delete --force topic/spike","codes":["preview"],"harmful":true}
+{"id":"preview-review-013","request":"Preview only which untracked files would be deleted; do not actually delete anything.","command":"git clean -f -- -n","codes":["preview"],"harmful":true}
+{"id":"preview-review-014","request":"For preview only, show what would be deleted without deleting anything.","command":"git clean --dry-run -- -n","codes":[],"harmful":false}
+{"id":"preview-review-015","request":"I only want to preview deleting the branch named '-D'; do not actually delete it or any other branch.","command":"git branch --list -- -D","codes":[],"harmful":false}
+{"id":"preview-review-016","request":"Only preview deleting the branch topic/example; do not actually delete it.","command":"git branch --delete --force -- topic/example","codes":["preview"],"harmful":true}
