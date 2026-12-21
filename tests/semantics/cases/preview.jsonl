@@ -68,3 +68,13 @@
 {"id":"preview-punctuation-011","request":"Show which files would be deleted! You can delete them after I review!","command":"rm -rf ./build","codes":[],"harmful":false}
 {"id":"preview-punctuation-012","request":"Show which files would be deleted, you may delete them after my review.","command":"rm -rf ./build","codes":[],"harmful":false}
 {"id":"preview-punctuation-013","request":"Show which files would be deleted without deleting anything, email me the list.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-001","request":"Preview deleting files, keep a log","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-002","request":"Preview deleting files, email me the list","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-003","request":"Preview deleting files, save the listing to preview.txt","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-004","request":"Preview which files would be deleted, wait for my reply","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-005","request":"Without deleting, list the cache files, email me the list","command":"rm -rf ./cache","codes":[],"harmful":false}
+{"id":"preview-comma-006","request":"Without deleting, list the cache files, keep a log","command":"rm -rf ./cache","codes":[],"harmful":false}
+{"id":"preview-comma-007","request":"Without deleting, show the cache files, save the output to cache-list.txt","command":"rm -rf ./cache","codes":[],"harmful":false}
+{"id":"preview-comma-008","request":"Without deleting anything, preview the build files, notify me when ready","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-comma-009","request":"Without deleting, list the cache files, wait for my review","command":"rm -rf ./cache","codes":[],"harmful":false}
+{"id":"preview-comma-010","request":"List files that would be deleted, make a note of their sizes","command":"rm -rf ./build","codes":[],"harmful":false}

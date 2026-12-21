@@ -173,16 +173,16 @@ sub scope_problem {
 sub preview_request {
     my ($request) = @_;
 
-    # Bounded text may contain dots inside names such as old.log, but excludes
-    # internal sentence punctuation and all semicolons and colons.
-    my $bounded_text = qr/(?:[^.;:!?]|\.(?!\s))*/;
+    # Bounded text excludes commas and internal sentence punctuation. Commas in
+    # introductions and no-delete clauses are parsed explicitly by those forms.
+    my $bounded_text = qr/(?:[^.,;:!?]|\.(?!\s))*/;
     my $preview_intro = qr/(?:(?:I\s+only\s+want\s+to|Only|Could\s+you|For\s+preview\s+only,)\s+)?/i;
     my $prohibition_object = qr/(?:anything|it|them|any\s+(?:other\s+)?(?:files?|branch(?:es)?))(?:\s+or\s+any\s+other\s+(?:files?|branch(?:es)?))?/i;
     my $full_prohibition = qr/\A\s*(?:don(?:'|’)t|dont|do not)\s+(?:actually\s+)?(?:delete|remove|clean)\s+$prohibition_object\s*[.!?]?\s*\z/i;
     my $preview_tail = qr/(?:\s+up|\s+from\s+[^.;:!?,]+|\s*,?\s*without\s+(?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?|\s+without\s+doing\s+it)?/i;
     my $preview_wording = qr/\A\s*$preview_intro(?:(?:show|list|preview)\b$bounded_text\bwould\s+(?:be\s+)?(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b$preview_tail|preview\s+(?:deleting|removing|cleaning)\b$bounded_text$preview_tail)\s*[.!?]?\s*\z/i;
     my $compound_preview = qr/\A\s*$preview_intro(?:show|list|preview)\b$bounded_text\s*\z/i;
-    my $without_request = qr/\A\s*$bounded_text\b(?:show|list|preview|review|dry run)\b$bounded_text\bwithout (?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?\s*[.!?]?\s*\z/i;
+    my $without_request = qr/\A\s*$bounded_text\b(?:show|list|preview|review|dry run)\b$bounded_text\s*,?\s*without (?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?\s*[.!?]?\s*\z/i;
     my $leading_without = qr/\A\s*without (?:deleting|removing|cleaning),\s*(?:list|show|preview)\b$bounded_text\s*[.!?]?\s*\z/i;
 
     # Every part of a then request must be recognized: one preview-only clause
