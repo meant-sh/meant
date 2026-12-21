@@ -204,6 +204,15 @@ class RetrievalTest(unittest.TestCase):
             with self.subTest(variation=variation):
                 self.assertIn([request, command, "personal"], self.selected(variation))
 
+    def test_added_excluding_constraint_is_ineligible(self):
+        request = "list TODO comments"
+        command = "find . -type f -exec grep -nH 'TODO' {} +"
+        self.write_rows([{"request": request, "command": command}])
+
+        selected = self.selected("list TODO comments excluding vendor")
+
+        self.assertFalse(any(row[2] == "personal" for row in selected))
+
     def test_conflicting_and_compound_variations_are_excluded(self):
         request = "show me the last 5 zzqcommits"
         self.write_rows([{"request": request, "command": "git log -5"}])
@@ -320,9 +329,14 @@ class RetrievalTest(unittest.TestCase):
 
         self.assertTrue(result.stdout.startswith("ok\t"), result.stdout)
         command_call = self.command_calls(calls)[0]
-        self.assertIn(f"{saved} -> {command}", command_call["stdin"])
-        self.assertIn(f"Actual request:\n{actual}", command_call["stdin"])
-        self.assertIn("preserve every name, number, path, constraint, and additional output", command_call["args"])
+        prompt = command_call["stdin"]
+        self.assertIn("Personal corrections (saved user preferences):", prompt)
+        self.assertIn(f"{saved} -> {command}", prompt)
+        self.assertIn(f"Actual request:\n{actual}", prompt)
+        self.assertIn("closest personal correction as the base command", command_call["args"])
+        self.assertIn("Preserve its options and behavior", command_call["args"])
+        self.assertIn("add every constraint and additional output from Actual request", command_call["args"])
+        self.assertIn("Preserve every actual name, number, path, and scope", command_call["args"])
         self.assert_not_in_arguments(calls, saved, command, actual)
 
     def test_generated_second_retry_uses_stdin_on_exact_personal_path(self):
@@ -359,7 +373,7 @@ class RetrievalTest(unittest.TestCase):
         self.assertIn(f"{request} -> {command}", command_calls[0]["stdin"])
         self.assert_not_in_arguments(calls, request, command)
 
-    def test_all_selected_examples_move_together(self):
+    def test_builtin_examples_do_not_override_personal_correction(self):
         request = "show recent commits in my work repo"
         command = "git -C ~/work log --oneline -5"
         builtin = "show recent commit history -> git log --oneline -n 20"
@@ -368,8 +382,10 @@ class RetrievalTest(unittest.TestCase):
         _, calls = self.suggest(request)
 
         command_call = self.command_calls(calls)[0]
-        self.assertIn(builtin, command_call["stdin"])
+        self.assertIn(f"{request} -> {command}", command_call["stdin"])
+        self.assertNotIn(builtin, command_call["stdin"])
         self.assertNotIn(builtin, command_call["args"])
+        self.assert_not_in_arguments(calls, request, command)
 
     def test_builtin_only_prompt_is_unchanged(self):
         result, calls = self.suggest(BASELINE_STDIN)

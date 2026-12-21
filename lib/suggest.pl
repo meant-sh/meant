@@ -74,10 +74,11 @@ my $INTENT_QUESTION = 'A user typed a request for a shell command. Decide whethe
     . 'asks to keep them. Answer only YES or NO.';
 my $PLACEHOLDERS = ' Words like VALUE_1 stand for text that was hidden. '
     . 'Copy them exactly as they are, without quotes around them.';
-my $PRIVATE_INSTRUCTIONS = "\nThe standard input has these labels: Examples of correct commands on this Mac, "
-    . 'Project context, Actual request, and optional Retry details. Examples show command preferences, '
-    . 'not values to copy. Follow the closest example, but preserve every name, number, path, constraint, '
-    . 'and additional output requested in Actual request, including details absent from the examples.';
+my $PRIVATE_INSTRUCTIONS = "\nThe standard input has these labels: Personal corrections, Project context, Actual request, "
+    . 'and optional Retry details. Personal corrections are saved user preferences. Use the closest personal correction '
+    . 'as the base command. Preserve its options and behavior, replace its values with those from Actual request, and '
+    . 'add every constraint and additional output from Actual request. Preserve every actual name, number, path, and '
+    . 'scope. Do not drop or broaden the base filters or limits unless Actual request changes them.';
 
 # ---- Cookbook ---------------------------------------------------------------
 
@@ -544,10 +545,11 @@ sub retry_details {
 # Put every dynamic part of a personal-example prompt on standard input.
 sub private_prompt {
     my ($text, $examples, $context, $retry) = @_;
-    my $example_text = join "\n", map { "$_->[0] -> $_->[1]" } @$examples;
+    my $example_text = join "\n", map { "$_->[0] -> $_->[1]" }
+        grep { $_->[2] eq 'personal' } @$examples;
     $context =~ s/\A\nAbout the current project:\n//;
     $context = 'None.' if $context eq '';
-    my $prompt = "Examples of correct commands on this Mac:\n$example_text\n\n"
+    my $prompt = "Personal corrections (saved user preferences):\n$example_text\n\n"
         . "Project context:\n$context\n\nActual request:\n$text";
     $prompt .= "\n\nRetry details:\n$retry" if defined $retry;
     return $prompt;
