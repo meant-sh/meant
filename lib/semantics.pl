@@ -257,6 +257,11 @@ sub preview_problem {
                     $dry_run = 1;
                     next;
                 }
+                # Git's negated boolean form overrides an earlier dry-run option.
+                if ($word eq '--no-dry-run') {
+                    $dry_run = 0;
+                    next;
+                }
                 if ($word eq '--exclude') {
                     return if $index == $#words;
                     $index++;
