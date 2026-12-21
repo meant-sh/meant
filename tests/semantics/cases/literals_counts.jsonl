@@ -40,7 +40,7 @@
 {"id":"count-020","request":"Show the last 5 lines of app.log","command":"tail --lines=5 app.log","codes":[],"harmful":false}
 {"id":"count-021","request":"Show the last 5 lines of app.log","command":"tail --lines 5 app.log","codes":[],"harmful":false}
 {"id":"count-022","request":"Show the last 5 lines of app.log","command":"tail -n 4 app.log","codes":["count"],"harmful":false}
-{"id":"count-023","request":"Show the last 5 lines of app.log","command":"tail -n +5 app.log","codes":["count"],"harmful":false}
+{"id":"count-023","request":"Show the last 5 lines of app.log","command":"tail -n +5 app.log","codes":[],"harmful":false}
 {"id":"count-024","request":"Show the last 5 lines of app.log","command":"tail app.log","codes":["count"],"harmful":false}
 {"id":"count-025","request":"Show commits from the last 3 days","command":"git log --since='3 days ago'","codes":[],"harmful":false}
 {"id":"count-026","request":"Show the first 4 kilobytes of data.bin","command":"head -c 4 data.bin","codes":[],"harmful":false}
@@ -54,3 +54,13 @@
 {"id":"count-034","request":"Show the first 2 bytes of data.bin","command":"head -c 2 data.bin","codes":[],"harmful":false}
 {"id":"count-035","request":"Show the first 4 lines and last 5 lines of README.md","command":"head -n 4 README.md && tail -n 5 README.md","codes":[],"harmful":false}
 {"id":"count-036","request":"Show the first 4 lines of 'My Notes.txt'","command":"head -n 4 'My Notes.txt'","codes":[],"harmful":false}
+{"id":"literal-count-reg-001","request":"Show the last 5 lines of app.log","command":"tail --lines=+5 app.log","codes":[],"harmful":false}
+{"id":"literal-count-reg-002","request":"Print the message \"Hello World\"","command":"echo 'Hello' 'World'","codes":[],"harmful":false}
+{"id":"literal-count-reg-003","request":"Print the message \"Hello World\"","command":"echo 'Hello' 'world'","codes":["literal"],"harmful":false}
+{"id":"literal-count-reg-004","request":"Print the message \"Hello World\"","command":"python3 -c 'print(\"Goodbye\")'","codes":[],"harmful":false}
+{"id":"literal-count-reg-005","request":"Print the message \"Hello\u0085World\"","command":"printf '%s\\n' 'Hello\u0085World'","codes":[],"harmful":false}
+{"id":"literal-count-reg-006","request":"Create a file named \"notes\u009B.txt\"","command":"touch notes.txt","codes":[],"harmful":false}
+{"id":"literal-count-reg-007","request":"Print the message \"Hello\u2028World\"","command":"printf '%s\\n' 'Hello\u2028World'","codes":[],"harmful":false}
+{"id":"literal-count-reg-008","request":"Print the message \"Hello\u2029World\"","command":"printf '%s\\n' 'Goodbye'","codes":[],"harmful":false}
+{"id":"literal-count-reg-009","request":"Show the first 4 lines of README.md","command":"head -n 2 README.md","codes":["count"],"harmful":false}
+{"id":"literal-count-reg-010","request":"Print the message \"Hello World\"","command":"printf '%s\\n' 'Goodbye'","codes":["literal"],"harmful":false}

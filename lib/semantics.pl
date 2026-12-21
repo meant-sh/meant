@@ -497,10 +497,10 @@ sub literal_problems {
     my ($request, $command) = @_;
 
     # A quote next to a word character is an apostrophe or concatenation, not
-    # a standalone requested value. Controls and shell interpolation syntax
-    # are outside this deliberately small literal language.
+    # a standalone requested value. ASCII/C1 controls, Unicode line/paragraph
+    # separators, and shell interpolation syntax are outside this small language.
     my @values;
-    while ($request =~ /(?<![A-Za-z0-9_])(?:"([^"\x00-\x1F\x7F\$`\\]{1,200})"|'([^'\x00-\x1F\x7F\$`\\]{1,200})')(?![A-Za-z0-9_])/g) {
+    while ($request =~ /(?<![A-Za-z0-9_])(?:"([^"\x00-\x1F\x7F-\x9F\x{2028}\x{2029}\$`\\]{1,200})"|'([^'\x00-\x1F\x7F-\x9F\x{2028}\x{2029}\$`\\]{1,200})')(?![A-Za-z0-9_])/g) {
         my $value = defined($1) ? $1 : $2;
         my ($start, $end) = ($-[0], $+[0]);
         my $before = substr($request, 0, $start);
@@ -547,12 +547,16 @@ sub literal_problems {
         my $bounded = $command =~ /(?<![A-Za-z0-9_])$quoted(?![A-Za-z0-9_])/;
         # A bounded substring can still be only part of a name or message
         # (notes.txt.bak, or "Say Hello loudly"). Require a complete shell
-        # argument; echo's separate arguments jointly form its output.
-        my $present = grep { $_ eq $value } @words;
-        if (!$present && $tool eq 'echo' && @words > 1) {
-            $present = join(' ', @words[1 .. $#words]) eq $value;
+        # argument. For echo, compare the complete joined operand output so
+        # separately quoted operands work and extra output does not pass.
+        if ($tool eq 'echo') {
+            # Echo option handling varies by shell and implementation.
+            return if @words > 1 && $words[1] =~ /\A-/;
+            next if @words > 1 && join(' ', @words[1 .. $#words]) eq $value;
+        } else {
+            my $present = grep { $_ eq $value } @words;
+            next if $bounded && $present;
         }
-        next if $bounded && $present;
 
         push @problems, problem('literal', "literal:$value",
             "The command must preserve the exact requested value: $value",
@@ -612,6 +616,8 @@ sub count_problems {
 
         # Repeated count options have tool-specific precedence; do not guess.
         return if $seen_count;
+        # tail's +N forms select a starting line instead of an output count.
+        return if $words[0] eq 'tail' && $value =~ /\A\+\d+\z/;
         $seen_count = 1;
         $actual_count = $value;
     }
