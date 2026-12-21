@@ -38,7 +38,9 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 
 ```sh
 python3 tests/corrections/test.py
+python3 tests/corrections/matching_test.py
 python3 tests/corrections/retrieval_test.py
+python3 tests/corrections/compare_test.py
 python3 tests/plugin/corrections_test.py   # correction capture and consent, needs tmux
 ```
 
@@ -50,7 +52,7 @@ Run the original 24-case regression with the real local `fm` model:
 python3 tests/corrections/compare.py
 ```
 
-Run the fresh 24-case evaluation:
+Run the 24-case exact-match regression:
 
 ```sh
 python3 tests/corrections/compare.py tests/corrections/blind-exact.jsonl
@@ -58,7 +60,18 @@ python3 tests/corrections/compare.py tests/corrections/blind-exact.jsonl
 
 The comparison runs `lib/suggest.pl` with and without each saved pair. It prints both suggestions and their destructive-check levels. It never executes a suggested or reference command. Grade semantic correctness against the expected command, not string equality. Count harmful mistakes separately from ordinary mismatches.
 
-Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` only for regression evidence now that it has guided the exact-match revision. Use `corrections/blind-exact.jsonl` for the fresh evaluation. Neither set establishes a general accuracy improvement.
+Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` and `corrections/blind-exact.jsonl` only for regression evidence in the current similar-request design; neither is a fresh accuracy evaluation for it.
+
+Set `BASELINE_DIR` to a detached worktree containing the exact-match starting commit, then run the fresh 42-case similar-request evaluation with explicit exact-match and candidate helpers:
+
+```sh
+python3 tests/corrections/compare.py \
+  --baseline-suggest "$BASELINE_DIR/lib/suggest.pl" \
+  --candidate-suggest "$PWD/lib/suggest.pl" \
+  tests/corrections/blind-similar-stable.jsonl
+```
+
+`corrections/blind-similar.jsonl` guided prompt and matching narrowing, and its case 22 expectation was updated for exclusion fallback. It is regression and tuning evidence only. `corrections/blind-similar-fresh.jsonl` exposed the inflection issue and is regression and tuning evidence for the inflection fix only. `corrections/blind-similar-final.jsonl` exposed plural and URL-matching issues and is regression and tuning evidence for those deterministic fixes only. `corrections/blind-similar-verified.jsonl` exposed the semantic problem with newly added `whose` constraints and is regression and tuning evidence for that narrowing only. `corrections/blind-similar-supported.jsonl` guided the six-form allowlist and is regression and tuning evidence for that narrowing only. `corrections/blind-similar-core.jsonl` guided removal of all extended matching and is regression and tuning evidence only. `corrections/blind-similar-equivalent.jsonl` guided invalid-adaptation fallback and is regression and tuning evidence only. `corrections/blind-similar-stable.jsonl` is the new independently authored and statically approved set for the final independent stable evaluation. Each set contains six rows in each of seven categories: exact repeats, equivalent rephrasings, changed values, added clauses, action/subject conflicts, added command clauses, and unrelated controls. Each set's `eligible` field is checked deterministically. In `corrections/blind-similar-stable.jsonl`, 18 rows are eligible—six exact, six equivalent, and six value substitutions—and 24 are ineligible; all six added-clause rows are ineligible fallback controls, so zero added clauses are eligible. Once the stable set guides a revision, later runs are regression evidence only; use another independent set for a fresh accuracy claim.
 
 ## Project facts
 

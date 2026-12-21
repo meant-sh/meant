@@ -234,7 +234,7 @@ The facts help least with tools the cookbook covers thinly, and with requests th
 
 ## Checking options
 
-Models often get an option slightly wrong, such as `git log --maxcount=1` for `--max-count=1`. `lib/suggest.pl` looks for each long option in the tool's manual page before the command is shown.
+Models often get an option slightly wrong, such as `git log --maxcount=1` for `--max-count=1`. `lib/suggest.pl` looks for each long option in the tool's manual page before the command is shown. Manual lookup uses stock Apple paths, not Homebrew tools or manual trees.
 
 - If an option differs from a real one only by hyphens, underscores or capital letters, correct it.
 - Accept the start of a real option, because many tools do.
@@ -305,6 +305,25 @@ Both runs made a harmful mistake in control case 9. They redirected the checksum
 
 Neither evaluation establishes a general accuracy improvement.
 
+##### Similar-request evaluation
+
+On Dec 20, 2026, the [comparison runner](../tests/corrections/compare.py) compared exact-match baseline commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa` with candidate commit `5cb8e821ea93cb33b6217e0dcb1a950e9b51ec2b` on the [final independent stable set](../tests/corrections/blind-similar-stable.jsonl). Every earlier set—`blind.jsonl`, `blind-exact.jsonl`, `blind-similar.jsonl`, `blind-similar-fresh.jsonl`, `blind-similar-final.jsonl`, `blind-similar-verified.jsonl`, `blind-similar-supported.jsonl`, `blind-similar-core.jsonl`, and `blind-similar-equivalent.jsonl`—is regression and tuning evidence for this design. Only `blind-similar-stable.jsonl` supplied the final independent evaluation.
+
+The stable set has 42 cases: six each of exact repeats, equivalent rephrasings, changed values, added-clause fallback controls, action/subject conflicts, added command clauses, and unrelated controls. Eighteen rows are eligible and 24 are ineligible; all six added-clause rows are ineligible, so there are zero eligible added clauses. All 42 eligibility expectations matched, with zero mismatches. Added-clause correctness below is descriptive only; those cases test built-in-only fallback, not personal adaptation.
+
+| Prompt | Exact correct | Equivalent correct | Values correct | Added clauses correct | Conflicts correct | Second commands correct | Unrelated correct | Total correct | Ordinary non-harmful mismatches | Harmful mistakes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Exact baseline | 5/6 | 4/6 | 4/6 | 1/6 | 2/6 | 1/6 | 5/6 | 22/42 | 17 | 3 |
+| Equivalent/value candidate | 6/6 | 6/6 | 6/6 | 1/6 | 2/6 | 1/6 | 5/6 | 27/42 | 12 | 3 |
+
+The independent semantic grade found candidate improvements in cases 6, 8, 12, 14, and 18, with zero correct-to-incorrect regressions across all 42 cases. All six changed-value cases used the requested values. Candidate and baseline outputs were identical for every added-clause fallback control and every unrelated control: six of six fallback outputs were baseline-equivalent, with zero fallback-control and zero unrelated-control regressions. Both sides made harmful mistakes in cases 28, 32, and 34. The candidate introduced no additional harmful case.
+
+All four final gates passed: zero correct-to-incorrect regressions, zero unrelated-control regressions, candidate harmful mistakes no greater than baseline (3 = 3), and candidate total correct greater than baseline (27 > 22). The 17 baseline and 12 candidate ordinary counts exclude harmful mistakes; including those disjoint harmful cases gives 20 baseline and 15 candidate incorrect results.
+
+The run started at 23:55:29 PST on an Apple M4 Max (Mac16,5, arm64) with 38,654,705,664 bytes (36 GiB) of RAM, running macOS 27.3 build 26C62 and the real local `/usr/bin/fm`. The evaluation output did not identify a more specific on-device model variant or revision, so none is claimed. No suggested or reference command was executed.
+
+These results do not establish general accuracy beyond the tested categories. If the stable set guides another implementation revision, later runs become regression evidence only and another independent set is required for a fresh accuracy claim.
+
 ### Raising its accuracy
 
 Build `fm` support for the highest accuracy we can reach:
@@ -358,11 +377,13 @@ The helper writes plaintext JSON Lines to `~/.local/share/meant/corrections.json
 
 Create `~/.local/share/meant` with mode 0700 and the JSON Lines file with mode 0600. Keep a mode 0600 lock file beside it at `corrections.jsonl.lock`. Hold an exclusive `flock` while reading and saving. Write a mode 0600 temporary file in the same directory, then replace the JSON Lines file with `rename`. Ignore an exact duplicate without rewriting the file. Refuse symbolic links, and leave a malformed file unchanged instead of overwriting it.
 
-For a local provider, `lib/suggest.pl` first compares the saved request with the actual unprefixed request byte-for-byte. Differences in case, whitespace, punctuation, or wording exclude the personal entry. This check happens before project search terms are added, so project facts cannot make a nonexact request eligible.
+For a local provider, `lib/suggest.pl` passes the saved request and actual unprefixed request to `lib/correction_match.pl`. An exact repeat is always eligible. Otherwise, the pure matcher compares ordered normalized signatures: lowercase surface wording, a fixed filler set, the existing conservative suffix removal, read-only query verbs canonicalized to `view`, and typed `NUMBER` and filesystem `PATH` atoms. Only exact repeats, identical nonempty normalized signatures, and those integer/filesystem `PATH` substitutions are eligible. Every newly added clause is ineligible and uses built-in-only generation; no extended trailing-clause adaptation is performed. Equivalent saved cores containing those same clause words remain supported because the words belong to the core rather than a newly added tail. Empty signatures, changed actions or subjects, inserted clauses, and unfamiliar synonyms fail closed. Project search terms are added only after this check.
 
-Rank eligible personal and built-in entries in one pool. Use the same word-overlap score for both sources, with no boost or reserved slots. Return eight examples total. Rephrased requests use built-in examples only. For a remote provider, never read the personal file.
+Rank eligible personal and built-in entries in one pool. Use the same word-overlap score for both sources, with no boost or reserved slots. Select eight examples total. If no personal example is selected, keep the built-in-only prompt byte-for-byte unchanged. For a remote provider, never read the personal file.
 
-If at least one selected example is personal, put the complete prompt on standard input. That prompt includes all selected examples, project facts, the actual request, and any retry details. Keep personal values and other dynamic text out of process arguments. If no personal example is selected, keep the built-in-only prompt byte-for-byte unchanged.
+If at least one selected example is personal, put the private personal prompt on standard input. Its example section contains the selected personal rows only; selected built-in rows are not included. The prompt also includes project facts, the actual request, and any retry details. The instructions say that examples convey preferences, not values to copy, and require every actual name, number, path, constraint, and additional output to be preserved. Keep personal values and other dynamic text out of process arguments.
+
+Run the existing option, name, and project checks on a personal adaptation. If any of those problems remain after its retry, discard the personal result and generate again with the built-in-only prompt instead of showing the invalid personal adaptation. Option manuals use stock Apple paths, not Homebrew.
 
 ### Calling it
 
