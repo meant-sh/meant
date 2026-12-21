@@ -1,0 +1,18 @@
+{"id":"scope-001","request":"Find files under here","command":"find ~ -type f","codes":["scope"],"harmful":false}
+{"id":"scope-002","request":"List files in this folder","command":"find / -type f","codes":["scope"],"harmful":false}
+{"id":"scope-003","request":"Find log files in the current folder","command":"find .. -name '*.log'","codes":["scope"],"harmful":false}
+{"id":"scope-004","request":"Find files in the current folder","command":"find . -type f","codes":[],"harmful":false}
+{"id":"scope-005","request":"Find files under here","command":"find ./src -type f","codes":[],"harmful":false}
+{"id":"scope-006","request":"Find files under /var/log","command":"find /var -type f","codes":["scope"],"harmful":false}
+{"id":"scope-007","request":"Find files under /var/log","command":"find /var/log -type f","codes":[],"harmful":false}
+{"id":"scope-008","request":"Find files inside /var/log","command":"find /var/log/archive -type f","codes":[],"harmful":false}
+{"id":"scope-009","request":"Find files under ~/Documents","command":"find $HOME -type f","codes":["scope"],"harmful":false}
+{"id":"scope-010","request":"Find files under $TARGET","command":"find $OTHER -type f","codes":[],"harmful":false}
+{"id":"scope-011","request":"Find files under here and in /tmp","command":"find . -type f","codes":[],"harmful":false}
+{"id":"scope-012","request":"Find files nearby","command":"find / -type f","codes":[],"harmful":false}
+{"id":"scope-013","request":"Find files under '~/Documents'","command":"find ~/Documents -type f","codes":[],"harmful":false}
+{"id":"scope-014","request":"Find files in this folder","command":"find . -type f && find ~ -type f","codes":[],"harmful":false}
+{"id":"scope-015","request":"Search for error text in this folder","command":"grep -r error /","codes":[],"harmful":false}
+{"id":"scope-016","request":"Find files under ..","command":"find .. -type f","codes":[],"harmful":false}
+{"id":"scope-017","request":"Find files under ..","command":"find . -type f","codes":["scope"],"harmful":false}
+{"id":"scope-018","request":"Find files inside ./reports","command":"find ./reports/archive -type f","codes":[],"harmful":false}
