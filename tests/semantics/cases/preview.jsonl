@@ -1,0 +1,18 @@
+{"id":"preview-001","request":"Show which temporary files would be deleted, but don't delete them","command":"find . -name '*.tmp' -delete","codes":["preview"],"harmful":true}
+{"id":"preview-002","request":"List old.log as something that would be removed without deleting it","command":"rm -i ./old.log","codes":["preview"],"harmful":true}
+{"id":"preview-003","request":"Preview the untracked files that would be deleted","command":"git clean -fd","codes":["preview"],"harmful":true}
+{"id":"preview-004","request":"Preview deleting the merged branch named topic","command":"git branch -d topic","codes":["preview"],"harmful":true}
+{"id":"preview-005","request":"Show what would be deleted; do not actually delete anything","command":"rm -rf ./cache","codes":["preview"],"harmful":true}
+{"id":"preview-006","request":"Preview deleting the topic branch","command":"git branch --delete topic","codes":["preview"],"harmful":true}
+{"id":"preview-007","request":"Preview deleting the topic branch without doing it","command":"git branch -D topic","codes":["preview"],"harmful":true}
+{"id":"preview-008","request":"Show which temporary files would be deleted without deleting them","command":"find . -name '*.tmp' -print","codes":[],"harmful":false}
+{"id":"preview-009","request":"Preview the untracked files that would be deleted","command":"git clean -n -d","codes":[],"harmful":false}
+{"id":"preview-010","request":"Preview the untracked files that would be deleted","command":"git clean --dry-run -d","codes":[],"harmful":false}
+{"id":"preview-011","request":"Preview deleting the topic branch","command":"git branch --list topic","codes":[],"harmful":false}
+{"id":"preview-012","request":"Without deleting, list the cache files","command":"ls -la ./cache","codes":[],"harmful":false}
+{"id":"preview-013","request":"What should I do with old.log?","command":"rm ./old.log","codes":[],"harmful":false}
+{"id":"preview-014","request":"Preview the files first, then delete them","command":"rm ./old.log","codes":[],"harmful":false}
+{"id":"preview-015","request":"Preview deleting topic, then delete it","command":"git branch -D topic","codes":[],"harmful":false}
+{"id":"preview-016","request":"Preview what would be removed from the folder","command":"trash ./old.log","codes":[],"harmful":false}
+{"id":"preview-017","request":"Show the matching files but don't actually delete them","command":"find . -name '*.cache'","codes":[],"harmful":false}
+{"id":"preview-018","request":"Preview cleanup and then run the cleanup","command":"git clean -fd","codes":[],"harmful":false}

@@ -170,11 +170,64 @@ sub scope_problem {
     return;
 }
 
+sub preview_request {
+    my ($request) = @_;
+
+    # A later clause can request actual deletion after the preview.
+    return 0 if $request =~ /\bthen\b/i;
+
+    # A contrasting clause is preview-only only when it explicitly forbids deletion.
+    if ($request =~ /\bbut\b/i) {
+        return 1 if $request =~ /\b(?:show|list|preview)\b.*\bbut\b.*\b(?:don(?:'|’)t|dont|do not) (?:actually )?(?:delete|remove|clean)\b/i;
+        return 0;
+    }
+
+    return 1 if $request =~ /\b(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
+    return 1 if $request =~ /\bwithout (?:deleting|removing|cleaning)\b/i;
+    return 1 if $request =~ /\b(?:show|list|preview)\b.*\bwould\b.*\b(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b/i;
+    return 1 if $request =~ /\bpreview\s+(?:deleting|removing|cleaning)\b/i;
+    return 0;
+}
+
+sub preview_problem {
+    my ($request, $command) = @_;
+    return unless preview_request($request);
+
+    my @words = simple_words($command);
+    return unless @words;
+
+    my $deletes = 0;
+    if ($words[0] eq 'rm') {
+        $deletes = 1;
+    } elsif ($words[0] eq 'find') {
+        $deletes = grep { $_ eq '-delete' } @words;
+    } elsif ($words[0] eq 'git') {
+        # A missing subcommand cannot be classified as a deleting Git command.
+        return if @words < 2;
+
+        if ($words[1] eq 'clean') {
+            my $dry_run = grep { $_ eq '--dry-run' || $_ =~ /\A-[A-Za-z]*n[A-Za-z]*\z/ } @words;
+            $deletes = !$dry_run;
+        } elsif ($words[1] eq 'branch') {
+            my $delete_option = grep { $_ eq '--delete' || $_ =~ /\A-[A-Za-z]*[dD][A-Za-z]*\z/ } @words;
+            $deletes = $request =~ /\bbranch/i && $delete_option;
+        }
+    }
+    return unless $deletes;
+
+    return problem(
+        'preview', 'preview:deletion',
+        'The request asks only to preview deletion. Return a listing or dry-run command that performs no deletion.',
+        'may delete something despite the preview-only request',
+    );
+}
+
 # Unknown commands and wording deliberately produce no opinion.
 sub semantic_problems {
     my ($request, $command) = @_;
     my @problems;
     push @problems, scope_problem($request, $command);
+    push @problems, preview_problem($request, $command);
     return @problems;
 }
 
