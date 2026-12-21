@@ -139,9 +139,10 @@ sub _signature {
         $chunk =~ s/\A["'(\[{]+//;
         $chunk =~ s/["')\]},:]+\z//;
         next if $chunk eq '';
-        if (_has_uri_scheme($chunk)) {
+        if (_has_uri_scheme($chunk) && !_conceals_tail_marker($chunk)) {
             # Preserve the complete lowercased URL as one internal literal so
             # NUMBER, FILLER and stemming rules cannot hide URL differences.
+            # Concealed commands fall through to generic extraction and the tail guard.
             push @tokens, "\x1eURL" . $chunk;
             $seen_meaningful = 1;
             next;

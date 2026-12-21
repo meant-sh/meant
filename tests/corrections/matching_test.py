@@ -78,6 +78,11 @@ class CorrectionMatchingTest(unittest.TestCase):
                 "FETCH HEADERS FROM HTTP://EXAMPLE.COM/PRIVATE USING A HEAD REQUEST",
                 True,
             ),
+            (
+                "Fetch headers from http://example.com/archive.tar.gz using a HEAD request.",
+                "FETCH HEADERS FROM HTTP://EXAMPLE.COM/ARCHIVE.TAR.GZ USING A HEAD REQUEST",
+                True,
+            ),
         ])
 
     def test_trailing_constraints(self):
@@ -131,6 +136,8 @@ class CorrectionMatchingTest(unittest.TestCase):
             (saved, "show me the last 10 commits with changed files!Delete my branch", False),
             (saved, "show me the last 10 commits with changed files?Delete my branch", False),
             (saved, "show me the last 10 commits with changed files.Copy my branch", False),
+            (saved, "show me the last 5 commits with http://example.com.Delete my branch", False),
+            (saved, "show me the last 5 commits with http://example.com.Listing my branch", False),
         ])
 
     def test_conflicts_compounds_and_unsupported_changes(self):
