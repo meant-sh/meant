@@ -124,7 +124,11 @@ class RetrievalTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         calls = []
-        for args in log.glob("*.args"):
+        logged = sorted(
+            log.glob("*.args"),
+            key=lambda args: args.with_suffix(".stdin").stat().st_mtime_ns,
+        )
+        for args in logged:
             calls.append(
                 {
                     "args": args.read_text(),
@@ -332,6 +336,13 @@ class RetrievalTest(unittest.TestCase):
         command_call = self.command_calls(calls)[0]
         self.assertIn(builtin, command_call["stdin"])
         self.assertNotIn(builtin, command_call["args"])
+
+    def test_semantic_problem_uses_existing_single_retry(self):
+        result, calls = self.suggest("find files under here semantic scope marker")
+        self.assertEqual(result.stdout, "ok\t0\tfind . -type f\t\tkeeps\n")
+        command_calls = self.command_calls(calls)
+        self.assertEqual(len(command_calls), 2)
+        self.assertIn("The request limits the search scope", command_calls[1]["stdin"])
 
     def test_builtin_only_prompt_is_unchanged(self):
         result, calls = self.suggest(BASELINE_STDIN)

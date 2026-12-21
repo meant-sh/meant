@@ -641,7 +641,7 @@ sub semantic_problems {
     return @problems;
 }
 
-sub main {
+sub run_semantics {
     my $json = JSON::PP->new->utf8;
     while (my $line = <STDIN>) {
         my $case = $json->decode($line);
@@ -650,5 +650,5 @@ sub main {
     }
 }
 
-main() unless caller;
+run_semantics() unless caller;
 1;
