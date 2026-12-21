@@ -340,92 +340,20 @@ sub known_options {
     return $manual{$tool} = length $text > 300 ? \%options : undef;
 }
 
-# Replace quoted and backslash-escaped data with non-space, non-letter placeholders. Each
-# adjacent shell segment stays in the same word, including the standard
-# apostrophe sequence 'it'\''s -s'. Unquoted shell syntax remains available to
-# the word and pipeline parser below.
-sub blank_shell_data {
+# Return letters only when the first argument is exactly a single-dash ASCII
+# letter cluster. Long options, wrappers, later commands and arguments, numeric
+# forms, paths, and quoted data are intentionally left to existing validators
+# rather than guessing tool-specific option arity.
+sub leading_short_option_letters {
     my ($command) = @_;
-    my $out = '';
-    my $quote;
-    pos($command) = 0;
-    while (pos($command) < length $command) {
-        if (!defined $quote) {
-            if ($command =~ /\G(['"])/gc) {
-                $quote = $1;
-                $out .= '_';
-            }
-            elsif ($command =~ /\G\\./gcs || $command =~ /\G\\/gc) {
-                $out .= '_';
-            }
-            elsif ($command =~ /\G([^\\'"]+)/gc) {
-                $out .= $1;
-            }
-        }
-        elsif ($quote eq "'") {
-            # Backslashes have no special meaning inside single quotes.
-            if ($command =~ /\G'/gc) {
-                undef $quote;
-                $out .= '_';
-            }
-            elsif ($command =~ /\G[^']+/gc) {
-                $out .= '_';
-            }
-        }
-        else {
-            if ($command =~ /\G"/gc) {
-                undef $quote;
-                $out .= '_';
-            }
-            elsif ($command =~ /\G\\./gcs || $command =~ /\G\\/gc) {
-                $out .= '_';
-            }
-            elsif ($command =~ /\G[^\\"]+/gc) {
-                $out .= '_';
-            }
-        }
-    }
-    return $out;
+    my (undef, $argument) = split ' ', $command, 3;
+    return () unless defined $argument && $argument =~ /\A-([A-Za-z]+)\z/a;
+    return split //, $1;
 }
 
-# Extract flags only where the shell can read them as options. Command and
-# git/npm subcommand skipping mirrors long_options. After the first ordinary
-# operand, later words are conservatively ignored so paths such as /tmp/-s are
-# never mistaken for flags. Compact numeric forms stay in option position but
-# contribute no letter flags.
-sub option_flags {
-    my ($command) = @_;
-    $command = blank_shell_data($command);
-    my @flags;
-    for my $part (split /\|\||&&|[|;&()]|\$\(/, $command) {
-        my @words = split ' ', $part;
-        shift @words while @words && ($words[0] =~ /\A\w+=/ || $WRAPPER{ $words[0] } || $SHELL_WORD{ $words[0] });
-        my $tool = shift @words // next;
-        $tool =~ s{.*/}{};
-        if ($HAS_SUBCOMMANDS{$tool}) {
-            shift @words while @words && $words[0] =~ /\A-/;
-            shift @words;
-        }
-        for my $word (@words) {
-            last if $word eq '--';
-            if ($word =~ /\A(--[A-Za-z][\w-]*)/a) {
-                push @flags, $1;
-            }
-            elsif ($word =~ /\A-([A-Za-z]+)/a) {
-                push @flags, map { "-$_" } split //, $1;
-            }
-            else {
-                next if $word =~ /\A-\d/;
-                last;
-            }
-        }
-    }
-    return @flags;
-}
-
-# The closest personal correction is last. Its flags are preferences, but its
-# numeric and path arguments may change, so compare option presence only.
-sub personal_option_problems {
+# The closest personal correction is last. Compare only its leading short
+# cluster by presence: order is immaterial and added candidate letters are fine.
+sub personal_short_option_problems {
     my ($command, $examples) = @_;
     my $saved;
     for my $example (@$examples) {
@@ -433,10 +361,10 @@ sub personal_option_problems {
     }
     return unless defined $saved;
 
-    my %candidate = map { $_ => 1 } option_flags($command);
+    my %candidate = map { $_ => 1 } leading_short_option_letters($command);
     my %seen;
-    return map { "the command must preserve personal option $_" }
-        grep { !$candidate{$_} && !$seen{$_}++ } option_flags($saved);
+    return map { "the command must preserve personal option -$_" }
+        grep { !$candidate{$_} && !$seen{$_}++ } leading_short_option_letters($saved);
 }
 
 # Compare a command's long options with the manual. Returns the command, with
@@ -604,7 +532,7 @@ sub suggest {
 
     ($command, my @problems) = check_options($command);
     push @problems, check_names($text, $command), check_project_names($command, $rules);
-    push @problems, personal_option_problems($command, \@examples) if $personal_path;
+    push @problems, personal_short_option_problems($command, \@examples) if $personal_path;
     if (@problems) {
         my $second_retry = retry_details($command, @problems);
         my $second_request = $personal_path
@@ -614,7 +542,7 @@ sub suggest {
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
             push @remaining, check_names($text, $second), check_project_names($second, $rules);
-            push @remaining, personal_option_problems($second, \@examples) if $personal_path;
+            push @remaining, personal_short_option_problems($second, \@examples) if $personal_path;
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }

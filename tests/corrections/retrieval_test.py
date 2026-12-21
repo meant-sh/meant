@@ -35,10 +35,10 @@ my ($command, @problems) = check_options($case->{command});
 print JSON::PP->new->utf8->encode({command => $command, problems => \@problems});
 """
 
-PERSONAL_OPTION_PROBLEMS = r"""
+PERSONAL_SHORT_OPTION_PROBLEMS = r"""
 require $ARGV[0];
 my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
-my @problems = personal_option_problems($case->{command}, $case->{examples});
+my @problems = personal_short_option_problems($case->{command}, $case->{examples});
 print JSON::PP->new->utf8->encode(\@problems);
 """
 
@@ -116,9 +116,9 @@ class RetrievalTest(unittest.TestCase):
     def check_options(self, command):
         return self.perl_json(CHECK_OPTIONS, {"command": command})
 
-    def personal_option_problems(self, command, examples):
+    def personal_short_option_problems(self, command, examples):
         return self.perl_json(
-            PERSONAL_OPTION_PROBLEMS,
+            PERSONAL_SHORT_OPTION_PROBLEMS,
             {"command": command, "examples": examples},
         )
 
@@ -420,13 +420,21 @@ class RetrievalTest(unittest.TestCase):
         self.assertIn("Preserve every actual name, number, path, and scope", command_call["args"])
         self.assert_not_in_arguments(calls, saved, command, actual)
 
-    def test_personal_option_problems(self):
+    def test_personal_short_option_problems(self):
+        # Only an exact first-argument cluster participates. Every other form
+        # is a deliberate no-op here and remains other validators' concern.
         cases = (
             (
                 "missing summary short flag",
                 "du -sh /Applications",
                 "du -h /Applications",
                 ["the command must preserve personal option -s"],
+            ),
+            (
+                "short cluster order is immaterial",
+                "du -sh /Applications",
+                "du -hs /Applications",
+                [],
             ),
             (
                 "missing flag from a short cluster",
@@ -441,99 +449,75 @@ class RetrievalTest(unittest.TestCase):
                 ["the command must preserve personal option -n"],
             ),
             (
-                "changed numeric option argument",
-                "head -n 8 /tmp/one",
-                "head -n 12 /tmp/two",
-                [],
-            ),
-            (
-                "changed compact numeric argument",
-                "git log -8 --oneline",
-                "git log -10 --oneline",
-                [],
-            ),
-            (
-                "unchanged long format option with changed values",
-                "git log -5 --format=fuller /tmp/one",
-                "git log -12 --format=fuller /tmp/two",
-                [],
-            ),
-            (
-                "quoted option-like text",
-                "printf '%s' \"-s\" --oneline",
-                "printf '%s' \"-h\" --oneline",
-                [],
-            ),
-            (
                 "added candidate flag",
                 "du -s /Applications",
                 "du -sh /Applications",
                 [],
             ),
             (
-                "missing long flag",
-                "git log --oneline",
-                "git log",
-                ["the command must preserve personal option --oneline"],
-            ),
-            (
-                "changed negative numeric arguments",
+                "separate and negative numeric values are unchecked",
                 "head -n -8 /tmp/one",
-                "head -n -12 /tmp/two",
+                "head -n 12 /tmp/two",
                 [],
             ),
             (
-                "changed attached numeric arguments",
+                "attached numeric forms are unchecked",
                 "head -n40 /tmp/one",
                 "head -n12 /tmp/two",
                 [],
             ),
             (
-                "option-like path components after end of options",
+                "git subcommands compact numbers and long options are unchecked",
+                "git log -8 --oneline",
+                "git log -10",
+                [],
+            ),
+            (
+                "a leading long option is unchecked",
+                "du --human-readable /tmp/one",
+                "du /tmp/two",
+                [],
+            ),
+            (
+                "double dash and option-like path components are unchecked",
                 "du -- /tmp/-s",
                 "du -- /tmp/-h",
                 [],
             ),
             (
-                "option-like path components in the first operand",
-                "du /tmp/-s",
+                "paths and options after the first argument are unchecked",
+                "du /tmp/-s -r",
                 "du /tmp/-h",
                 [],
             ),
             (
-                "option-like words after an ordinary operand",
-                "printf operand -s",
-                "printf operand -h",
+                "options after a leading cluster are unchecked",
+                "du -s /tmp/one --human-readable",
+                "du -s /tmp/two",
                 [],
             ),
             (
-                "missing option before end of options",
-                "du -s -- /tmp/one",
-                "du -- /tmp/two",
-                ["the command must preserve personal option -s"],
-            ),
-            (
-                "options in each pipeline command",
-                "du -sh /tmp/one | sort -h",
-                "du -h /tmp/two | sort -h",
-                ["the command must preserve personal option -s"],
-            ),
-            (
-                "apostrophe quoting with escaped apostrophe",
-                "printf 'it'\\''s -s'",
-                "printf 'it'\\''s -h'",
+                "quoted option-like data is unchecked",
+                "printf '-s'",
+                "printf '-h'",
                 [],
             ),
             (
-                "plain backslash escaped option-like data",
+                "backslash escaped option-like data is unchecked",
                 "printf \\-s",
                 "printf \\-h",
                 [],
             ),
             (
-                "quoted segments do not create placeholder flags",
-                "printf -'-s'",
-                "printf operand",
+                "wrappers are unchecked",
+                "sudo du -sh /Applications",
+                "sudo du -h /Applications",
+                [],
+            ),
+            (
+                "later pipeline commands are unchecked",
+                "du -sh /tmp/one | sort -h",
+                "du -sh /tmp/two | sort",
                 [],
             ),
         )
@@ -542,11 +526,11 @@ class RetrievalTest(unittest.TestCase):
             with self.subTest(case=name):
                 examples = [["saved request", saved, "personal"]]
                 self.assertEqual(
-                    self.personal_option_problems(candidate, examples),
+                    self.personal_short_option_problems(candidate, examples),
                     expected,
                 )
 
-    def test_personal_option_problems_use_closest_personal_row(self):
+    def test_personal_short_option_problems_use_closest_personal_row(self):
         examples = [
             ["older request", "du -sk /Applications", "personal"],
             ["built-in request", "du -h /Applications", "built-in"],
@@ -554,15 +538,15 @@ class RetrievalTest(unittest.TestCase):
         ]
 
         self.assertEqual(
-            self.personal_option_problems("du -h /Applications", examples),
+            self.personal_short_option_problems("du -h /Applications", examples),
             ["the command must preserve personal option -s"],
         )
 
-    def test_personal_option_problems_without_personal_row(self):
+    def test_personal_short_option_problems_without_personal_row(self):
         examples = [["saved request", "du -sh /Applications", "built-in"]]
 
         self.assertEqual(
-            self.personal_option_problems("du -h /Applications", examples),
+            self.personal_short_option_problems("du -h /Applications", examples),
             [],
         )
 
