@@ -243,6 +243,8 @@ def test_tiny_widths_return():
 
 
 def test_corrections_editor():
+    config = lambda s: s.home / ".config/meant/config.ini"
+
     def open_screen(s):
         # Take the baseline at the prompt, where zsh has the same terminal state
         # that _meant_open_settings saves before entering raw mode.
@@ -342,6 +344,30 @@ def test_corrections_editor():
     check("a 14-line confirmation shows the entire warning", all(text in s.screen() for text in
           ("may be gone for good.", "y save")), s)
     s.key("Escape", "Escape"); s.wait("Nothing was changed")
+
+    s = Shell(); open_screen(s); s.key("Down", "Down", "Down", "Left", "Enter"); s.wait("y save")
+    tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2)
+    warning = ("🛑 If you allow this, Enter runs commands from the model even if they are detected as destructive. "
+               "The model makes mistakes, and deleted files may be gone for good.")
+    visible_text = " ".join(s.screen().split())
+    check("a 20 by 14 confirmation shows the complete warning and controls",
+          warning in visible_text and "y save any other key go back" in visible_text, s)
+    tmux("resize-window", "-x", "20", "-y", "10"); time.sleep(1.2); s.type("y"); time.sleep(0.4)
+    check("y cannot save while the warning is clipped",
+          not config(s).exists() and "Nothing was changed" not in s.screen(), s)
+    tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2); s.type("y"); s.wait("Saved")
+    check("y saves after resizing shows the complete warning",
+          config(s).read_text() == "[fm]\ndestructive = allow\n", s)
+
+    s = Shell(); open_screen(s); tmux("resize-window", "-x", "20", "-y", "14"); time.sleep(1.2)
+    lines = s.screen().splitlines()
+    path_start = next((i for i, line in enumerate(lines) if line.strip().startswith("~/.local")), -1)
+    visible_path = "".join(line.strip() for line in lines[path_start:path_start + 3]) if path_start >= 0 else ""
+    visible_text = " ".join(s.screen().split())
+    check("a 20 by 14 window wraps the whole path and Ctrl-E",
+          visible_path == "~/.local/share/meant/corrections.jsonl" and
+          "Ctrl-E edit corrections" in visible_text, s)
+    s.key("Escape"); s.wait("Nothing was changed")
 
     s = Shell(); open_screen(s); tmux("resize-window", "-x", "30", "-y", "14"); time.sleep(1.2)
     lines = s.screen().splitlines()

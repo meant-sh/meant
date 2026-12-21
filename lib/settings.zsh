@@ -210,7 +210,7 @@ _meant_open_settings() {
     _meant_current_value $row
     values[$row]=$REPLY originals[$row]=$REPLY
   done
-  local -i selected=1
+  local -i selected=1 confirmation_fits=0
   local mode=choosing             # choosing, confirming, saved or canceled
   local problem=''                # why the last attempt to save failed
 
@@ -227,6 +227,8 @@ _meant_open_settings() {
       key=$REPLY
       [[ $key == redraw ]] && continue
       if [[ $mode == confirming ]]; then
+        # Never approve a warning that the last draw could not show in full.
+        [[ $key == y ]] && (( ! confirmation_fits )) && continue
         mode=choosing
         [[ $key == y ]] && _meant_try_to_save
       else
@@ -412,7 +414,7 @@ _meant_draw_settings() {
   [[ -n $problem ]] && compact=1
   local -i omit_title=$(( LINES <= 13 ))
   local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
-  local -a output=()
+  local -a output=() personal_lines=()
   (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
   local row heading value marker style changed REPLY
   for row in "${_meant_rows[@]}"; do
@@ -451,10 +453,10 @@ _meant_draw_settings() {
     # A positive width guarantees that every loop removes at least one character.
     (( path_width < 1 )) && path_width=1
     while (( $#personal_path > path_width )); do
-      output+=("  ${quiet}${personal_path[1,path_width]}$normal")
+      personal_lines+=("  ${quiet}${personal_path[1,path_width]}$normal")
       personal_path=${personal_path[path_width+1,-1]}
     done
-    output+=("  ${quiet}$personal_path$normal")
+    personal_lines+=("  ${quiet}$personal_path$normal")
   fi
 
   row=$_meant_rows[selected]
@@ -479,21 +481,52 @@ _meant_draw_settings() {
   fi
 
   # Ordinary value help is optional in a short window. Warnings and errors stay.
-  # Short windows put keys first so the path and Ctrl-E never get clipped.
-  local -a reply=() message_lines=() key_lines=()
+  # Confirmation text uses the full terminal width because every word is required.
+  local -a reply=() message_lines=() key_lines=() shortcut_lines=()
+  local margin='  '
+  local -i text_width=$(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
+  local -i key_width=$(( COLUMNS - 4 )) mandatory_text_fits=1
+  if [[ $mode == confirming ]]; then
+    margin=''
+    # Leave a cell for the end-of-line clear. The warning symbol also occupies
+    # two terminal cells but zsh counts it as one character.
+    text_width=$(( COLUMNS - 2 ))
+    key_width=$(( COLUMNS - 1 ))
+  fi
+  (( text_width < 1 )) && text_width=1
+  (( key_width < 1 )) && key_width=1
   if (( show_message )); then
-    _meant_wrap "${(V)message}" $(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
-    for value in "${reply[@]}"; do message_lines+=("  $style$value$normal"); done
+    _meant_wrap "${(V)message}" $text_width
+    for value in "${reply[@]}"; do
+      (( $#value <= text_width )) || mandatory_text_fits=0
+      message_lines+=("$margin$style$value$normal")
+    done
   fi
-  _meant_wrap "$keys" $(( COLUMNS - 4 ))
-  for value in "${reply[@]}"; do key_lines+=("  $quiet$value$normal"); done
+  _meant_wrap "$keys" $key_width
+  for value in "${reply[@]}"; do
+    (( $#value <= key_width )) || mandatory_text_fits=0
+    key_lines+=("$margin$quiet$value$normal")
+  done
   if (( ! roomy )) && [[ $mode != confirming ]]; then
-    key_lines+=("  ${quiet}Ctrl-E edit corrections$normal")
+    _meant_wrap 'Ctrl-E edit corrections' $key_width
+    for value in "${reply[@]}"; do shortcut_lines+=("  $quiet$value$normal"); done
   fi
-  if (( roomy )); then
-    output+=('' "${message_lines[@]}" '' "${key_lines[@]}")
+
+  if [[ $mode == confirming ]]; then
+    # Reserve the complete warning and its controls before any optional content.
+    # A long word or too many lines means y must not approve this draw.
+    confirmation_fits=$(( mandatory_text_fits && $#message_lines + $#key_lines <= LINES ))
+    output=("${message_lines[@]}" "${key_lines[@]}" "${output[@]}" "${personal_lines[@]}")
+  elif (( roomy )); then
+    output+=("${personal_lines[@]}" '' "${message_lines[@]}" '' "${key_lines[@]}")
   else
-    output+=("${key_lines[@]}" "${message_lines[@]}")
+    # General help is optional. Include the whole block only when it fits after
+    # the path, wrapped Ctrl-E shortcut, and any warning or error are reserved.
+    if (( $#output + $#personal_lines + $#shortcut_lines + $#message_lines + $#key_lines <= LINES )); then
+      output+=("${personal_lines[@]}" "${key_lines[@]}" "${shortcut_lines[@]}" "${message_lines[@]}")
+    else
+      output+=("${personal_lines[@]}" "${shortcut_lines[@]}" "${message_lines[@]}")
+    fi
   fi
 
   # Draw over the old screen instead of clearing it first, which would flicker.
