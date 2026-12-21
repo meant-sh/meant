@@ -24,13 +24,21 @@ sub simple_words {
 
 sub requested_scope {
     my ($request) = @_;
-    # A single-scope check cannot safely enforce one of several requested scopes.
-    return if $request =~ /\b(?:and|or)\s+(?:under|inside|in)\b/i;
     # Recognize explicit folder wording only; variables and quoted paths stay unknown.
-    return '.' if $request =~ /\b(?:under here|in this (?:folder|directory)|(?:the )?current (?:folder|directory))\b/i;
-    # The final lookahead also accepts paths ending in dots, including bare "..".
-    return $1 if $request =~ /\b(?:under|inside)\s+((?:~|\$HOME|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?![\w.~\/-])/i;
-    return;
+    my $scope;
+    if ($request =~ /\b(?:under here|in this (?:folder|directory)|(?:the )?current (?:folder|directory))\b/i) {
+        $scope = '.';
+    } elsif ($request =~ /\b(?:under|inside)\s+((?:~|\$HOME|\.{1,2})?\/[\w.~\/-]+|[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)(?![\w.~\/-])/i) {
+        # The final lookahead also accepts paths ending in dots, including bare "..".
+        $scope = $1;
+    } else {
+        return;
+    }
+
+    # $+[0] is the end offset of the recognized scope. A single-scope check
+    # cannot safely interpret coordinated or ambiguous trailing clauses.
+    return if substr($request, $+[0]) =~ /,|\b(?:and|or)\b/i;
+    return $scope;
 }
 
 # Normalize only lexical path syntax; never resolve paths through the filesystem.
