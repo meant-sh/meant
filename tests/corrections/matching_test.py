@@ -42,6 +42,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("same request", "same request", True),
             ("???", "???", True),
             ("show me the last 5 commits", "SHOW ME THE LAST 5 COMMITS.", True),
+            ("show running processes whose user is root", "SHOW RUNNING PROCESSES WHOSE USER IS ROOT!", True),
             ("show me the last 5 commits", "  show   me the last 5 commits  ", True),
             ("show me the last 5 commits", "what are the last 5 commits", True),
             ("show me the last 5 commits", "show me the last 10 commits", True),
@@ -171,6 +172,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("???", "!!!", False),
             ("move assets from ~/one to ~/two", "move assets from /tmp/a", False),
             ("list TODO comments", "list TODO comments excluding vendor", False),
+            ("show running processes", "show running processes whose user is root", False),
         ])
 
     def test_previous_harmful_move_rephrasing_is_excluded(self):
