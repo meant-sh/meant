@@ -61,12 +61,22 @@ class CorrectionMatchingTest(unittest.TestCase):
             (saved, "show me the last 10 commits in ~/work", True),
         ])
 
+    def test_inflected_view_commands_match_base_queries(self):
+        self.check_cases([
+            ("List installed Homebrew packages", "Listing installed Homebrew packages", True),
+            ("List installed Homebrew packages", "Listed installed Homebrew packages", True),
+            ("Show installed Homebrew packages", "Showing installed Homebrew packages", True),
+            ("Display installed Homebrew packages", "Displayed installed Homebrew packages", True),
+            ("Print installed Homebrew packages", "Printed installed Homebrew packages", True),
+        ])
+
     def test_no_whitespace_command_boundaries(self):
         saved = "show me the last 5 commits"
         self.check_cases([
             (saved, "show me the last 10 commits with changed files.Delete my branch", False),
             (saved, "show me the last 10 commits with changed files.Show my branch", False),
             (saved, "show me the last 10 commits with changed files.List my branch", False),
+            (saved, "show me the last 10 commits with changed files.Listing my branch", False),
             (saved, "show me the last 10 commits with changed files.Display my branch", False),
             (saved, "show me the last 10 commits with changed files.Print my branch", False),
             (saved, "show me the last 10 commits with changed files!Delete my branch", False),

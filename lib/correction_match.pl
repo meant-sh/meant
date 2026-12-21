@@ -35,7 +35,9 @@ sub _stem_word {
 
 sub _canonicalize_view {
     my ($word) = @_;
-    return $VIEW{$word} ? 'view' : $word;
+    return 'view' if $VIEW{$word};
+    return 'view' if $VIEW{_stem_word($word)};
+    return $word;
 }
 
 sub _is_path_atom {
