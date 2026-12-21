@@ -301,6 +301,11 @@ class RetrievalTest(unittest.TestCase):
                 "git log origin/main",
             ),
             (
+                "show recent commits on HEAD~1",
+                "show recent commits on HEAD~2",
+                "git log HEAD~1",
+            ),
+            (
                 "fetch headers from example.com",
                 "fetch headers from example.org",
                 "curl -I http://example.com",

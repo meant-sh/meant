@@ -170,12 +170,10 @@ sub _signature {
             next;
         }
 
+        # Standalone integers were typed above. Digit-only fragments produced by
+        # splitting a larger identity must stay literal so HEAD~1 cannot match
+        # HEAD~2, and neither IPv6 nor attached-name digits become wildcards.
         for my $word ($chunk =~ /[a-z0-9]+/g) {
-            if ($word =~ /\A\d+\z/) {
-                push @tokens, 'NUMBER';
-                $seen_meaningful = 1;
-                next;
-            }
             next if $FILLER{$word};
             $word = 'view' if !$seen_meaningful && ($word eq 'what' || $word eq 'which');
             $word = _canonicalize_view($word);

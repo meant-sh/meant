@@ -44,7 +44,6 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("show me the last 5 commits", "SHOW ME THE LAST 5 COMMITS.", True),
             ("show me the last 5 commits", "  show   me the last 5 commits  ", True),
             ("show me the last 5 commits", "what are the last 5 commits", True),
-            ("show me the last 5 commits", "show me the last 10 commits", True),
             ("list files in /tmp/one", "list files in /tmp/two", True),
             ("list files in ~/Work/demo", "list files in /tmp/other", True),
             ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
@@ -52,6 +51,24 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("open ../report.txt", "open ../notes.md", True),
             ("open report.txt", "OPEN REPORT.TXT.", True),
             ("list files in Documents/foo", "LIST FILES IN DOCUMENTS/FOO.", True),
+        ])
+
+    def test_standalone_integer_and_spaced_unit_substitutions(self):
+        self.check_cases([
+            ("show me the last 5 commits", "show me the last 10 commits", True),
+            ("find files larger than 500 MB", "find files larger than 900 MB", True),
+        ])
+
+    def test_embedded_numbers_and_attached_units_remain_literal(self):
+        self.check_cases([
+            ("::1", "::2", False),
+            ("fe80::1", "fe80::2", False),
+            ("2001:db8::1", "2001:db8::2", False),
+            ("HEAD~1", "HEAD~2", False),
+            ("release-1", "release-2", False),
+            ("report-1", "report-2", False),
+            ("report_1", "report_2", False),
+            ("find files larger than 500MB", "find files larger than 900MB", False),
         ])
 
     def test_named_identities_and_implicit_paths_remain_literal(self):
