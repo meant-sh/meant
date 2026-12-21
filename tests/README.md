@@ -81,17 +81,21 @@ There is no automatic scoring for commands. The [results for `fm`](../docs/TRD.m
 
 The dropped semantic-repair experiment retains its independently tested comparison and scoring harness, without retaining the semantic layer or claiming an accuracy improvement:
 
-- `semantics/compare.py` runs baseline and modified suggestion helpers, randomizes their sides, and writes blinded answer pairs plus a private mapping. It treats suggested and reference commands only as text and never executes them.
-- `semantics/score.py` joins independent grades to the private mapping and reports paired correctness, fixes, regressions, harmful outcomes, retries, and latency.
+- `semantics/compare.py` runs baseline and modified suggestion helpers, randomizes their sides, and writes blinded answer pairs plus a private mapping and private operational telemetry. Public answers contain only raw text, command text, and destructive-check level; seconds and attempts stay in telemetry. It treats suggested and reference commands only as text and never executes them.
+- `semantics/score.py` joins independent grades to the private mapping before joining private telemetry and reports paired correctness, fixes, regressions, harmful outcomes, retries, and latency. `--evidence-kind broad` alone computes a ship gate; `--evidence-kind focused` never computes or displays one, regardless of paths.
 - `semantics/evaluation_test.py` smoke-tests both tools with fixed fake-model answers; no real model runs.
 
 ```sh
 python3 tests/semantics/evaluation_test.py
 python3 tests/semantics/compare.py --help
 python3 tests/semantics/score.py --help
+python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development-pairs.jsonl --mapping docs/superpowers/evaluation/development-pairs-mapping.jsonl --grades docs/superpowers/evaluation/development-grades.jsonl --telemetry docs/superpowers/evaluation/development-pairs-telemetry.jsonl --evidence-kind broad
+python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development-focused-pairs.jsonl --mapping docs/superpowers/evaluation/development-focused-pairs-mapping.jsonl --grades docs/superpowers/evaluation/development-focused-grades.jsonl --telemetry docs/superpowers/evaluation/development-focused-pairs-telemetry.jsonl --evidence-kind focused
 ```
 
-Keep local request sets, baseline helper copies, generated model outputs, blinded pairs, private mappings, grades, and summaries under `docs/superpowers/evaluation/`. That directory is ignored by git; do not commit those evaluation artifacts. The development sets were independently authored and graded, and their results are development evidence rather than a general accuracy score.
+For an output named `NAME.jsonl`, the comparison writes `NAME-mapping.jsonl` and `NAME-telemetry.jsonl` beside it. Keep both private files away from the blinded grader. Telemetry rows contain `pair`, `a_seconds`, `a_attempts`, `b_seconds`, and `b_attempts`; the scorer requires an explicit `--telemetry` path and checks that its IDs and numeric fields match the public pairs.
+
+Keep local request sets, baseline helper copies, generated model outputs, blinded pairs, private mappings, private telemetry, grades, and summaries under `docs/superpowers/evaluation/`. That directory is ignored by git; do not commit those evaluation artifacts. The development sets were independently authored and graded, and their results are development evidence rather than a general accuracy score.
 
 ## Word list
 

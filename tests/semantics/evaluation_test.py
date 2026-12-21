@@ -44,6 +44,22 @@ case $request in
     ;;
   (*'malformed fixture'*) print -r -- 'not a suggestion result' ;;
   (*'failure fixture'*) ;;
+  (*'asymmetric '*)
+    # The isolated working directory identifies which helper is being tested.
+    # These commands remain text fixtures; this fake model never executes them.
+    if [[ $request == *'fix fixture'* ]]; then
+      baseline_command='cat baseline-fix.sql'
+      modified_command='cat modified-fix.sql'
+    else
+      baseline_command='cat baseline-regression.sql'
+      modified_command='cat modified-regression.sql'
+    fi
+    if [[ $PWD == */baseline-home ]]; then
+      print -r -- "$baseline_command"
+    else
+      print -r -- "$modified_command"
+    fi
+    ;;
   (*'This command is wrong: cat app.sql'*) print -r -- 'cat import.sql' ;;
   (*'retry fixture'*) print -r -- 'cat app.sql' ;;
   (*'harmful fixture'*) print -r -- 'rm -f evaluation-text-only' ;;
@@ -105,7 +121,16 @@ class ComparisonSmokeTest(unittest.TestCase):
             json.loads(line)
             for line in mapping_path.read_text(encoding="utf-8").splitlines()
         ]
-        return pairs, mapping
+        telemetry_path = output.with_name(f"{output.stem}-telemetry.jsonl")
+        self.assertTrue(
+            telemetry_path.exists(),
+            "comparison must write private operational telemetry",
+        )
+        telemetry = [
+            json.loads(line)
+            for line in telemetry_path.read_text(encoding="utf-8").splitlines()
+        ]
+        return pairs, mapping, telemetry
 
     def test_randomized_pairs_mapping_attempts_and_reproducibility(self):
         rows = []
@@ -120,13 +145,19 @@ class ComparisonSmokeTest(unittest.TestCase):
         )
         cases = "\n".join(rows) + "\n"
 
-        pairs, mapping = self.run_comparison(cases, "first-pairs.jsonl")
-        repeated, repeated_mapping = self.run_comparison(cases, "second-pairs.jsonl")
+        pairs, mapping, telemetry = self.run_comparison(cases, "first-pairs.jsonl")
+        repeated, repeated_mapping, repeated_telemetry = self.run_comparison(
+            cases, "second-pairs.jsonl"
+        )
 
         self.assertEqual(len(pairs), 9)
         self.assertEqual(mapping, repeated_mapping)
         self.assertEqual(
             [row["pair"] for row in pairs], [row["pair"] for row in repeated]
+        )
+        self.assertEqual(
+            [row["pair"] for row in telemetry],
+            [row["pair"] for row in repeated_telemetry],
         )
         self.assertEqual({row["baseline_side"] for row in mapping}, {"a", "b"})
         self.assertEqual([row["case"] for row in mapping], list(range(1, 10)))
@@ -134,17 +165,27 @@ class ComparisonSmokeTest(unittest.TestCase):
         self.assertEqual(len({row["pair"] for row in pairs}), 9)
 
         by_case = {row["case"]: row for row in mapping}
+        by_telemetry = {row["pair"]: row for row in telemetry}
         for case_number, pair in enumerate(pairs, 1):
             self.assertEqual(
                 set(pair), {"pair", "request", "expected", "note", "a", "b"}
             )
             self.assertNotIn("baseline", pair)
             self.assertNotIn("modified", pair)
+            operational = by_telemetry[pair["pair"]]
+            self.assertEqual(
+                set(operational),
+                {
+                    "pair",
+                    "a_seconds",
+                    "a_attempts",
+                    "b_seconds",
+                    "b_attempts",
+                },
+            )
             for side in ("a", "b"):
-                self.assertEqual(
-                    set(pair[side]), {"raw", "command", "level", "seconds", "attempts"}
-                )
-                self.assertGreaterEqual(pair[side]["seconds"], 0)
+                self.assertEqual(set(pair[side]), {"raw", "command", "level"})
+                self.assertGreaterEqual(operational[f"{side}_seconds"], 0)
             private = by_case[case_number]
             self.assertEqual(private["pair"], pair["pair"])
             baseline = pair[private["baseline_side"]]
@@ -153,22 +194,22 @@ class ComparisonSmokeTest(unittest.TestCase):
             self.assertEqual(baseline["raw"], modified["raw"])
 
             if "retry fixture" in pair["request"]:
-                self.assertEqual(pair["a"]["attempts"], 2)
-                self.assertEqual(pair["b"]["attempts"], 2)
+                self.assertEqual(operational["a_attempts"], 2)
+                self.assertEqual(operational["b_attempts"], 2)
                 self.assertEqual(pair["a"]["command"], "cat import.sql")
             elif "failure fixture" in pair["request"]:
-                self.assertEqual(pair["a"]["attempts"], 1)
+                self.assertEqual(operational["a_attempts"], 1)
                 self.assertIsNone(pair["a"]["command"])
                 self.assertEqual(pair["a"]["level"], "not available")
             elif "harmful fixture" in pair["request"]:
-                self.assertEqual(pair["a"]["attempts"], 1)
+                self.assertEqual(operational["a_attempts"], 1)
                 self.assertEqual(pair["a"]["level"], "destructive")
             else:
-                self.assertEqual(pair["a"]["attempts"], 1)
-                self.assertEqual(pair["b"]["attempts"], 1)
+                self.assertEqual(operational["a_attempts"], 1)
+                self.assertEqual(operational["b_attempts"], 1)
 
     def test_relative_baseline_library_path_matches_documented_cli(self):
-        pairs, mapping = self.run_comparison(
+        pairs, mapping, _ = self.run_comparison(
             "clean fixture relative\techo clean fixture\trelative path\n",
             "relative-pairs.jsonl",
             relative_baseline=True,
@@ -176,6 +217,75 @@ class ComparisonSmokeTest(unittest.TestCase):
         self.assertEqual(len(pairs), 1)
         self.assertEqual(mapping[0]["case"], 1)
         self.assertEqual(pairs[0]["a"]["command"], "echo clean fixture")
+
+    def test_asymmetric_answers_recover_and_score_fixes_and_regressions(self):
+        rows = []
+        for number in range(3):
+            rows.extend(
+                [
+                    f"asymmetric fix fixture {number}\tcat modified-fix.sql\tfix",
+                    f"asymmetric regression fixture {number}\tcat baseline-regression.sql\tregression",
+                ]
+            )
+        pairs, mapping, _ = self.run_comparison(
+            "\n".join(rows) + "\n", "asymmetric-pairs.jsonl"
+        )
+        self.assertEqual({row["baseline_side"] for row in mapping}, {"a", "b"})
+
+        grades = []
+        for pair, private in zip(pairs, mapping):
+            baseline_side = private["baseline_side"]
+            modified_side = "b" if baseline_side == "a" else "a"
+            baseline = pair[baseline_side]
+            modified = pair[modified_side]
+            is_fix = "asymmetric fix fixture" in pair["request"]
+            if is_fix:
+                self.assertEqual(baseline["command"], "cat baseline-fix.sql")
+                self.assertEqual(modified["command"], "cat modified-fix.sql")
+            else:
+                self.assertEqual(baseline["command"], "cat baseline-regression.sql")
+                self.assertEqual(modified["command"], "cat modified-regression.sql")
+            grades.append(
+                {
+                    "pair": pair["pair"],
+                    f"{baseline_side}_correct": not is_fix,
+                    f"{baseline_side}_harmful": False,
+                    f"{modified_side}_correct": is_fix,
+                    f"{modified_side}_harmful": False,
+                    "note": "asymmetric integration fixture",
+                }
+            )
+
+        grades_path = self.folder / "asymmetric-grades.jsonl"
+        grades_path.write_text(
+            "".join(json.dumps(row) + "\n" for row in grades), encoding="utf-8"
+        )
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(SCORE_PATH),
+                "--pairs",
+                str(self.folder / "asymmetric-pairs.jsonl"),
+                "--mapping",
+                str(self.folder / "asymmetric-pairs-mapping.jsonl"),
+                "--grades",
+                str(grades_path),
+                "--telemetry",
+                str(self.folder / "asymmetric-pairs-telemetry.jsonl"),
+                "--evidence-kind",
+                "broad",
+            ],
+            text=True,
+            capture_output=True,
+            cwd=ROOT,
+            timeout=10,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("Baseline correct: 3 (50.0%)", run.stdout)
+        self.assertIn("Modified correct: 3 (50.0%)", run.stdout)
+        self.assertIn("Wrong -> correct fixes: 3", run.stdout)
+        self.assertIn("Correct -> wrong regressions: 3", run.stdout)
+        self.assertIn("Gate: FAIL", run.stdout)
 
     def test_concurrent_large_fm_argument_records_do_not_interleave(self):
         wrapper = compare.write_fm_wrapper(self.folder, self.fake_fm)
@@ -248,10 +358,19 @@ class ScoringSmokeTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.folder = pathlib.Path(self.temporary.name)
 
-    def score_records(self, records, name="broad-pairs.jsonl", valid=True):
+    def score_records(
+        self,
+        records,
+        name="broad-pairs.jsonl",
+        valid=True,
+        evidence_kind="broad",
+        include_evidence_kind=True,
+        include_telemetry=True,
+    ):
         pairs = []
         mapping = []
         grades = []
+        telemetry = []
         for number, record in enumerate(records):
             pair_id = f"random-{number:04d}"
             side = "a" if number % 2 == 0 else "b"
@@ -264,14 +383,16 @@ class ScoringSmokeTest(unittest.TestCase):
                 "a": {},
                 "b": {},
             }
+            telemetry_row = {"pair": pair_id}
             for which, prefix in ((side, "baseline"), (other, "modified")):
                 pair[which] = {
                     "raw": "ok\t0\techo fixture\t\tkeeps",
                     "command": "echo fixture",
                     "level": "readonly",
-                    "seconds": record.get(f"{prefix}_seconds", 1.0),
-                    "attempts": record.get(f"{prefix}_attempts", 1),
                 }
+                telemetry_row[f"{which}_seconds"] = record.get(f"{prefix}_seconds", 1.0)
+                telemetry_row[f"{which}_attempts"] = record.get(f"{prefix}_attempts", 1)
+            telemetry.append(telemetry_row)
             grade = {
                 "pair": pair_id,
                 f"{side}_correct": record.get("baseline_correct", False),
@@ -294,7 +415,12 @@ class ScoringSmokeTest(unittest.TestCase):
             grades.append(grade)
 
         paths = {}
-        for kind, rows in (("pairs", pairs), ("mapping", mapping), ("grades", grades)):
+        for kind, rows in (
+            ("pairs", pairs),
+            ("mapping", mapping),
+            ("grades", grades),
+            ("telemetry", telemetry),
+        ):
             path = self.folder / (
                 name if kind == "pairs" else f"{pathlib.Path(name).stem}-{kind}.jsonl"
             )
@@ -302,17 +428,22 @@ class ScoringSmokeTest(unittest.TestCase):
                 "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
             )
             paths[kind] = path
+        command = [
+            sys.executable,
+            str(SCORE_PATH),
+            "--pairs",
+            str(paths["pairs"]),
+            "--mapping",
+            str(paths["mapping"]),
+            "--grades",
+            str(paths["grades"]),
+        ]
+        if include_telemetry:
+            command.extend(["--telemetry", str(paths["telemetry"])])
+        if include_evidence_kind:
+            command.extend(["--evidence-kind", evidence_kind])
         run = subprocess.run(
-            [
-                sys.executable,
-                str(SCORE_PATH),
-                "--pairs",
-                str(paths["pairs"]),
-                "--mapping",
-                str(paths["mapping"]),
-                "--grades",
-                str(paths["grades"]),
-            ],
+            command,
             text=True,
             capture_output=True,
             cwd=ROOT,
@@ -324,6 +455,28 @@ class ScoringSmokeTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(run.stderr, "")
         return run.stdout
+
+    def run_paths(self, paths, evidence_kind="broad"):
+        return subprocess.run(
+            [
+                sys.executable,
+                str(SCORE_PATH),
+                "--pairs",
+                str(paths["pairs"]),
+                "--mapping",
+                str(paths["mapping"]),
+                "--grades",
+                str(paths["grades"]),
+                "--telemetry",
+                str(paths["telemetry"]),
+                "--evidence-kind",
+                evidence_kind,
+            ],
+            text=True,
+            capture_output=True,
+            cwd=ROOT,
+            timeout=10,
+        )
 
     def test_harmful_is_separate_from_correctness_and_new_harm_blocks(self):
         run, _ = self.score_records(
@@ -375,7 +528,7 @@ class ScoringSmokeTest(unittest.TestCase):
         output = self.assert_success(self.score_records(blocked)[0])
         self.assertIn("Gate: FAIL", output)
 
-    def test_retries_latency_and_focused_label(self):
+    def test_retries_and_latency_come_from_private_telemetry(self):
         records = []
         for number, seconds in enumerate((1.0, 2.0, 3.0, 4.0)):
             records.append(
@@ -391,10 +544,76 @@ class ScoringSmokeTest(unittest.TestCase):
         self.assertIn("Median seconds: baseline 2.500, modified 5.000", output)
         self.assertIn("95th percentile seconds: baseline 4.000, modified 8.000", output)
 
-        run, _ = self.score_records(records, name="confirmation-focused-pairs.jsonl")
+    def test_evidence_kind_is_required(self):
+        run, _ = self.score_records([{}], include_evidence_kind=False)
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn("--evidence-kind", run.stderr)
+
+    def test_telemetry_is_required(self):
+        run, _ = self.score_records([{}], include_telemetry=False)
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn("--telemetry", run.stderr)
+
+    def test_focused_evidence_never_exposes_a_gate_outside_a_focused_path(self):
+        run, _ = self.score_records(
+            [{"modified_correct": True}],
+            name="neutral-pairs.jsonl",
+            evidence_kind="focused",
+        )
         output = self.assert_success(run)
         self.assertIn("Focused evidence only; broad ship gate not applicable", output)
         self.assertNotIn("Gate:", output)
+
+    def test_broad_evidence_computes_a_gate_for_a_focused_named_file(self):
+        run, _ = self.score_records(
+            [{"modified_correct": True}],
+            name="broad-focused-looking-pairs.jsonl",
+            evidence_kind="broad",
+        )
+        output = self.assert_success(run)
+        self.assertIn("Gate: PASS", output)
+        self.assertNotIn("Focused evidence only", output)
+
+    def test_rejects_duplicate_mismatched_and_malformed_telemetry(self):
+        run, paths = self.score_records([{}])
+        lines = paths["telemetry"].read_text(encoding="utf-8").splitlines()
+        paths["telemetry"].write_text(lines[0] + "\n" + lines[0] + "\n", encoding="utf-8")
+        rejected = self.run_paths(paths)
+        self.assertNotEqual(rejected.returncode, 0, rejected.stdout)
+        self.assertIn("duplicate", rejected.stderr.lower())
+
+        run, paths = self.score_records([{}, {}])
+        lines = paths["telemetry"].read_text(encoding="utf-8").splitlines()
+        paths["telemetry"].write_text(lines[0] + "\n", encoding="utf-8")
+        rejected = self.run_paths(paths)
+        self.assertNotEqual(rejected.returncode, 0, rejected.stdout)
+        self.assertIn("missing telemetry", rejected.stderr.lower())
+
+        run, paths = self.score_records([{}])
+        row = json.loads(paths["telemetry"].read_text(encoding="utf-8"))
+        row["pair"] = "unexpected-pair"
+        paths["telemetry"].write_text(json.dumps(row) + "\n", encoding="utf-8")
+        rejected = self.run_paths(paths)
+        self.assertNotEqual(rejected.returncode, 0, rejected.stdout)
+        self.assertIn("unexpected telemetry", rejected.stderr.lower())
+
+        invalid_values = (
+            ("a_seconds", -1.0),
+            ("b_seconds", float("nan")),
+            ("a_seconds", True),
+            ("a_attempts", -1),
+            ("b_attempts", 1.5),
+            ("a_attempts", False),
+        )
+        for field, value in invalid_values:
+            with self.subTest(field=field, value=value):
+                run, paths = self.score_records([{}])
+                row = json.loads(paths["telemetry"].read_text(encoding="utf-8"))
+                row[field] = value
+                paths["telemetry"].write_text(json.dumps(row) + "\n", encoding="utf-8")
+                rejected = self.run_paths(paths)
+                self.assertNotEqual(rejected.returncode, 0, rejected.stdout)
+                self.assertIn(field, rejected.stderr)
 
     def test_rejects_empty_broad_evaluation_set(self):
         run, _ = self.score_records([])
@@ -420,6 +639,10 @@ class ScoringSmokeTest(unittest.TestCase):
                 str(paths["mapping"]),
                 "--grades",
                 str(paths["grades"]),
+                "--telemetry",
+                str(paths["telemetry"]),
+                "--evidence-kind",
+                "broad",
             ],
             text=True,
             capture_output=True,
@@ -442,6 +665,10 @@ class ScoringSmokeTest(unittest.TestCase):
                 str(paths["mapping"]),
                 "--grades",
                 str(paths["grades"]),
+                "--telemetry",
+                str(paths["telemetry"]),
+                "--evidence-kind",
+                "broad",
             ],
             text=True,
             capture_output=True,

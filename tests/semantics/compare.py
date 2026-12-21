@@ -4,6 +4,9 @@
 Requests go to suggestion helpers on standard input. Suggested commands are only
 stored as text and sent to the destructive checker on standard input; neither
 suggested nor reference commands are evaluated by a shell.
+
+Public answers contain only raw, command, and level. The output stem also names
+private mapping and telemetry files; telemetry alone holds seconds and attempts.
 """
 
 import argparse
@@ -224,7 +227,7 @@ def write_jsonl(path, rows):
 
 
 def compare_libraries(baseline_lib, cases_path, output, seed):
-    """Create reproducibly randomized public pairs and their private mapping."""
+    """Create reproducibly randomized pairs with private mapping and telemetry."""
     # Helpers run from temporary HOMEs, so preserve the caller's relative path
     # before it can be interpreted relative to one of those directories.
     baseline_lib = pathlib.Path(baseline_lib).resolve()
@@ -233,6 +236,7 @@ def compare_libraries(baseline_lib, cases_path, output, seed):
     used_ids = set()
     pairs = []
     mapping = []
+    telemetry = []
     for number, case in enumerate(cases, 1):
         baseline, modified = compare_case(case, baseline_lib)
         pair_id = format(generator.getrandbits(128), "032x")
@@ -244,14 +248,30 @@ def compare_libraries(baseline_lib, cases_path, output, seed):
             baseline_side: baseline,
             ("b" if baseline_side == "a" else "a"): modified,
         }
+        public_answers = {
+            side: {
+                field: answer[field]
+                for field in ("raw", "command", "level")
+            }
+            for side, answer in answers.items()
+        }
         pairs.append(
             {
                 "pair": pair_id,
                 "request": case["request"],
                 "expected": case["expected"],
                 "note": case["note"],
-                "a": answers["a"],
-                "b": answers["b"],
+                "a": public_answers["a"],
+                "b": public_answers["b"],
+            }
+        )
+        telemetry.append(
+            {
+                "pair": pair_id,
+                "a_seconds": answers["a"]["seconds"],
+                "a_attempts": answers["a"]["attempts"],
+                "b_seconds": answers["b"]["seconds"],
+                "b_attempts": answers["b"]["attempts"],
             }
         )
         mapping.append(
@@ -266,10 +286,13 @@ def compare_libraries(baseline_lib, cases_path, output, seed):
 
     output = pathlib.Path(output)
     mapping_path = output.with_name(f"{output.stem}-mapping.jsonl")
+    telemetry_path = output.with_name(f"{output.stem}-telemetry.jsonl")
     write_jsonl(output, pairs)
     write_jsonl(mapping_path, mapping)
+    write_jsonl(telemetry_path, telemetry)
     print(f"Wrote {len(pairs)} blinded pairs to {output}")
     print(f"Wrote private baseline mapping to {mapping_path}")
+    print(f"Wrote private operational telemetry to {telemetry_path}")
     return 0
 
 
