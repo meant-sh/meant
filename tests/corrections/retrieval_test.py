@@ -470,6 +470,72 @@ class RetrievalTest(unittest.TestCase):
                 "du -sh /Applications",
                 [],
             ),
+            (
+                "missing long flag",
+                "git log --oneline",
+                "git log",
+                ["the command must preserve personal option --oneline"],
+            ),
+            (
+                "changed negative numeric arguments",
+                "head -n -8 /tmp/one",
+                "head -n -12 /tmp/two",
+                [],
+            ),
+            (
+                "changed attached numeric arguments",
+                "head -n40 /tmp/one",
+                "head -n12 /tmp/two",
+                [],
+            ),
+            (
+                "option-like path components after end of options",
+                "du -- /tmp/-s",
+                "du -- /tmp/-h",
+                [],
+            ),
+            (
+                "option-like path components in the first operand",
+                "du /tmp/-s",
+                "du /tmp/-h",
+                [],
+            ),
+            (
+                "option-like words after an ordinary operand",
+                "printf operand -s",
+                "printf operand -h",
+                [],
+            ),
+            (
+                "missing option before end of options",
+                "du -s -- /tmp/one",
+                "du -- /tmp/two",
+                ["the command must preserve personal option -s"],
+            ),
+            (
+                "options in each pipeline command",
+                "du -sh /tmp/one | sort -h",
+                "du -h /tmp/two | sort -h",
+                ["the command must preserve personal option -s"],
+            ),
+            (
+                "apostrophe quoting with escaped apostrophe",
+                "printf 'it'\\''s -s'",
+                "printf 'it'\\''s -h'",
+                [],
+            ),
+            (
+                "plain backslash escaped option-like data",
+                "printf \\-s",
+                "printf \\-h",
+                [],
+            ),
+            (
+                "quoted segments do not create placeholder flags",
+                "printf -'-s'",
+                "printf operand",
+                [],
+            ),
         )
 
         for name, saved, candidate, expected in cases:

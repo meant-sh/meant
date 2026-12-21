@@ -340,19 +340,84 @@ sub known_options {
     return $manual{$tool} = length $text > 300 ? \%options : undef;
 }
 
-# Option flags in a command, without quoted text or numeric arguments. Short
-# clusters become individual flags, while forms such as -8 have no letter flag.
-sub option_flags {
+# Replace quoted and backslash-escaped data with non-space, non-letter placeholders. Each
+# adjacent shell segment stays in the same word, including the standard
+# apostrophe sequence 'it'\''s -s'. Unquoted shell syntax remains available to
+# the word and pipeline parser below.
+sub blank_shell_data {
     my ($command) = @_;
-    $command =~ s/'[^']*'|"(?:[^"\\]|\\.)*"/ _ /g;
-    my @flags;
-    while ($command =~ /(?<![\w-])(--[A-Za-z][\w-]*|-[A-Za-z]+)/ga) {
-        my $option = $1;
-        if ($option =~ /\A--/) {
-            push @flags, $option;
+    my $out = '';
+    my $quote;
+    pos($command) = 0;
+    while (pos($command) < length $command) {
+        if (!defined $quote) {
+            if ($command =~ /\G(['"])/gc) {
+                $quote = $1;
+                $out .= '_';
+            }
+            elsif ($command =~ /\G\\./gcs || $command =~ /\G\\/gc) {
+                $out .= '_';
+            }
+            elsif ($command =~ /\G([^\\'"]+)/gc) {
+                $out .= $1;
+            }
+        }
+        elsif ($quote eq "'") {
+            # Backslashes have no special meaning inside single quotes.
+            if ($command =~ /\G'/gc) {
+                undef $quote;
+                $out .= '_';
+            }
+            elsif ($command =~ /\G[^']+/gc) {
+                $out .= '_';
+            }
         }
         else {
-            push @flags, map { "-$_" } split //, substr($option, 1);
+            if ($command =~ /\G"/gc) {
+                undef $quote;
+                $out .= '_';
+            }
+            elsif ($command =~ /\G\\./gcs || $command =~ /\G\\/gc) {
+                $out .= '_';
+            }
+            elsif ($command =~ /\G[^\\"]+/gc) {
+                $out .= '_';
+            }
+        }
+    }
+    return $out;
+}
+
+# Extract flags only where the shell can read them as options. Command and
+# git/npm subcommand skipping mirrors long_options. After the first ordinary
+# operand, later words are conservatively ignored so paths such as /tmp/-s are
+# never mistaken for flags. Compact numeric forms stay in option position but
+# contribute no letter flags.
+sub option_flags {
+    my ($command) = @_;
+    $command = blank_shell_data($command);
+    my @flags;
+    for my $part (split /\|\||&&|[|;&()]|\$\(/, $command) {
+        my @words = split ' ', $part;
+        shift @words while @words && ($words[0] =~ /\A\w+=/ || $WRAPPER{ $words[0] } || $SHELL_WORD{ $words[0] });
+        my $tool = shift @words // next;
+        $tool =~ s{.*/}{};
+        if ($HAS_SUBCOMMANDS{$tool}) {
+            shift @words while @words && $words[0] =~ /\A-/;
+            shift @words;
+        }
+        for my $word (@words) {
+            last if $word eq '--';
+            if ($word =~ /\A(--[A-Za-z][\w-]*)/a) {
+                push @flags, $1;
+            }
+            elsif ($word =~ /\A-([A-Za-z]+)/a) {
+                push @flags, map { "-$_" } split //, $1;
+            }
+            else {
+                next if $word =~ /\A-\d/;
+                last;
+            }
         }
     }
     return @flags;
