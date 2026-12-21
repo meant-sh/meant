@@ -189,20 +189,32 @@ class RetrievalTest(unittest.TestCase):
             with self.subTest(variation=variation):
                 self.assertIn([request, command, "personal"], self.selected(variation))
 
-    def test_similar_task_and_trailing_constraints_are_eligible(self):
+    def test_similar_task_and_changed_values_are_eligible(self):
         request = "show me the last 5 zzqcommits"
         command = "git log -5 --format=preferred"
         self.write_rows([{"request": request, "command": command}])
         variations = (
             "what are the last 5 zzqcommits",
             "show me the last 10 zzqcommits",
+        )
+
+        for variation in variations:
+            with self.subTest(variation=variation):
+                self.assertIn([request, command, "personal"], self.selected(variation))
+
+    def test_added_by_and_with_clauses_are_ineligible(self):
+        request = "show me the last 5 zzqcommits"
+        command = "git log -5 --format=preferred"
+        self.write_rows([{"request": request, "command": command}])
+        variations = (
             "show me the last 10 zzqcommits by Alice",
             "show me the last 10 zzqcommits with changed files",
         )
 
         for variation in variations:
             with self.subTest(variation=variation):
-                self.assertIn([request, command, "personal"], self.selected(variation))
+                selected = self.selected(variation)
+                self.assertFalse(any(row[2] == "personal" for row in selected))
 
     def test_added_excluding_constraint_is_ineligible(self):
         request = "list TODO comments"
@@ -319,10 +331,10 @@ class RetrievalTest(unittest.TestCase):
             self.assertNotIn(saved_request, call["stdin"])
             self.assertNotIn(saved_command, call["stdin"])
 
-    def test_similar_personal_prompt_uses_stdin_and_actual_constraints(self):
+    def test_similar_personal_prompt_uses_stdin_and_actual_values(self):
         saved = "show me the last 5 zzqcommits"
         command = "git log -5 --format=preferred"
-        actual = "what are the last 10 zzqcommits by Alice with changed files"
+        actual = "what are the last 10 zzqcommits"
         self.write_rows([{"request": saved, "command": command}])
 
         result, calls = self.suggest(actual)

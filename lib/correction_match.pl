@@ -10,9 +10,6 @@ my %FILLER = map { $_ => 1 } qw(
     this that these those there here please can could would will of
 );
 my %VIEW = map { $_ => 1 } qw(show list display print);
-my %CONSTRAINT = map { $_ => 1 } qw(
-    by with in on named matching
-);
 my %COMPOUND = map { $_ => 1 } qw(and then also);
 my @EXTRA_ACTIONS = qw(
     view add archive build check clean close compress convert copy create delete
@@ -86,9 +83,9 @@ sub _is_path_atom {
         || $word =~ /\A[a-z0-9_-]+(?:\.[a-z0-9]+)+\z/;
 }
 
-# Added constraints may contain names that happen to be action-like. Rejecting
-# those is an intentional conservative false negative. Root-prefix checks catch
-# ordinary inflections left by _stem_word, such as delet/deleting and updat/update.
+# Conservatively treat action-like suffixes as commands, even when they could be
+# names. Root-prefix checks catch ordinary inflections left by _stem_word, such
+# as delet/deleting and updat/update.
 sub _is_extra_action {
     my ($word) = @_;
     for my $action (@EXTRA_ACTIONS) {
@@ -102,9 +99,9 @@ sub _is_extra_action {
     return 0;
 }
 
-# Keep adjacent command and compound markers visible to the tail guard. Without
+# Keep adjacent command and compound markers visible as boundaries. Without
 # this check, a chunk such as files.delete would become an opaque PATH atom.
-sub _conceals_tail_marker {
+sub _conceals_command_marker {
     my ($word) = @_;
     for my $marker ($word =~ /[.!?]([a-z0-9]+)/g) {
         $marker = _canonicalize_view($marker);
@@ -119,8 +116,8 @@ sub _signature {
     $value =~ s/\A\s+|\s+\z//g;
     return [] if $value eq '';
 
-    # Keep internal clause boundaries so an extended match can reject a second
-    # command. Terminal sentence punctuation is only surface punctuation.
+    # Keep internal clause boundaries so a second command cannot compare equal.
+    # Terminal sentence punctuation is only surface punctuation.
     $value =~ s/[\r\n;]+/ BOUNDARY /g;
     $value =~ s/[.!?](?=\s+\S)/ BOUNDARY /g;
     $value =~ s/[.!?]+\z//;
@@ -142,9 +139,9 @@ sub _signature {
             # Preserve the complete lowercased URL as one internal literal so
             # NUMBER, FILLER and stemming rules cannot hide URL differences.
             # Suspicious suffixes add a boundary instead of using generic extraction:
-            # equal URLs still match, while the tail guard rejects appended commands.
+            # equal URLs still match, while an appended command cannot compare equal.
             push @tokens, "\x1eURL" . $chunk;
-            push @tokens, 'BOUNDARY' if _conceals_tail_marker($chunk);
+            push @tokens, 'BOUNDARY' if _conceals_command_marker($chunk);
             $seen_meaningful = 1;
             next;
         }
@@ -153,7 +150,7 @@ sub _signature {
             $seen_meaningful = 1;
             next;
         }
-        if (_is_path_atom($chunk) && !_conceals_tail_marker($chunk)) {
+        if (_is_path_atom($chunk) && !_conceals_command_marker($chunk)) {
             push @tokens, 'PATH';
             $seen_meaningful = 1;
             next;
@@ -168,7 +165,7 @@ sub _signature {
             next if $FILLER{$word};
             $word = 'view' if !$seen_meaningful && ($word eq 'what' || $word eq 'which');
             $word = _canonicalize_view($word);
-            if (!$CONSTRAINT{$word} && !$COMPOUND{$word}) {
+            if (!$COMPOUND{$word}) {
                 $word = _stem_word($word);
             }
             push @tokens, $word;
@@ -186,20 +183,7 @@ sub correction_request_matches {
     my $left = _signature($saved);
     my $right = _signature($actual);
     return 0 unless @$left && @$right;
-    return 1 if _signatures_equal($left, $right);
-    return 0 unless @$right > @$left;
-
-    # The saved task must be an intact prefix. Added text before or inside it is
-    # not an extended match.
-    for my $index (0 .. $#$left) {
-        return 0 unless _same_token($left->[$index], $right->[$index]);
-    }
-    my @tail = @$right[@$left .. $#$right];
-    return 0 unless @tail && $CONSTRAINT{$tail[0]};
-    for my $word (@tail) {
-        return 0 if $word eq 'BOUNDARY' || $COMPOUND{$word} || _is_extra_action($word);
-    }
-    return 1;
+    return _signatures_equal($left, $right);
 }
 
 1;

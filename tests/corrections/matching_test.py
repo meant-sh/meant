@@ -42,7 +42,6 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("same request", "same request", True),
             ("???", "???", True),
             ("show me the last 5 commits", "SHOW ME THE LAST 5 COMMITS.", True),
-            ("show running processes whose user is root", "SHOW RUNNING PROCESSES WHOSE USER IS ROOT!", True),
             ("show me the last 5 commits", "  show   me the last 5 commits  ", True),
             ("show me the last 5 commits", "what are the last 5 commits", True),
             ("show me the last 5 commits", "show me the last 10 commits", True),
@@ -50,8 +49,6 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
             ("open report.txt", "open notes.md", True),
             ("open archive.tar.gz", "open backup.tar.gz", True),
-            ("list TODO comments excluding vendor", "List TODO comments excluding vendor.", True),
-            ("show recent commits containing release notes", "SHOW RECENT COMMITS CONTAINING RELEASE NOTES.", True),
         ])
 
     def test_url_scheme_host_and_path_remain_task_terms(self):
@@ -102,20 +99,38 @@ class CorrectionMatchingTest(unittest.TestCase):
             ),
         ])
 
-    def test_supported_trailing_constraints(self):
-        saved = "show recent commits"
+    def test_equivalent_saved_cores_containing_clause_introducers_remain_eligible(self):
+        requests = (
+            "show recent commits by Alice",
+            "show recent commits with full details",
+            "list files in ~/work",
+            "show recent commits on origin/main",
+            "find files named Package.swift",
+            "show recent commits matching release",
+            "show recent commits for Alice",
+            "show recent commits from Alice",
+            "find files called Package.swift",
+            "show recent commits where author is Alice",
+            "show recent commits including details",
+            "show recent commits authored recently",
+            "show recent commits committed recently",
+            "show recent commits containing release notes",
+            "show running processes whose user is root",
+            "list TODO comments excluding vendor",
+        )
         self.check_cases([
-            (saved, "show recent commits by Alice", True),
-            (saved, "show recent commits with full details", True),
-            (saved, "show recent commits in ~/work", True),
-            (saved, "show recent commits on ~/work", True),
-            (saved, "show recent commits named release", True),
-            (saved, "show recent commits matching release", True),
+            (request, request.upper() + ".", True) for request in requests
         ])
 
-    def test_unsupported_trailing_constraints(self):
+    def test_every_added_clause_is_ineligible(self):
         saved = "show recent commits"
         self.check_cases([
+            (saved, "show recent commits by Alice", False),
+            (saved, "show recent commits with full details", False),
+            (saved, "show recent commits in ~/work", False),
+            (saved, "show recent commits on ~/work", False),
+            (saved, "show recent commits named release", False),
+            (saved, "show recent commits matching release", False),
             (saved, "show recent commits for Alice", False),
             (saved, "show recent commits from Alice", False),
             (saved, "show recent commits called release", False),
