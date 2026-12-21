@@ -38,7 +38,6 @@ my $LIB = File::Spec->rel2abs(dirname(__FILE__));
 require "$LIB/mask.pl";
 require "$LIB/context.pl";
 require "$LIB/corrections.pl";
-require "$LIB/semantics.pl";
 
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
@@ -453,36 +452,6 @@ sub clean {
     return $answer;
 }
 
-sub legacy_problem {
-    my ($kind, $message) = @_;
-    (my $warning = $message) =~ s/\Athe command must use /does not mention /;
-    return { code => $kind, id => "$kind:$message", problem => $message, warning => $warning };
-}
-
-sub validate_command {
-    my ($text, $command, $rules) = @_;
-    ($command, my @options) = check_options($command);
-    my @problems = map { legacy_problem('option', $_) } @options;
-    push @problems, map { legacy_problem('name', $_) } check_names($text, $command);
-    push @problems, map { legacy_problem('project', $_) } check_project_names($command, $rules);
-    my @semantic = eval { semantic_problems($text, $command) };
-    push @problems, @semantic if !$@;
-    my (%seen, @unique);
-    for my $problem (@problems) {
-        next if $seen{$problem->{id}}++;
-        push @unique, $problem;
-    }
-    return ($command, @unique);
-}
-
-sub retry_is_better {
-    my ($first, $second) = @_;
-    my %before = map { $_->{id} => 1 } @$first;
-    my %after  = map { $_->{id} => 1 } @$second;
-    return 0 if grep { !$before{$_} } keys %after;
-    return keys(%after) < keys(%before);
-}
-
 # Turn a line into a result. $failed and $status describe an earlier suggestion
 # for the same line that did not work, if there was one.
 sub suggest {
@@ -530,23 +499,25 @@ sub suggest {
     my $intent = read_intent(@intent);
     return "fail\t$reason" unless defined $command;
 
-    ($command, my @problems) = validate_command($text, $command, $rules);
+    ($command, my @problems) = check_options($command);
+    push @problems, check_names($text, $command), check_project_names($command, $rules);
     if (@problems) {
-        my $second_retry = retry_details($command, map { $_->{problem} } @problems);
+        my $second_retry = retry_details($command, @problems);
         my $second_request = $personal_path
             ? private_prompt($text, \@examples, $context, $second_retry)
             : "$text\n\n$second_retry";
         my ($second) = ask_for_command($second_request, $instructions);
         if (defined $second) {
-            ($second, my @remaining) = validate_command($text, $second, $rules);
-            ($command, @problems) = ($second, @remaining) if retry_is_better(\@problems, \@remaining);
+            ($second, my @remaining) = check_options($second);
+            push @remaining, check_names($text, $second), check_project_names($second, $rules);
+            ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
     return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
 
     $command = restore($command, $values) if %$values;
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
-    my $warning = $problems[0]{warning} // '';
+    (my $warning = $problems[0] // '') =~ s/\Athe command must use /does not mention /;
     if ($personal_warning ne '') {
         $warning .= '; ' if $warning ne '';
         $warning .= $personal_warning;

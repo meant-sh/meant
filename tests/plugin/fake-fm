@@ -14,8 +14,6 @@ fi
 case $request in
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
   (*'the command must use import.sql'*) print 'cat import.sql' ;;
-  (*'This command is wrong: find ~ -type f'*'The request limits the search scope'*) print 'find . -type f' ;;
-  (*'semantic scope marker'*) print 'find ~ -type f' ;;
   (*'This command is wrong'*) print 'ls -l' ;;
   (*import.sql*) print 'cat app.sql' ;;
   (*flaky*) print 'ls nosuchfile' ;;
