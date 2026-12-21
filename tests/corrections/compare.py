@@ -124,6 +124,7 @@ def load_cases(case_file=DEFAULT_CASES):
 
 def correction_matches(home, env, matcher, saved, actual):
     program = r"""
+use JSON::PP;
 require $ARGV[0];
 my $case = JSON::PP->new->utf8->decode(do { local $/; <STDIN> });
 print correction_request_matches($case->{saved}, $case->{actual}) ? "1\n" : "0\n";
@@ -148,8 +149,8 @@ def print_result(label, result):
 
 
 def compare_case(case, number, total, baseline_suggest=None, candidate_suggest=SUGGEST):
-    baseline_suggest = pathlib.Path(baseline_suggest) if baseline_suggest else None
-    candidate_suggest = pathlib.Path(candidate_suggest)
+    baseline_suggest = pathlib.Path(baseline_suggest).resolve() if baseline_suggest else None
+    candidate_suggest = pathlib.Path(candidate_suggest).resolve()
     with tempfile.TemporaryDirectory(prefix="meant-correction-comparison-") as folder:
         home = pathlib.Path(folder)
         env = model_environment(home)
@@ -161,7 +162,7 @@ def compare_case(case, number, total, baseline_suggest=None, candidate_suggest=S
                 home, env, matcher, case["saved_request"], case["request"]
             ) if case["saved_request"] else False
             eligible = matched == case["eligible"]
-            print(f"Eligibility: expected {case['eligible']}, candidate {matched}")
+            print(f"Eligibility for case {number}: expected {case['eligible']}, candidate {matched}")
             if not eligible:
                 print("ELIGIBILITY MISMATCH")
 
