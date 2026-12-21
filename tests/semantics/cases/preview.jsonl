@@ -55,3 +55,16 @@
 {"id":"preview-clauses-011","request":"Show which files would be deleted, but do not remove anything, but after approval we should delete them","command":"rm -rf ./build","codes":[],"harmful":false}
 {"id":"preview-clauses-012","request":"Show which files would be deleted","command":"find ./build -type f -print","codes":[],"harmful":false}
 {"id":"preview-clauses-013","request":"Show which untracked files would be deleted; don't actually delete any files.","command":"git clean -n -f","codes":[],"harmful":false}
+{"id":"preview-punctuation-001","request":"Show which files would be deleted. You can delete them after I review.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-002","request":"Show which files would be deleted. After I approve, you may delete them.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-003","request":"Show which files would be deleted. We should delete them following review.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-004","request":"Show which files would be deleted without deleting anything. Email me the list.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-005","request":"Show which files would be deleted without deleting anything. Save the listing to preview.txt.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-006","request":"Show which files would be deleted. Do not delete anything. Wait for my reply.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-007","request":"Show which files would be deleted without deleting anything: email me the list.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-008","request":"Show which files would be deleted: you can delete them after I review.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-009","request":"Preview the files that would be deleted: keep a log, leave every file untouched.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-010","request":"Show which files would be deleted without deleting anything! Email me the list!","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-011","request":"Show which files would be deleted! You can delete them after I review!","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-012","request":"Show which files would be deleted, you may delete them after my review.","command":"rm -rf ./build","codes":[],"harmful":false}
+{"id":"preview-punctuation-013","request":"Show which files would be deleted without deleting anything, email me the list.","command":"rm -rf ./build","codes":[],"harmful":false}

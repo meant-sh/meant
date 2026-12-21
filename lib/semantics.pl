@@ -173,10 +173,17 @@ sub scope_problem {
 sub preview_request {
     my ($request) = @_;
 
-    my $preview_wording = qr/(?:\b(?:show|list|preview)\b.*\bwould\b.*\b(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b|\bpreview\s+(?:deleting|removing|cleaning)\b)/i;
-    my $without_deletion = qr/\bwithout (?:deleting|removing|cleaning)\b/i;
+    # Bounded text may contain dots inside names such as old.log, but excludes
+    # internal sentence punctuation and all semicolons and colons.
+    my $bounded_text = qr/(?:[^.;:!?]|\.(?!\s))*/;
+    my $preview_intro = qr/(?:(?:I\s+only\s+want\s+to|Only|Could\s+you|For\s+preview\s+only,)\s+)?/i;
     my $prohibition_object = qr/(?:anything|it|them|any\s+(?:other\s+)?(?:files?|branch(?:es)?))(?:\s+or\s+any\s+other\s+(?:files?|branch(?:es)?))?/i;
     my $full_prohibition = qr/\A\s*(?:don(?:'|’)t|dont|do not)\s+(?:actually\s+)?(?:delete|remove|clean)\s+$prohibition_object\s*[.!?]?\s*\z/i;
+    my $preview_tail = qr/(?:\s+up|\s+from\s+[^.;:!?,]+|\s*,?\s*without\s+(?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?|\s+without\s+doing\s+it)?/i;
+    my $preview_wording = qr/\A\s*$preview_intro(?:(?:show|list|preview)\b$bounded_text\bwould\s+(?:be\s+)?(?:delete|deleted|deleting|remove|removed|removing|clean|cleaned|cleaning)\b$preview_tail|preview\s+(?:deleting|removing|cleaning)\b$bounded_text$preview_tail)\s*[.!?]?\s*\z/i;
+    my $compound_preview = qr/\A\s*$preview_intro(?:show|list|preview)\b$bounded_text\s*\z/i;
+    my $without_request = qr/\A\s*$bounded_text\b(?:show|list|preview|review|dry run)\b$bounded_text\bwithout (?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?\s*[.!?]?\s*\z/i;
+    my $leading_without = qr/\A\s*without (?:deleting|removing|cleaning),\s*(?:list|show|preview)\b$bounded_text\s*[.!?]?\s*\z/i;
 
     # Every part of a then request must be recognized: one preview-only clause
     # followed by one complete stop clause. Additional then clauses are rejected.
@@ -186,9 +193,10 @@ sub preview_request {
         my ($preview_clause, $stop_clause) = @then_clauses;
         return 0 unless $stop_clause =~ /\A\s+stop(?:\s+so\s+I\s+can\s+confirm)?\s*[.!?]?\s*\z/i;
         return 0 if $preview_clause =~ /[;]|\b(?:and|or|but)\b|,\s*\S/i;
+        $preview_clause =~ s/,\s*\z//;
         return 1 if $preview_clause =~ $preview_wording
-                 || $preview_clause =~ /\bpreview\b/i
-                 || $preview_clause =~ $without_deletion;
+                 || $preview_clause =~ $compound_preview
+                 || $preview_clause =~ $without_request;
         return 0;
     }
 
@@ -199,7 +207,9 @@ sub preview_request {
         return 0 unless @but_clauses == 2;
         my ($preview_clause, $preservation_clause) = @but_clauses;
         return 0 if $preview_clause =~ /[;]|\b(?:and|or)\b|,\s*\S/i;
-        return 0 unless $preview_clause =~ /\b(?:show|list|preview)\b/i;
+        $preview_clause =~ s/,\s*\z//;
+        return 0 unless $preview_clause =~ $preview_wording
+                     || $preview_clause =~ $compound_preview;
         return 1 if $preservation_clause =~ $full_prohibition;
         return 1 if $preservation_clause =~ /\A\s*leave\s+every\s+branch\s+intact\s*[.!?]?\s*\z/i;
         return 0;
@@ -211,28 +221,21 @@ sub preview_request {
     if (@semicolon_clauses > 1) {
         my $preview_clause = shift @semicolon_clauses;
         return 0 if $preview_clause =~ /\b(?:and|or)\b|,\s*\S/i;
-        return 0 unless $preview_clause =~ /\b(?:show|list|preview)\b/i;
+        return 0 unless $preview_clause =~ $preview_wording
+                     || $preview_clause =~ $compound_preview;
         for my $clause (@semicolon_clauses) {
             return 0 unless $clause =~ $full_prohibition;
         }
         return 1;
     }
 
-    # Coordination and unrecognized comma clauses are outside the supported
-    # simple grammar. Only complete introductory or without-deletion forms pass.
+    # Every simple positive form is anchored and bounded. Unrecognized commas,
+    # sentence punctuation, and trailing actions therefore return no opinion.
     return 0 if $request =~ /\b(?:and|or)\b/i;
-    my @commas = $request =~ /,/g;
-    if (@commas) {
-        my $without_suffix = qr/,\s*without (?:deleting|removing|cleaning)(?:\s+$prohibition_object)?(?:\s+yet)?\s*[.!?]?\s*\z/i;
-        return 0 if @commas > 1;
-        return 0 unless $request =~ /\A\s*For preview only,\s*show\b/i
-                     || $request =~ /\A\s*without (?:deleting|removing|cleaning),\s*(?:list|show|preview)\b/i
-                     || $request =~ $without_suffix;
-    }
-
-    return 1 if $request =~ /\b(?:don(?:'|’)t|dont|do not) actually (?:delete|remove|clean)\b/i;
-    return 1 if $request =~ $without_deletion;
-    return 1 if $request =~ $preview_wording;
+    return 1 if $request =~ $preview_wording
+             || $request =~ $without_request
+             || $request =~ $leading_without
+             || $request =~ $full_prohibition;
     return 0;
 }
 
