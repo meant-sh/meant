@@ -37,7 +37,7 @@ sub _is_path_atom {
     my ($word) = @_;
     return $word =~ m{\A(?:/|~/|\./|\.\./)}
         || index($word, '/') >= 0
-        || $word =~ /\A[a-z0-9_-]+\.[a-z0-9]+\z/;
+        || $word =~ /\A[a-z0-9_-]+(?:\.[a-z0-9]+)+\z/;
 }
 
 # Added constraints may contain names that happen to be action-like. Rejecting
@@ -52,6 +52,16 @@ sub _is_extra_action {
         for my $root (@roots) {
             return 1 if length($root) >= 3 && index($word, $root) == 0;
         }
+    }
+    return 0;
+}
+
+# Keep adjacent command and compound markers visible to the tail guard. Without
+# this check, a chunk such as files.delete would become an opaque PATH atom.
+sub _conceals_tail_marker {
+    my ($word) = @_;
+    for my $marker ($word =~ /[.!?]([a-z0-9]+)/g) {
+        return 1 if $COMPOUND{$marker} || _is_extra_action($marker);
     }
     return 0;
 }
@@ -86,7 +96,7 @@ sub _signature {
             $seen_meaningful = 1;
             next;
         }
-        if (_is_path_atom($chunk)) {
+        if (_is_path_atom($chunk) && !_conceals_tail_marker($chunk)) {
             push @tokens, 'PATH';
             $seen_meaningful = 1;
             next;

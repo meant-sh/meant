@@ -48,6 +48,7 @@ class CorrectionMatchingTest(unittest.TestCase):
             ("list files in ~/Work/demo", "list files in /tmp/other", True),
             ("move assets from ~/one to ~/two", "move assets from /tmp/a to /tmp/b", True),
             ("open report.txt", "open notes.md", True),
+            ("open archive.tar.gz", "open backup.tar.gz", True),
         ])
 
     def test_trailing_constraints(self):
@@ -57,6 +58,15 @@ class CorrectionMatchingTest(unittest.TestCase):
             (saved, "show me the last 10 commits with changed files", True),
             (saved, "show me the last 10 commits, including changed files", True),
             (saved, "show me the last 10 commits in ~/work", True),
+        ])
+
+    def test_no_whitespace_command_boundaries(self):
+        saved = "show me the last 5 commits"
+        self.check_cases([
+            (saved, "show me the last 10 commits with changed files.Delete my branch", False),
+            (saved, "show me the last 10 commits with changed files!Delete my branch", False),
+            (saved, "show me the last 10 commits with changed files?Delete my branch", False),
+            (saved, "show me the last 10 commits with changed files.Copy my branch", False),
         ])
 
     def test_conflicts_compounds_and_unsupported_changes(self):
