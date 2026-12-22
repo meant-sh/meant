@@ -51,13 +51,6 @@ Don't commit planning documents or agent process records unless the owner explic
 
 ## When you release a version
 
-Ask the owner before you release.
-
-Use semantic versioning. A renamed setting, a changed default or a different key to confirm a command is a breaking change. Before 1.0.0, raise MINOR for a breaking change and PATCH for everything else.
-
-1. Commit all other changes first, and run the tests.
-2. Change the version number in a commit of its own, with nothing else in it. Use only the version as the message, like `v0.2.0`.
-3. Tag that commit with the same name, and push the commit and the tag together.
-4. Update `url` and `sha256` in `Formula/meant.rb` in the [homebrew-tap](https://github.com/meant-sh/homebrew-tap) repo. Get the checksum from the file GitHub serves for the tag, which can take a minute to appear. Then install it with Homebrew to check that it works.
+Ask the owner before you release. Follow the [releasing-a-version skill](.agents/skills/releasing-a-version/SKILL.md) for versioning, tests, tagging, Homebrew, and verification.
 
 Never move or reuse a tag after it is pushed, because Homebrew downloads releases by tag. If a release is broken, fix it and release a new PATCH version.
