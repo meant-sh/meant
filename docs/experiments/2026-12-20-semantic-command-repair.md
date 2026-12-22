@@ -1,10 +1,10 @@
 ---
 experiment_date: 2026-12-20
 documented_date: 2026-12-22
-agent: OpenCode
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-provider: Together AI
+agent: "[OpenCode](https://opencode.ai/)"
+model: "[Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro)"
+model_id: "[moonshotai/Kimi-K3.1-Pro](https://www.together.ai/models/kimi-k3-1-pro)"
+provider: "[Together AI](https://www.together.ai/)"
 provider_id: togetherai
 baseline: c95920fa7e3fcec2ad2e04683aa615b04f215d62
 outcome_revision: eac762db88e9a57cb780aebe2d2f840f44c1459c
@@ -159,9 +159,9 @@ The retained tools are [`compare.py`](../../tests/semantics/compare.py), [`score
 ## Provenance
 
 - Experiment date: `2026-12-20`; documentation date: `2026-12-22`.
-- Recording agent: `OpenCode`.
-- Recording model: `Kimi K3.1 Pro`; model ID: `moonshotai/Kimi-K3.1-Pro`.
-- Recording provider: `Together AI`; provider ID: `togetherai`.
+- Recording agent: [`OpenCode`](https://opencode.ai/).
+- Recording model: [`Kimi K3.1 Pro`](https://www.together.ai/models/kimi-k3-1-pro); model ID: [`moonshotai/Kimi-K3.1-Pro`](https://www.together.ai/models/kimi-k3-1-pro).
+- Recording provider: [`Together AI`](https://www.together.ai/); provider ID: `togetherai`.
 - Baseline: [`c95920fa7e3fcec2ad2e04683aa615b04f215d62`](https://github.com/meant-sh/meant/commit/c95920fa7e3fcec2ad2e04683aa615b04f215d62).
 - Evaluated candidate: [`9668790db97ac575dfec6da16b5fafcf23c7bffe`](https://github.com/meant-sh/meant/commit/9668790db97ac575dfec6da16b5fafcf23c7bffe).
 - Semantic-layer removal: [`d297e76f9ec1607138569eb4fc8d346323cb7621`](https://github.com/meant-sh/meant/commit/d297e76f9ec1607138569eb4fc8d346323cb7621).

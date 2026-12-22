@@ -1,6 +1,7 @@
 ---
 experiment_date: unknown
 documented_date: unknown
+# Quote Markdown links to stable official pages. See Provenance for examples.
 agent: unknown
 model: unknown
 model_id: unknown
@@ -59,5 +60,17 @@ List concrete technical, evidence, model-capability, provider, or decoding chang
 Provide the exact setup and commands, fixed revisions, dataset locations, and artifact-retention or privacy rules. Link durable instructions and identify ignored local artifacts without committing them.
 
 ## Provenance
+
+Link the agent, model name, model ID, and provider in the frontmatter to stable official pages when available. Keep exact names and IDs as link text, and quote YAML values containing Markdown links. If no stable official page is available, keep the exact plain value.
+
+```yaml
+agent: "[OpenCode](https://opencode.ai/)"
+model: "[Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro)"
+model_id: "[moonshotai/Kimi-K3.1-Pro](https://www.together.ai/models/kimi-k3-1-pro)"
+provider: "[Together AI](https://www.together.ai/)"
+provider_id: togetherai
+```
+
+For an Anthropic model such as [Opus 4.6](https://www.anthropic.com/claude/opus), link the model name and model ID to the official model page.
 
 Record the exact agent, model name and ID, provider name and ID, experiment and documentation dates, and baseline, candidate, and outcome revisions. Note any subagent independence requirements, what information was withheld from authors or graders, and use `unknown` for unavailable provenance.
