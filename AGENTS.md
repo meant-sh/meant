@@ -2,7 +2,7 @@
 
 ## Agent rules
 
-The [`.agents/rules/`](.agents/rules/) directory contains task- and path-specific instructions. Some harnesses, including OpenCode, do not load these rules automatically. Coding agents must consult this index before starting a task. Read and always enforce every rule whose frontmatter `paths` matches any file you will create, edit, or review. Do this even when your harness did not load the rule. [`.claude/rules`](.claude/rules/) is a symlink to the same directory, not a separate ruleset.
+The [`.agents/rules/`](.agents/rules/) directory contains task- and path-specific instructions. Coding agents must consult this index before starting a task. Read and always enforce every rule whose frontmatter `paths` matches any file you will create, edit, or review.
 
 Keep this index in sync when adding, removing, or renaming a rule.
 
