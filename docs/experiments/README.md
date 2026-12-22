@@ -1,15 +1,67 @@
 # Experiment log
 
-This log records what we tried, the evidence we gathered, the outcome, and the conditions that would justify another attempt. A negative result describes the evidence available at the time; it is not a claim that the approach is permanently impossible.
+This log records what we tried, the evidence we gathered, the outcome, and the conditions that would justify another attempt. A negative result describes the evidence available at the time. It is not a claim that the approach is permanently impossible.
 
 ## Browse or add an experiment
 
-Start with the index below and read relevant full records before proposing or repeating an experiment. Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
+Start with the [index](#index). Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
+
+Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
 Copy [the template](TEMPLATE.md) into a new dated record for each experiment. For a reattempt, add another dated record and link earlier attempts. Add new records at the top of the index so it stays newest first.
 
 ## Index
 
-| Experiment | Outcome | Evidence | Recommendation |
-| --- | --- | --- | --- |
-| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair.md) | `not-retained` | `development` | deprioritize the same mechanism; revisit with materially better repair or candidate generation |
+| Experiment | What was tried | Outcome | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
+
+## When you fill in the frontmatter
+
+Each record starts with YAML frontmatter. Fill every key. Write `unknown` instead of guessing, and `none` where a key does not apply.
+
+| Key | What to write |
+| --- | --- |
+| `outcome` | One of the [outcome values](#outcome-values). |
+| `evidence` | One of the [evidence levels](#evidence-levels). |
+| `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
+| `documented_date` | The day the record was written. |
+| `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
+| `related` | File names of earlier records for the same hypothesis, or `none`. |
+| `tested_provider` | The provider whose answers were measured, such as `fm`. |
+| `tested_model` | The model behind that provider, with its exact ID if it has one. |
+| `baseline` | The full commit hash the change was compared against. |
+| `candidate` | The full commit hash of the change that was tested, or `none`. |
+| `outcome_revision` | The full commit hash where the outcome landed, such as the commit that removed the change. |
+| `agent`, `agent_url` | The coding agent that ran and recorded the experiment. |
+| `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
+| `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
+
+Use bare URLs of stable official pages for `agent_url`, `model_url` and `provider_url`. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Don't add a second Markdown section for metadata or links.
+
+```yaml
+agent: OpenCode
+agent_url: https://opencode.ai/
+model: Kimi K3.1 Pro
+model_id: moonshotai/Kimi-K3.1-Pro
+model_url: https://www.together.ai/models/kimi-k3-1-pro
+provider: Together AI
+provider_url: https://www.together.ai/
+provider_id: togetherai
+```
+
+For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
+
+### Outcome values
+
+- `retained`: the change passed its retention rule and is in the code at the outcome revision.
+- `not-retained`: the change failed its retention rule and was removed.
+- `inconclusive`: the evidence could not decide either way.
+- `blocked`: something stopped the experiment before it gave a result, such as a failed safety gate or a missing tool.
+
+### Evidence levels
+
+- `exploratory`: an informal look, without a retention rule or independently written cases.
+- `development`: independently written cases that were used while the change was being worked on. They can show that a change does not help. They cannot confirm that it does.
+- `fresh-confirmation`: new independently written cases that nobody working on the change has seen, scored once.
+- `production`: results from real use.

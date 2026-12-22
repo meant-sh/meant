@@ -15,7 +15,7 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 
 ### Before proposing an experiment
 
-1. Search the [index](../../../docs/experiments/README.md#index), then read relevant full records.
+1. Search the [index](../../../docs/experiments/README.md#index). Then read the summary of each relevant record, and the full record if the idea is close to yours.
 2. Identify what would change and link earlier attempts.
 3. Do not repeat an unchanged `not-retained` mechanism unless a recorded revisit condition is satisfied.
 
@@ -23,16 +23,22 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 
 State the question, hypothesis, fixed baseline, evaluation, retention rule, and evidence level: `exploratory`, `development`, `fresh-confirmation`, or `production`. Set the retention rule before seeing results. When testing rules or prompts, use independently authored and blinded cases. Grade harmful outcomes separately from ordinary mismatches, including harmful outcomes that are otherwise semantically correct.
 
+Save each side's answer for every case, and the first answer as well as the final one when there is a retry. The record needs them to explain the result.
+
 ### When recording
 
 1. Copy [the template](../../../docs/experiments/TEMPLATE.md) to `docs/experiments/YYYY-MM-DD-short-hypothesis.md`. Use the experiment date and create one record for each attempt at a hypothesis. Replace every prompt with evidence without deleting metadata keys or headings. For a reattempt, create a new record and link earlier attempts.
-2. Fill every metadata key. Include experiment and documentation dates, exact agent, model name and ID, and provider name and ID. Add bare `agent_url`, `model_url`, and `provider_url` values for stable official pages when available. Use one `model_url` for the model name and model ID. GitHub auto-links bare URLs in frontmatter. Do not add a second Markdown metadata section for links. Include baseline, candidate when applicable, and outcome revisions. Set the evidence level and one outcome: `retained`, `not-retained`, `inconclusive`, or `blocked`.
-3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, recommendation, concrete revisit conditions, reproduction, and provenance.
-4. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication.
+2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider and model that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level and one outcome: `retained`, `not-retained`, `inconclusive`, or `blocked`.
+3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, concrete revisit conditions, reproduction, and provenance.
+4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
+5. Write the summary last. It gives what was tried, the result with its main numbers, the decision, and when to try again.
+6. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
+7. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication.
+8. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
 ### Before finishing
 
-Add the new record at the top of the index so it stays newest first. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
+Add the new record at the top of the index so it stays newest first. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
 
 ## Common mistakes
 
@@ -43,3 +49,5 @@ Add the new record at the top of the index so it stays newest first. Check exact
 | Finishing with only a chat summary | Save the record and update the index before completion. |
 | Treating development evidence as confirmation or a general result | Label the evidence level and scope the claim. |
 | Guessing missing provenance | Enter `unknown`. |
+| Putting the recording agent's model where the tested model belongs | Use `tested_provider` and `tested_model` for what was measured. |
+| Reporting that a change failed without saying why | Break down the wrong answers and say which ones the change could have reached. |
