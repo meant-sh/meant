@@ -10,7 +10,13 @@ Keep this index in sync when adding, removing, or renaming a rule.
 | --- | --- |
 | [AGENTS.md guidance](.agents/rules/agents-md.md) | Creating, editing, or reviewing any `AGENTS.md`. |
 | [Writing documentation](.agents/rules/writing-docs.md) | Writing or editing any Markdown file, including docs, rules, skills, `AGENTS.md`, and `CLAUDE.md`. |
-| [Recording experiments](.agents/rules/recording-experiments.md) | Proposing, planning, repeating, running, reviewing, or recording experiments and explorations, or working on `docs/experiments/**/*.md`. |
+| [Recording experiments](.agents/rules/recording-experiments.md) | Exploring a new approach or improvement, or proposing, planning, repeating, running, reviewing, or recording experiments and explorations, or working on `docs/experiments/**/*.md`. |
+
+## Before you try a new approach or improvement
+
+Check the [experiment log](docs/experiments/README.md) first. Do this even for an idea you wouldn't call an experiment, such as a new check, prompt, or matching method. Many ideas that sound promising were already tested and dropped.
+
+If a record covers your idea, tell the owner what it found. Don't try the idea again unless one of the record's revisit conditions is met.
 
 ## When you choose between correct and fast
 
