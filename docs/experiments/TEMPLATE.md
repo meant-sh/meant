@@ -2,9 +2,12 @@
 experiment_date: unknown
 documented_date: unknown
 agent: unknown
+agent_url: unknown
 model: unknown
 model_id: unknown
+model_url: unknown
 provider: unknown
+provider_url: unknown
 provider_id: unknown
 baseline: unknown
 outcome_revision: unknown
@@ -13,10 +16,6 @@ evidence: unknown
 ---
 
 # Experiment title
-
-- Recording agent: Agent name or `unknown`.
-- Recording model: Model name and model ID, or `unknown`.
-- Recording provider: Provider name and provider ID, or `unknown`.
 
 ## Question
 
@@ -64,14 +63,19 @@ Provide the exact setup and commands, fixed revisions, dataset locations, and ar
 
 ## Provenance
 
-Keep YAML frontmatter values plain. GitHub does not render Markdown links inside frontmatter. Put clickable provenance in the recording bullets below the title. Link the agent, model name, model ID, and provider to stable official pages when available. Keep exact names and IDs as link text. If no stable official page is available, keep the exact plain value.
+Keep all structured metadata in YAML frontmatter. Add bare `agent_url`, `model_url`, and `provider_url` values for stable official pages when available. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Do not repeat structured metadata in the Provenance section.
 
-```markdown
-- Recording agent: [OpenCode](https://opencode.ai/).
-- Recording model: [`Kimi K3.1 Pro`](https://www.together.ai/models/kimi-k3-1-pro); model ID: [`moonshotai/Kimi-K3.1-Pro`](https://www.together.ai/models/kimi-k3-1-pro).
-- Recording provider: [`Together AI`](https://www.together.ai/); provider ID: `togetherai`.
+```yaml
+agent: OpenCode
+agent_url: https://opencode.ai/
+model: Kimi K3.1 Pro
+model_id: moonshotai/Kimi-K3.1-Pro
+model_url: https://www.together.ai/models/kimi-k3-1-pro
+provider: Together AI
+provider_url: https://www.together.ai/
+provider_id: togetherai
 ```
 
-For an Anthropic model such as [Opus 4.6](https://www.anthropic.com/claude/opus), link the model name and model ID to the official model page.
+For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
 
-Record the exact agent, model name and ID, provider name and ID, experiment and documentation dates, and baseline, candidate, and outcome revisions. Note any subagent independence requirements, what information was withheld from authors or graders, and use `unknown` for unavailable provenance.
+Use the Provenance section for narrative details such as subagent independence and information withheld from authors or graders.
