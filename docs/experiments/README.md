@@ -4,7 +4,7 @@ This log records what we tried, the evidence we gathered, the outcome, and the c
 
 ## Browse or add an experiment
 
-Start with the [index](#index). Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
+Start with the [index](#index) and the [ideas dropped before this log](#ideas-dropped-before-this-log). Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
 
 Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
@@ -15,6 +15,16 @@ Copy [the template](TEMPLATE.md) into a new dated record for each experiment. Fo
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
 | [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
+
+## Ideas dropped before this log
+
+These ideas were tested and dropped before this log began, so they have no records here. Check them too before you propose an experiment:
+
+- [Ideas for raising the accuracy of `fm`](../TRD.md#raising-its-accuracy), such as a second pass where `fm` checks its own answer, smarter example matching, sentence embeddings and command descriptions.
+- [A word list for recognizing requests to delete something](../TRD.md#comparing-the-command-with-the-request).
+- [Using `fm` to detect secrets](../TRD.md#calling-it).
+
+If you test one of them again, add a record here and link it from that list.
 
 ## When you fill in the frontmatter
 

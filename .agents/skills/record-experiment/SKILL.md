@@ -15,7 +15,7 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 
 ### Before proposing an experiment
 
-1. Search the [index](../../../docs/experiments/README.md#index). Then read the summary of each relevant record, and the full record if the idea is close to yours.
+1. Search the [index](../../../docs/experiments/README.md#index) and the [ideas dropped before the log](../../../docs/experiments/README.md#ideas-dropped-before-this-log). Then read the summary of each relevant record, and the full record if the idea is close to yours.
 2. Identify what would change and link earlier attempts.
 3. Do not repeat an unchanged `not-retained` mechanism unless a recorded revisit condition is satisfied.
 
