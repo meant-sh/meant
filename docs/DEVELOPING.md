@@ -93,6 +93,10 @@ To use the whole plugin as if `fm` were remote, set this before you load it:
 export MEANT_TREAT_AS=remote
 ```
 
+## Before repeating an experiment
+
+Check the [experiment log](experiments/README.md) for past approaches, their evidence, and their revisit conditions. Add a dated record with exact agent, model, provider, and commit provenance. Treat negative results as current evidence, and state the concrete changes that would justify another attempt.
+
 ## Before you commit
 
 Run the tests that cover what you changed. See [Tests](../tests/README.md).

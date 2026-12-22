@@ -70,5 +70,6 @@ Everything happens on your Mac. Valid commands and simple typos never reach the 
 - [Configuration](docs/CONFIGURATION.md): change when meant.sh helps and how it handles destructive commands
 - [Product requirements](docs/PRD.md): what meant.sh does and what is planned
 - [Technical requirements](docs/TRD.md): how it works inside
+- [Experiment log](docs/experiments/README.md): past approaches, evidence, and revisit guidance
 - [Roadmap](docs/ROADMAP.md): plans for Linux and other AI models
 - [Developing meant.sh](docs/DEVELOPING.md): run it from a clone, change it and test it

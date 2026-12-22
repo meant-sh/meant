@@ -368,6 +368,12 @@ These ideas were tested and dropped because they did not help:
 - A line in the instructions about one tool, such as "Always give sips an --out file". `fm` applied it to everything. It changed 162 of 336 answers, such as `git push -u origin HEAD --out staging`. Fix mistakes like this in the cookbook or the checks instead.
 - Asking `fm` whether a command or its description matches the request, to show a hint. The best version flagged 39 of 59 wrong commands, but also 21 of 59 right ones. Most commands are right, so more than half of the hints would be false alarms.
 - Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
+- [Semantic command repair](experiments/2026-12-20-semantic-command-repair.md), which checked the suggested command against the request and allowed one retry only when it fixed a problem without introducing another. The independent development comparisons found no benefit:
+  - Broad development set (100 requests): baseline/modified correct was 52/52, with 0 wrong-to-correct fixes and 0 correct-to-wrong regressions. Harmful outcomes were 4/4, with no newly harmful outcomes. All 100 baseline/modified raw answers were identical.
+  - Focused development set (50 requests): baseline/modified correct was 21/21, with 0 fixes and 0 regressions. Harmful outcomes were 2/2, with no newly harmful outcomes. The modified side made one additional literal-validator retry and added its warning, but returned the same incorrect command.
+  - Every validator had 0 fixes and 0 breaks, so every one failed the mandatory `fixes > breaks` retention gate. The semantic layer was removed before confirmation; no confirmation cases were commissioned.
+
+  These are development results, not a general accuracy score. They show no observable benefit on these sets, not a bound on accuracy for other requests or models.
 
 Check every entry on stock macOS, since a wrong example leads to wrong commands. Most entries were run when they were written. Those for `gh`, cargo, PostgreSQL and commands that change settings or contact other computers were only checked against manuals or from knowledge.
 
