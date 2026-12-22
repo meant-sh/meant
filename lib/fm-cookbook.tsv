@@ -1540,6 +1540,51 @@ search an api with a query that has spaces	curl -s -G --data-urlencode 'q=red ru
 call https://api.example.org/v1/me with a bearer token from $ACCESS_TOKEN	curl -H "Authorization: Bearer $ACCESS_TOKEN" https://api.example.org/v1/me
 log in to https://intranet.example.org with user kim and the password in $SITE_PASSWORD	curl -u "kim:$SITE_PASSWORD" https://intranet.example.org/
 send my api key from $SERVICE_KEY in an X-API-Key header	curl -H "X-API-Key: $SERVICE_KEY" https://api.example.org/v1/status
+update localhost:8000/users/7 with a put of {"name":"sam"}	curl -X PUT --json '{"name":"sam"}' http://localhost:8000/users/7
+patch https://api.example.org/v1/items/42 with json status shipped	curl -X PATCH --json '{"status":"shipped"}' https://api.example.org/v1/items/42
+put the json file profile.json to https://api.example.org/v1/profile	curl -X PUT --json @profile.json https://api.example.org/v1/profile
+send a delete request to http://localhost:8000/users/7	curl -X DELETE http://localhost:8000/users/7
+send an empty post to http://localhost:8000/jobs/run	curl -X POST http://localhost:8000/jobs/run
+post {"title":"hi"} to https://api.example.org/v1/posts with a bearer token from $API_TOKEN	curl -H "Authorization: Bearer $API_TOKEN" --json '{"title":"hi"}' https://api.example.org/v1/posts
+post {"ok":true} to http://localhost:5000/hooks and only show the status code	curl -s -o /dev/null -w '%{http_code}\n' --json '{"ok":true}' http://localhost:5000/hooks
+post the json in event.json to http://localhost:8000/events with the header X-Signature: test	curl --json @event.json -H 'X-Signature: test' http://localhost:8000/events
+post payload.xml as xml to https://api.example.org/v1/import	curl -H 'Content-Type: application/xml' --data-binary @payload.xml https://api.example.org/v1/import
+run the graphql query { viewer { login } } against https://api.example.org/graphql	curl --json '{"query":"{ viewer { login } }"}' https://api.example.org/graphql
+get https://api.example.org/v1/items with the query params page=2 and limit=50	curl -s -G -d 'page=2' -d 'limit=50' https://api.example.org/v1/items
+request https://api.example.org/v1/items with an accept header for json	curl -H 'Accept: application/json' https://api.example.org/v1/items
+get https://api.example.org/v1/items and show the response headers with the body	curl -si https://api.example.org/v1/items
+debug the request to https://api.example.org/v1/items with verbose output	curl -v https://api.example.org/v1/items
+fetch https://api.example.org/v1/health and fail on an http error but still print the body	curl -sS --fail-with-body https://api.example.org/v1/health
+ask https://api.example.org/v1/items for a compressed response	curl -s --compressed https://api.example.org/v1/items
+post the form fields name=kim and plan=pro to https://example.org/signup	curl -d 'name=kim' -d 'plan=pro' https://example.org/signup
+upload photo.jpg as the photo form field with a caption of beach to https://example.org/photos	curl -F 'photo=@photo.jpg' -F 'caption=beach' https://example.org/photos
+upload backup.tar.gz to https://files.example.org/backups/ with a put	curl -fT backup.tar.gz https://files.example.org/backups/
+post user=kim to https://example.org/login and save the cookies to cookies.txt	curl -c cookies.txt -d 'user=kim' https://example.org/login
+get https://example.org/account with the cookies from cookies.txt	curl -b cookies.txt https://example.org/account
+send the cookie session=abc123 to https://example.org/account	curl -b 'session=abc123' https://example.org/account
+log in to https://api.example.org/v1/me as kim and let curl ask for the password	curl -u kim https://api.example.org/v1/me
+fetch https://intranet.example.org/ with the login from my netrc file	curl -n https://intranet.example.org/
+curl https://staging.example.org ignoring the self signed certificate	curl -k https://staging.example.org
+fetch https://example.org and follow redirects	curl -L https://example.org
+fetch https://example.org with the user agent mybot/1.0	curl -A 'mybot/1.0' https://example.org
+request https://example.org through the proxy at localhost:8080	curl -x http://localhost:8080 https://example.org
+fetch https://example.org over ipv4 only	curl -4 https://example.org
+request https://app.example.org but connect to 10.0.0.5 instead of using dns	curl --resolve app.example.org:443:10.0.0.5 https://app.example.org
+request http://localhost:8080 with the host header set to app.example.org	curl -H 'Host: app.example.org' http://localhost:8080
+send a cors preflight for a post to https://api.example.org/v1/items from the origin https://app.example.org	curl -si -X OPTIONS -H 'Origin: https://app.example.org' -H 'Access-Control-Request-Method: POST' https://api.example.org/v1/items
+which http version does https://example.org use	curl -sI -o /dev/null -w '%{http_version}\n' https://example.org
+show only the content-type header of https://example.org	curl -sI -o /dev/null -w '%header{content-type}\n' https://example.org
+wait at most 5 seconds to connect to https://slow.example.org	curl --connect-timeout 5 https://slow.example.org
+save the page at https://example.org as page.html	curl -fsSL -o page.html https://example.org
+save the response headers of https://example.org to headers.txt and the body to page.html	curl -s -D headers.txt -o page.html https://example.org
+download https://downloads.example.org/app.dmg quietly but still show errors	curl -fsSLO https://downloads.example.org/app.dmg
+download https://downloads.example.org/app.dmg with a progress bar	curl -fL -# -O https://downloads.example.org/app.dmg
+download https://downloads.example.org/app.dmg without overwriting a file that is already here	curl -fL --no-clobber -O https://downloads.example.org/app.dmg
+download https://files.example.org/guide.pdf only if it is newer than my copy	curl -fL -z guide.pdf -O https://files.example.org/guide.pdf
+download and unpack https://downloads.example.org/tool.tar.gz in one step	curl -fsSL https://downloads.example.org/tool.tar.gz | tar -xz
+download every url listed in urls.txt	xargs -n 1 curl -fLO < urls.txt
+check http://localhost:8000/health every 2 seconds and print the status code	while true; do curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/health; sleep 2; done
+list the docker containers through the docker socket	curl -s --unix-socket /var/run/docker.sock http://localhost/containers/json
 show the ssl certificate details for shop.example.org	openssl s_client -connect shop.example.org:443 -servername shop.example.org </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
 connect to the server web2.example.org as admin	ssh admin@web2.example.org
 run uptime on web2.example.org over ssh	ssh admin@web2.example.org uptime
