@@ -8,7 +8,7 @@ Keep this index in sync when adding, removing, or renaming a rule.
 
 | Rule | Read when |
 | --- | --- |
-| [AGENTS.md and CLAUDE.md guidance](.agents/rules/agents-md.md) | Creating, editing, or reviewing any `AGENTS.md` or `CLAUDE.md`. |
+| [AGENTS.md guidance](.agents/rules/agents-md.md) | Creating, editing, or reviewing any `AGENTS.md`. |
 | [Writing documentation](.agents/rules/writing-docs.md) | Writing or editing any Markdown file, including docs, rules, skills, `AGENTS.md`, and `CLAUDE.md`. |
 | [Recording experiments](.agents/rules/recording-experiments.md) | Proposing, planning, repeating, running, reviewing, or recording experiments and explorations, or working on `docs/experiments/**/*.md`. |
 
