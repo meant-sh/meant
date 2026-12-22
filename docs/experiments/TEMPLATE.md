@@ -50,6 +50,8 @@ Give each number once, in a table. Use the text around the table for what the ta
 
 Show at least one real case: the request, the reference command, and what each side returned.
 
+Link the per-case results table. See [how to save per-case results](README.md#when-you-save-per-case-results).
+
 ## What we learned
 
 Explain why the result came out this way. Break the baseline's wrong answers down by kind, and say which of them the change could have reached. This tells the next person where a fix could come from.

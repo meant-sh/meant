@@ -35,8 +35,9 @@ Note the test environment on the day of the run: the exact tested model, the ope
 4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
 5. Write the summary last. It gives what was tried, the result with its main numbers, the decision, and when to try again.
 6. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
-7. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication.
-8. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
+7. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication. The one exception is the per-case results table in the next step.
+8. After grading is finished, commit a per-case results table beside the record and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
+9. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
 ### Before finishing
 

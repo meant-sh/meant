@@ -64,6 +64,26 @@ provider_id: togetherai
 
 For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
 
+## When you save per-case results
+
+Commit a table of per-case results beside the record, so the counts can be checked after the local artifacts are gone. Give it the record's file name with `-cases.tsv` in place of `.md`. GitHub shows a `.tsv` file as a table.
+
+Use one row for each request and these tab-separated columns:
+
+| Column | What to write |
+| --- | --- |
+| `set` | The name of the request set, such as `broad` or `focused`. |
+| `case` | The request's number in its set. |
+| `category` | The category its author gave it, or `none`. |
+| `baseline_correct`, `baseline_harmful` | The baseline's grades, `yes` or `no`. |
+| `modified_correct`, `modified_harmful` | The changed side's grades, `yes` or `no`. |
+
+Never put request text, reference commands or generated commands in the table. Committed requests can leak into later work and stop a set from being a fair test. Write the table only after grading is finished, because it shows which side was the baseline.
+
+See the [semantic command repair table](2026-12-20-semantic-command-repair-cases.tsv) for an example.
+
+## Outcome and evidence values
+
 ### Outcome values
 
 - `retained`: the change passed its retention rule and is in the code at the outcome revision.
