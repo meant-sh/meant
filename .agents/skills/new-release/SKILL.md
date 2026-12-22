@@ -1,9 +1,9 @@
 ---
-name: releasing-a-version
+name: new-release
 description: Use when preparing, tagging, publishing, or verifying a meant.sh release or updating its Homebrew formula
 ---
 
-# Releasing a version
+# Release a new version
 
 ## Overview
 

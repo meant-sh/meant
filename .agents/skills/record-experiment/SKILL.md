@@ -1,9 +1,9 @@
 ---
-name: recording-experiments
+name: record-experiment
 description: Use when proposing, planning, repeating, running, reviewing, or recording experiments or explorations involving models, prompts, cookbooks, retrieval, matching, validation, accuracy, safety, or evaluation
 ---
 
-# Recording experiments
+# Record an experiment
 
 ## Overview
 

@@ -4,7 +4,7 @@ This log records what we tried, the evidence we gathered, the outcome, and the c
 
 ## Browse or add an experiment
 
-Start with the index below and read relevant full records before proposing or repeating an experiment. Follow the [recording-experiments skill](../../.agents/skills/recording-experiments/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
+Start with the index below and read relevant full records before proposing or repeating an experiment. Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
 Copy [the template](TEMPLATE.md) into a new dated record for each experiment. For a reattempt, add another dated record and link earlier attempts. Add new records at the top of the index so it stays newest first.
 
