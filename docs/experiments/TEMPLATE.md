@@ -1,7 +1,6 @@
 ---
 experiment_date: unknown
 documented_date: unknown
-# Quote Markdown links to stable official pages. See Provenance for examples.
 agent: unknown
 model: unknown
 model_id: unknown
@@ -14,6 +13,10 @@ evidence: unknown
 ---
 
 # Experiment title
+
+- Recording agent: Agent name or `unknown`.
+- Recording model: Model name and model ID, or `unknown`.
+- Recording provider: Provider name and provider ID, or `unknown`.
 
 ## Question
 
@@ -61,14 +64,12 @@ Provide the exact setup and commands, fixed revisions, dataset locations, and ar
 
 ## Provenance
 
-Link the agent, model name, model ID, and provider in the frontmatter to stable official pages when available. Keep exact names and IDs as link text, and quote YAML values containing Markdown links. If no stable official page is available, keep the exact plain value.
+Keep YAML frontmatter values plain. GitHub does not render Markdown links inside frontmatter. Put clickable provenance in the recording bullets below the title. Link the agent, model name, model ID, and provider to stable official pages when available. Keep exact names and IDs as link text. If no stable official page is available, keep the exact plain value.
 
-```yaml
-agent: "[OpenCode](https://opencode.ai/)"
-model: "[Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro)"
-model_id: "[moonshotai/Kimi-K3.1-Pro](https://www.together.ai/models/kimi-k3-1-pro)"
-provider: "[Together AI](https://www.together.ai/)"
-provider_id: togetherai
+```markdown
+- Recording agent: [OpenCode](https://opencode.ai/).
+- Recording model: [`Kimi K3.1 Pro`](https://www.together.ai/models/kimi-k3-1-pro); model ID: [`moonshotai/Kimi-K3.1-Pro`](https://www.together.ai/models/kimi-k3-1-pro).
+- Recording provider: [`Together AI`](https://www.together.ai/); provider ID: `togetherai`.
 ```
 
 For an Anthropic model such as [Opus 4.6](https://www.anthropic.com/claude/opus), link the model name and model ID to the official model page.
