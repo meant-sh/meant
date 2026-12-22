@@ -1,5 +1,17 @@
 # Working on meant.sh
 
+## Agent rules
+
+The [`.agents/rules/`](.agents/rules/) directory contains task- and path-specific instructions. Some harnesses, including OpenCode, do not load these rules automatically. Coding agents must consult this index before starting a task. Read and always enforce every rule whose frontmatter `paths` matches any file you will create, edit, or review. Do this even when your harness did not load the rule. [`.claude/rules`](.claude/rules/) is a symlink to the same directory, not a separate ruleset.
+
+Keep this index in sync when adding, removing, or renaming a rule.
+
+| Rule | Read when |
+| --- | --- |
+| [AGENTS.md and CLAUDE.md guidance](.agents/rules/agents-md.md) | Creating, editing, or reviewing any `AGENTS.md` or `CLAUDE.md`. |
+| [Writing documentation](.agents/rules/writing-docs.md) | Writing or editing any Markdown file, including docs, rules, skills, `AGENTS.md`, and `CLAUDE.md`. |
+| [Recording experiments](.agents/rules/recording-experiments.md) | Proposing, planning, repeating, running, reviewing, or recording experiments and explorations, or working on `docs/experiments/**/*.md`. |
+
 ## When you choose between correct and fast
 
 Choose correct. A wrong command can delete someone's work, and that is worse than waiting a little longer for the right one.
