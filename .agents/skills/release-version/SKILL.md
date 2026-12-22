@@ -1,5 +1,5 @@
 ---
-name: new-release
+name: release-version
 description: Use when preparing, tagging, publishing, or verifying a meant.sh release or updating its Homebrew formula
 ---
 

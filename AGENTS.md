@@ -51,6 +51,6 @@ Don't commit planning documents or agent process records unless the owner explic
 
 ## When you release a version
 
-Ask the owner before you release. Follow the [new-release skill](.agents/skills/new-release/SKILL.md) for versioning, tests, tagging, Homebrew, and verification.
+Ask the owner before you release. Follow the [release-version skill](.agents/skills/release-version/SKILL.md) for versioning, tests, tagging, Homebrew, and verification.
 
 Never move or reuse a tag after it is pushed, because Homebrew downloads releases by tag. If a release is broken, fix it and release a new PATCH version.
