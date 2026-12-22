@@ -25,10 +25,12 @@ State the question, hypothesis, fixed baseline, evaluation, retention rule, and 
 
 Save each side's answer for every case, and the first answer as well as the final one when there is a retry. The record needs them to explain the result.
 
+Note the test environment on the day of the run: the exact tested model, the operating system version and build, and the hardware. An update can change Apple's on-device model, so a value read later may not be the one that was tested.
+
 ### When recording
 
 1. Copy [the template](../../../docs/experiments/TEMPLATE.md) to `docs/experiments/YYYY-MM-DD-short-hypothesis.md`. Use the experiment date and create one record for each attempt at a hypothesis. Replace every prompt with evidence without deleting metadata keys or headings. For a reattempt, create a new record and link earlier attempts.
-2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider and model that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level and one outcome: `retained`, `not-retained`, `inconclusive`, or `blocked`.
+2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider, model, operating system, and hardware that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level and one outcome: `retained`, `not-retained`, `inconclusive`, or `blocked`.
 3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, concrete revisit conditions, reproduction, and provenance.
 4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
 5. Write the summary last. It gives what was tried, the result with its main numbers, the decision, and when to try again.

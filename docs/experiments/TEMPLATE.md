@@ -7,6 +7,8 @@ tags: unknown
 related: unknown
 tested_provider: unknown
 tested_model: unknown
+tested_os: unknown
+tested_hardware: unknown
 baseline: unknown
 candidate: unknown
 outcome_revision: unknown

@@ -6,7 +6,9 @@ documented_date: 2026-12-22
 tags: [validation, retry, fm]
 related: none
 tested_provider: fm
-tested_model: Apple on-device model
+tested_model: AFM 3 Core Advanced
+tested_os: macOS 27.3 (26C62)
+tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: c95920fa7e3fcec2ad2e04683aa615b04f215d62
 candidate: 9668790db97ac575dfec6da16b5fafcf23c7bffe
 outcome_revision: eac762db88e9a57cb780aebe2d2f840f44c1459c
@@ -60,7 +62,12 @@ After the development retention gate failed, [the removal commit](https://github
 
 ## How we tested it
 
-The evidence level is development. The fixed baseline was [`c95920fa7e3fcec2ad2e04683aa615b04f215d62`](https://github.com/meant-sh/meant/commit/c95920fa7e3fcec2ad2e04683aa615b04f215d62). Its `lib` directory was extracted with `git archive`, not rebuilt by editing the modified helper. Both sides used the repository's local Apple `fm` model in one environment.
+The evidence level is development. The fixed baseline was [`c95920fa7e3fcec2ad2e04683aa615b04f215d62`](https://github.com/meant-sh/meant/commit/c95920fa7e3fcec2ad2e04683aa615b04f215d62). Its `lib` directory was extracted with `git archive`, not rebuilt by editing the modified helper. Both sides used the repository's local Apple `fm` model in one environment:
+
+- `fm` ran its default on-device model, `system`, which `fm models` names AFM 3 Core Advanced.
+- Both sides called `fm respond --greedy`, so decoding was the same on each side.
+- The Mac was a Mac16,5 with an Apple M4 Max and 36 GB of memory, on macOS 27.3 (build 26C62).
+- Each answer got a fresh temporary `HOME`, `MEANT_CONTEXT=off` and no personal corrections.
 
 Fresh independent authors supplied two development sets:
 
@@ -195,12 +202,13 @@ No correct-to-wrong regression or newly harmful outcome was observed on these 15
 
 ## Limits
 
-- These are two development sets in one environment with one local `fm` suggestion model. They are not fresh-confirmation or production evidence. The macOS version was not recorded.
+- These are two development sets in one environment with one local `fm` suggestion model. They are not fresh-confirmation or production evidence.
 - The focused set was deliberately narrow, and each validator had only ten focused cases. Other request distributions could have different rates of repairable errors.
 - The validators covered simple recognized forms on purpose and gave no opinion elsewhere. The experiment did not test broad understanding of natural language or shell semantics.
 - Semantic and harmful grades involve expert judgment, even with references and independence controls. Small harmful counts cannot establish a general harm rate.
 - The saved artifacts contain final answers, attempts and warnings. They do not contain every first and second candidate or the retry prompts. They rule out an observable benefit here, not every possible internal validator firing.
 - No confirmation evaluation was run, because every validator failed development retention. These results do not bound accuracy on other requests, models, providers or decoding settings.
+- The model name, macOS version and hardware were read from the same Mac on 2026-12-22, two days after the runs. macOS had last been updated on 2026-12-15, before the experiment. A change to the model alone in those two days would not show.
 - The error breakdown under [What we learned](#what-we-learned) was made after the experiment by one reader who could see which side was the baseline.
 
 This experiment does not prove that future agents or models cannot make semantic command repair succeed. It shows that this implementation had no observable semantic benefit on the current development evidence.
@@ -254,4 +262,4 @@ Fresh subagents independently wrote the development cases and supplied the seman
 
 The agent, model and provider in the frontmatter recorded this experiment. They are distinct from the local Apple `fm` suggestion path that was tested.
 
-On 2026-12-22, Claude Code with Claude Fable 5.2 (`claude-fable-5-2`) restructured this record and added the summary, the two example cases and the error breakdown.
+On 2026-12-22, Claude Code with Claude Fable 5.2 (`claude-fable-5-2`) restructured this record and added the summary, the two example cases, the error breakdown and the test environment.

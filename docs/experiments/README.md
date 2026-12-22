@@ -39,7 +39,9 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
 | `related` | File names of earlier records for the same hypothesis, or `none`. |
 | `tested_provider` | The provider whose answers were measured, such as `fm`. |
-| `tested_model` | The model behind that provider, with its exact ID if it has one. |
+| `tested_model` | The exact model behind that provider. For `fm`, use the name that `fm models` prints beside `system`, such as `AFM 3 Core Advanced`. For a remote provider, use the model ID. |
+| `tested_os` | The operating system the tested provider ran on, with its build, such as `macOS 27.3 (26C62)`. `sw_vers` prints both. Write `none` for a remote provider. |
+| `tested_hardware` | The machine a local model ran on: model identifier, chip and memory, such as `Mac16,5, Apple M4 Max, 36 GB`. `sysctl -n hw.model machdep.cpu.brand_string hw.memsize` prints them. Write `none` for a remote provider. |
 | `baseline` | The full commit hash the change was compared against. |
 | `candidate` | The full commit hash of the change that was tested, or `none`. |
 | `outcome_revision` | The full commit hash where the outcome landed, such as the commit that removed the change. |
