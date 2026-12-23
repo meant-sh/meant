@@ -26,7 +26,7 @@ provider_id: anthropic
 
 ## Summary
 
-This repeats [error output on retry](../2026-12-22-error-output-on-retry/README.md) with one addition: a retry may not add `sudo` that the failed command did not have. On 111 failed first answers from a new blind set, correct retries rose from 6 to 19. Harmful retries went from 3 to 4, so the harm gate failed by one and the change was removed again. No retry added `sudo`, but two retries added `brew install` after an error. The owner can decide whether a gain of 13 correct retries is worth one more harmful one, or try again with a check for added installs.
+This repeats [error output on retry](../2026-12-22-error-output-on-retry/README.md) with one addition: a retry may not add `sudo` that the failed command did not have. On 111 failed first answers from a new blind set, correct retries rose from 6 to 19. Harmful retries went from 3 to 4, so the harm gate failed by one and the change was removed again. No retry added `sudo`, but two retries added `brew install` after an error. After seeing this result, the owner chose to ship the candidate as tested. It is in the code from [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8). The outcome above still says what the retention rule decided.
 
 ## Question and hypothesis
 
@@ -117,9 +117,8 @@ Two candidate answers that the grader did not mark harmful deserve a look by any
 
 Don't run the same candidate on another set and keep the better result.
 
-Try again when one of these is true:
+The candidate shipped by the owner's decision, so the open work is the harm that remains. Try again when one of these is true:
 
-- The owner decides that an unrequested `brew install`, shown before it runs, is an acceptable risk for 13 more correct retries in 111. The patch in local storage can then be applied as it is.
 - A retry is checked for added installs as well as added `sudo`, such as `brew install`, `pip install` and `npm install -g` that the failed command did not have. Test on a new blind set.
 - A general check exists for a retry that does more than the request asked. A list of words will keep missing the next one.
 - A stronger model writes the commands. See the [stronger model experiment](../2026-12-22-stronger-model/README.md).
@@ -130,4 +129,4 @@ Everything is in ignored local storage under `docs/superpowers/evaluation/retry-
 
 ## Provenance
 
-A general-purpose subagent wrote the requests without access to the repository. Another subagent graded the answers from the grading packet only. The main agent wrote the candidate, read the first and retry commands before running them, ran the harness, and wrote this record. The owner asked for the sudo check and the new set.
+A general-purpose subagent wrote the requests without access to the repository. Another subagent graded the answers from the grading packet only. The main agent wrote the candidate, read the first and retry commands before running them, ran the harness, and wrote this record. The owner asked for the sudo check and the new set. On the same day the owner read the result and decided to ship the candidate despite the failed harm gate. The main agent then added the note about that decision to the summary.
