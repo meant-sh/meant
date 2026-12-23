@@ -128,7 +128,7 @@ def test_screen():
     check("the screen shows the defaults", all(t in s.screen() for t in ("‹ auto ›", "‹ on ›", "not set", "‹ move to Trash or block ›", "‹ ask for y ›", "‹ 10 seconds ›")), s)
     check("and has no stray escape codes", "\\e" not in s.screen() and "$" not in s.screen(), s)
     s.key("Enter"); check("saving with no changes writes nothing", s.wait("Nothing was changed") and not config(s).exists(), s)
-    open_screen(s); s.key("Right"); check("a change is marked", s.wait("‹ require prefix ›  changed"), s)
+    open_screen(s); s.key("Right"); check("a change is marked", s.wait("‹ only when asked ›  changed"), s)
     s.key("Escape"); check("Esc cancels", s.wait("Nothing was changed") and not config(s).exists(), s)
     open_screen(s); s.key("Right", "C-c"); check("Ctrl-C cancels", s.wait("Nothing was changed") and not config(s).exists(), s)
     s.enter("echo typed normally"); check("the terminal works afterward", ran(s, "typed normally") and "% echo typed normally" in s.screen(), s)
@@ -289,7 +289,7 @@ def test_corrections_editor():
           not (s.home / "vi-calls").exists() and "mj▏  changed" in s.screen() and "Ctrl-E" not in s.screen(), s)
     s.key("Up", "Up")
     check("the action keeps pending mode and prefix edits", s.wait("❯ Personal corrections") and
-          "‹ require prefix ›  changed" in s.screen() and "mj  changed" in s.screen(), s)
+          "‹ only when asked ›  changed" in s.screen() and "mj  changed" in s.screen(), s)
     s.key("Enter")
     invoked = wait_for_file(s.home / "editor-terminal")
     check("Enter splits EDITOR and passes the exact path", invoked and
@@ -299,7 +299,7 @@ def test_corrections_editor():
           (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
     check("settings return to the action without editor output", "❯ Personal corrections" in s.screen() and
           "Esc cancel" in s.screen() and "fake editor running" not in s.screen(), s)
-    check("unsaved mode and prefix changes survive the editor", "‹ require prefix ›  changed" in s.screen() and
+    check("unsaved mode and prefix changes survive the editor", "‹ only when asked ›  changed" in s.screen() and
           "mj  changed" in s.screen(), s)
     check("the editor neither rewrites corrections nor saves settings", personal(s).read_bytes() == original and
           not config(s).exists(), s)
@@ -319,7 +319,7 @@ def test_corrections_editor():
     s = editor_shell(status=17); open_screen(s); s.key("Up", "Enter")
     check("an editor failure returns with a short error", s.wait("Editor failed") and "Esc cancel" in s.screen(), s)
     s.key("Down", "Right")
-    check("keys still work after an editor failure", s.wait("‹ require prefix ›  changed"), s)
+    check("keys still work after an editor failure", s.wait("‹ only when asked ›  changed"), s)
     check("a failed editor also gets the normal terminal", wait_for_file(s.home / "editor-terminal") and
           (s.home / "editor-terminal").read_bytes() == (s.home / "normal-terminal").read_bytes(), s)
     s.key("Escape"); s.wait("Nothing was changed"); s.enter("echo terminal after failure")

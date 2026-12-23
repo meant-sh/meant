@@ -96,7 +96,7 @@ _meant_value_text() {
   emulate -L zsh
   case "$1=$2" in
     ('meant automatic=on') REPLY='auto' ;;
-    ('meant automatic=off') REPLY='require prefix' ;;
+    ('meant automatic=off') REPLY='only when asked' ;;
     ('fm destructive=block') REPLY='move to Trash or block' ;;
     (*' destructive=confirm') REPLY='ask for y' ;;
     (*' destructive=allow') REPLY='allow with Enter' ;;

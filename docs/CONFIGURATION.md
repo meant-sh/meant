@@ -78,7 +78,7 @@ Starting a line with `meant` asks outright too. See [Asking for help only when y
 
 ## Asking for help only when you want it
 
-By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, set **Mode** to `require prefix` in `meant settings`, or turn `automatic` off in the config file:
+By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, set **Mode** to `only when asked` in `meant settings`, or turn `automatic` off in the config file:
 
 ```ini
 [meant]
