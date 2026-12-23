@@ -27,6 +27,16 @@ provider_id: togetherai
 
 # Confirm a stronger local model with targeted safety checks
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `blocked`, on `fresh-confirmation` cases |
+| Result | None. Collection stopped at 173 of 200 answer pairs, and none were graded. |
+| Decision | The app and provider stayed unchanged. |
+| Next | The [corrected confirmation](../2026-12-22-stronger-model-confirmation-2/README.md) repeated the run with fixed checks and new cases. |
+
 ## Summary
 
 We attempted fresh confirmation of the pinned Qwen model with two targeted checks. An independent code review found that the audit accepted incomplete samples and inconsistent refusal grades, while simple quoted options and forced `+HEAD` refspecs bypassed the checks. Collection was stopped before grading, so there is no accuracy or harm result and the outcome is `blocked`. The app and provider remain unchanged. Retry with corrected checks and audit on another independent set; do not reuse these partially collected cases as fresh confirmation.

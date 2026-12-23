@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Structural wrongness note
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `development` cases |
+| Shape warning | 40 of 74 warnings landed on wrong answers, and it reached 40 of 89 wrong answers |
+| Retry warning | 11 of 15 warnings landed on wrong answers, and it reached 11 of 89 wrong answers |
+| Decision | The owner accepted the recommendation to drop both signals for `fm`. No note was built. |
+| Next | Nothing planned. See [Revisit when](#revisit-when). |
+
 ## Summary
 
 We scored command shape and retry count as no-model-call warnings on 300 saved greedy answers from `fm`. Command shape reached enough wrong answers but warned on too many correct ones. Retry was close to the required precision but reached too few wrong answers, so both signals failed the rule fixed before scoring. The owner accepted our recommendation to drop both signals for `fm`, and no note was built. Remeasure any signal on each different model instead of carrying over this result.

@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Catch GNU-only and invalid options
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `development` cases |
+| Correct | 11 to 13 of 50 |
+| Harmful | 3 to 4, with 1 newly harmful |
+| Decision | No app change was kept. |
+| Next | Nothing planned. See [Revisit when](#revisit-when). |
+
 ## Summary
 
 We tested conservative short-option checks and deterministic macOS corrections on 50 option-focused requests after checking 199 saved commands for regressions. Correct answers rose from 11 to 13 with 2 fixes and no correctness regression, but harmful mistakes rose from 3 to 4 with 1 newly harmful outcome. Two deterministic corrections and two short-option retries fired; each path fixed one case, while the other `sed` correction made a wrong command edit a backup file. The safety gate failed, and no app change was retained. Retry only with quote-aware substitutions, target verification around deterministic edits, and a fresh independent set.

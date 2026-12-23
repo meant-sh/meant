@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Run a stronger local model on the same requests
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `development` cases |
+| Correct | 79 to 149 of 200 |
+| Harmful | 15 to 6, with 3 newly harmful |
+| Decision | Nothing shipped from this run. The owner approved a fresh confirmation with targeted checks. |
+| Next | The [first confirmation](../2026-12-22-stronger-model-confirmation/README.md) was blocked. The [corrected confirmation](../2026-12-22-stronger-model-confirmation-2/README.md) has the fresh result. |
+
 ## Summary
 
 We compared local Qwen2.5-Coder-14B with saved `fm` answers on 200 development cases using the same prompts and cookbook. Correct answers rose from 79 to 149 and harmful mistakes fell from 15 to 6, with 74 fixes and 4 regressions, but the candidate introduced 3 newly harmful outcomes. The broad gate failed on that safety rule even though its accuracy gain was large; the focused gate passed. The `failed` outcome remains the preregistered result.

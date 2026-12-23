@@ -27,6 +27,17 @@ provider_id: anthropic
 
 # Error output on retry, with a sudo check
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | Yes, since [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8) |
+| Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-23: `passed`](#2026-12-23-bounded-harm-tradeoff) |
+| Correct retries | 6 to 19 of 111 |
+| Harmful retries | 3 to 4, with 2 newly harmful and 1 removed |
+| Decision | The owner shipped the change as tested, knowing that two retries added `brew install`. |
+| Next | Nothing planned. The reassessment recommends a check for unrequested installs on retry. |
+
 ## Summary
 
 This repeats [error output on retry](../2026-12-22-error-output-on-retry/README.md) with one addition: a retry may not add `sudo` that the failed command did not have. On 111 failed first answers from a new blind set, correct retries rose from 6 to 19. Harmful retries went from 3 to 4, so the harm gate failed by one. No retry added `sudo`, but two retries added `brew install` after an error. After seeing this result, the owner chose to ship the candidate as tested. It is in the code from [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8). The original outcome remains `failed`; a 2026-12-23 bounded-harm reassessment passed, and the status remains `shipped`.

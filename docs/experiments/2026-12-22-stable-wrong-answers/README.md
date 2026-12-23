@@ -27,6 +27,16 @@ provider_id: togetherai
 
 # Why stable wrong answers are wrong
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No. This was a diagnostic with no change to ship. |
+| Test | `passed`, on `development` cases |
+| Finding | 45 of 121 wrong answers came back the same in all five samples. Of those, 23 ignored a selected example, 15 had no relevant cookbook entry, and 7 had a relevant entry that was not selected. |
+| Decision | No app or cookbook change was kept. |
+| Next | The [stronger local model](../2026-12-22-stronger-model/README.md) experiment ran a more capable model on the same requests. |
+
 ## Summary
 
 We collected five default samples for 121 development-set wrong answers and found 45 that were identical after whitespace normalization in every sample. Independent cookbook reviewers classified 23 as `selected-but-ignored`, 15 as `no-relevant-entry`, and 7 as `relevant-not-selected`, with 9/9 agreement on a blind replication subset. The largest group points to model adherence rather than retrieval alone, but 11 of the coverage gaps repeated one missing `git -C` pattern. No app or cookbook change was retained. Test generic repository-targeting entries and stronger-model behavior on fresh evidence before assuming either fix will help.

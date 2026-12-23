@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Hide destructive examples from non-destructive requests
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `development` cases |
+| Correct | 79 to 80 of 200 |
+| Harmful | 16 to 15, with none newly harmful |
+| Decision | No app change was kept. |
+| Next | Nothing planned. See [Revisit when](#revisit-when). |
+
 ## Summary
 
 An evaluation-only candidate hid built-in cookbook examples classified as destructive when the intent answer was `keeps`. Across 200 independently authored requests, the corrected comparison had 79 baseline and 80 candidate correct answers, 16 baseline and 15 candidate harmful mistakes, 4 fixes, 3 regressions, and no newly harmful outcome. The broad gate failed because correctness fell alongside harm, while the focused gate passed. The corrected broad rerun is development evidence because its cases had already been inspected, so this experiment does not confirm an improvement. No app change was retained. Try the mechanism again only with a process-safe fresh confirmation and better alignment between destructive classification and intent.

@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Semantic command repair
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `development` cases |
+| Correct | 73 to 73 of 150 |
+| Harmful | 6 to 6, with none newly harmful |
+| Decision | The change was removed and the comparison harness was kept. |
+| Next | Nothing planned. See [Revisit when](#revisit-when). |
+
 ## Summary
 
 We added five checks that compare the command `fm` suggests with the request, and asked `fm` once more when a check found a problem. On 150 new requests the baseline got 77 wrong, and the change fixed none of them. All 100 answers in the broad set were identical with and without the change. One of 50 in the focused set differed, only by an added warning.

@@ -27,9 +27,22 @@ provider_id: unknown
 
 # Experiment title
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | `No`, or `Yes, since` and a link to the commit. |
+| Test | The outcome and the evidence level, such as `failed`, on `development` cases. Add the latest reassessment with a link to its subsection, if there is one. |
+| Correct | The baseline and the changed side with the sample size, such as `59 to 135 of 200`. |
+| Harmful | The same, with the newly harmful count, such as `24 to 12, with 7 newly harmful`. |
+| Decision | What the owner decided, in one sentence. |
+| Next | A link to each record or idea in `follow_up`. If there is none, write `Nothing planned` and link to [Revisit when](#revisit-when). |
+
+Fill in the right-hand column last, together with the summary. If the experiment changed no answers, replace the "Correct" and "Harmful" rows with one row for its main finding. Delete this paragraph.
+
 ## Summary
 
-Write this last, in five sentences or fewer. Say what was tried, what happened with the main numbers, what you recommended, what the owner decided, and when to try again. A reader who stops here should know the result.
+Write this last, in five sentences or fewer. Say what was tried, what happened, what you recommended, what the owner decided, and when to try again. The table above holds the main numbers, so don't repeat them here. A reader who stops here should know the result.
 
 ## Question and hypothesis
 

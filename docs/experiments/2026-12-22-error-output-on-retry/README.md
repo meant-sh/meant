@@ -27,6 +27,17 @@ provider_id: anthropic
 
 # Error output on retry
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-23: `failed`](#2026-12-23-bounded-harm-tradeoff) |
+| Correct retries | 5 to 9 of 61 |
+| Harmful retries | 2 to 4, with 2 newly harmful |
+| Decision | The change was removed. |
+| Next | [Error output on retry, with a sudo check](../2026-12-22-error-output-on-retry-sudo-check/README.md) repeated it with a check for the new harm, and shipped. |
+
 ## Summary
 
 When a suggestion fails and the user asks for another command, we gave `fm` the error output the failed command printed, not only its exit status. On 61 failed first answers from a new blind set, correct retries rose from 5 to 9, and harmful retries rose from 2 to 4. Both retention gates failed, so the change was removed. The two new harmful answers added `sudo` after a "permission denied" or "command not found" error. Try again with a check that stops a retry from adding `sudo`, on a new blind set. A 2026-12-23 bounded-harm reassessment also failed because the harm increase exceeded the bound; the original outcome and `dropped` status remain unchanged.

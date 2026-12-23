@@ -27,6 +27,17 @@ provider_id: togetherai
 
 # Confirm a stronger local model with corrected safety checks
 
+## At a glance
+
+| | |
+| --- | --- |
+| In the product | No |
+| Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-22: `passed`](#2026-12-22-wide-change-evaluation-rule) |
+| Correct | 59 to 135 of 200 |
+| Harmful | 24 to 12, with 7 newly harmful. One of the 7 replaced a correct answer. |
+| Decision | The owner chose to continue toward shipping, with `afconvert` overwrite and Git remote checks added before a production-like confirmation. |
+| Next | [Confirm a production-like stronger model with expanded checks](../IDEAS.md#confirm-a-production-like-stronger-model-with-expanded-checks), which nobody has run yet. |
+
 ## Summary
 
 Fresh confirmation found a large accuracy gain and half as many harmful answers with Qwen plus two targeted checks. One newly harmful answer replaced a correct baseline answer, so the preregistered gate failed despite lower total harm and no offered targeted violations. The strict correct-to-harm gate did not fit a wide model change, and a later reassessment under the general wide-change rule passed. The owner kept the ship decision separate and chose to extend no-overwrite protection and Git remote checks before a production-like confirmation. No app or provider change was retained, so this candidate remains `dropped` with its recorded `failed` outcome.

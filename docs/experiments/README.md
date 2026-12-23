@@ -9,7 +9,7 @@ This log records what we tried, the evidence we gathered, the outcome, and the c
 - The [ideas dropped before this log](#ideas-dropped-before-this-log) were tested earlier and have no records here.
 - [Recording an experiment](RECORDING.md) says where a record goes and what its frontmatter holds.
 
-Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
+Read the relevant full records before proposing or repeating an experiment. Each record opens with an "At a glance" table and a summary of the result.
 
 To run or record an experiment, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
