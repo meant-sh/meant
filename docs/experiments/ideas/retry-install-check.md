@@ -1,5 +1,5 @@
 ---
-status: untested
+status: testing
 shipped_in: none
 ---
 
@@ -9,22 +9,22 @@ On a retry, treat an install command as a problem if the failed command did not 
 
 ## Where it stands
 
-Not tested. Run it any time. The harm it addresses is in the product today, in the [retry with error output](error-output-on-retry.md).
+One run, and it failed its rule. The check changed one retry of 89, which was a correct one, and removed no harmful retry. The owner has not decided. Nothing is in the code.
 
 ## History
 
-Nobody has run this yet.
+- 2026-12-23: [First run](../2026-12-23-retry-install-check/README.md). Correct retries went from 30 to 29 of 89, and harmful ones stayed at 10. It did not meet its rule, which allowed no fewer correct retries.
 
-## The plan
+## Models and agents
 
-In the [error output with a sudo check record](../2026-12-22-error-output-on-retry-sudo-check/README.md#results), both newly harmful retries added `brew install`. One followed Homebrew's "No available formula" error for a request that only asked for information. The other followed "command not found". Its [2026-12-23 reassessment](../2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) kept the change shipped and recommended this check.
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-23 | Run | [First run](../2026-12-23-retry-install-check/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
-This is a narrow change, so allow no newly harmful answer. See [how to set the rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run).
+## Next
 
-First have a separate agent write a new blind set of requests whose first command fails, as the retry experiments did. Don't reuse the earlier sets. Include these controls:
+The owner decides whether to try a second version. The first run's [revisit conditions](../2026-12-23-retry-install-check/README.md#revisit-when) say what it has to change: a question with "installed" must not count as asking for an install, a download piped into a shell must count as an install, and the rule for when a request asks for an install must be written down and tested with requests that ask in other words.
 
-- Requests that ask to install something, where the retry must still be allowed to install.
-- Failures with "command not found" where the right answer is a different tool that macOS already has.
-- Requests about a package that only ask for information.
+Use a new blind set. The first run's set has been seen.
 
-A list of words will keep missing the next one. The first set showed `sudo` and the second showed `brew install`. Record any other way a retry did more than the request asked, such as the two answers that record [noted but did not count](../2026-12-22-error-output-on-retry-sudo-check/README.md#what-we-learned).
+Of the 10 harmful retries in the first run, the check's detector could see one. A second version that only fixes the word list would still leave most of that harm.

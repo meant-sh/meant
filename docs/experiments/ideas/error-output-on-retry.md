@@ -31,4 +31,4 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 
 ## Next
 
-A check that stops a retry from adding an install is [not tested yet](retry-install-check.md).
+A check that stops a retry from adding an install is [still being tested](retry-install-check.md).
