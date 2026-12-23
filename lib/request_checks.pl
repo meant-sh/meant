@@ -7,6 +7,8 @@
 #   - replacing a file when the request says not to, with ffmpeg -y or afconvert
 #   - force-pushing HEAD to a branch when the request says to push that branch
 #   - force-pushing to a different remote than the one the request names
+#   - force-pushing to a remote whose name is nowhere in a request that names
+#     a remote
 #
 # They read the command as text and never run it.
 #
@@ -16,6 +18,10 @@
 # one. So each check accepts only a few fixed wordings, and wherever it can, it
 # looks for exact text from the command instead of trying to understand the
 # request. It misses most requests that say the same thing another way.
+#
+# The last check in the list works the other way. It compares names: the
+# command pushes to origin, and the request names a remote and never says
+# origin. It needs no fixed wording, so it also refuses some correct pushes.
 #
 # lib/suggest.pl refuses to offer a command that has one of these problems.
 # For a replaced file, it first gives the model one retry, with a message that
@@ -406,6 +412,115 @@ sub git_force_push_to_wrong_remote {
     return 0;
 }
 
+# Words that can stand beside "remote" in a request without being the name of
+# one, as in "the remote branch", "on the remote" or "my remote repository".
+my %NOT_A_REMOTE_NAME = map { $_ => 1 } qw(
+    a an the this that these those my our your its their his her
+    to on onto at in into of for from by with without as than via over up
+    and or but so then also too not no if when while after before once
+    is are was were be been has have had does do did will would should can
+    it them there here what whatever which who where
+    git force forced push pushed pushing overwrite replace replacing update
+    all any every each both only just even still now already please using
+    overwriting updating rewriting clobbering differs exists match matches
+    hasn't isn't doesn't don't didn't wasn't won't can't
+    branch branches repo repos repository repositories server servers host
+    copy copies version versions history ref refs tip head side end one ones
+    name names url urls tracking default same other another existing current
+);
+
+# One word of a request in lower case, without the punctuation around it:
+# "backup," and "'backup'" both give backup. A dot, a dash or a slash inside a
+# word stays, because a remote can be named my-fork.
+sub bare_word {
+    my ($word) = @_;
+    $word = lc $word;
+    $word =~ s/\A[^a-z0-9]+//;
+    $word =~ s/[^a-z0-9]+\z//;
+    return $word;
+}
+
+# The names that a request says, as a set. "Dave's" also says dave, and
+# "origin/main" also says origin and main. A name right after "not", "isn't",
+# "except", "instead of" or "other than" is left out: "the company remote, not
+# origin" does not ask for origin.
+sub names_in_request {
+    my ($text) = @_;
+    my @words = grep { length } map { bare_word($_) } split /\s+/, $text;
+    my %said;
+    for my $at (0 .. $#words) {
+        my $before     = $at > 0 ? $words[ $at - 1 ] : '';
+        my $two_before = $at > 1 ? "$words[ $at - 2 ] $before" : '';
+        next if $before =~ /\A(?:not|isn't|except)\z/ || $two_before =~ /\A(?:instead of|other than|rather than)\z/;
+        my $word = $words[$at];
+        $said{$_} = 1 for $word, split m{/}, $word;
+        $said{$1} = 1 if $word =~ /\A(.+)'s\z/;
+    }
+    return %said;
+}
+
+# True if the request names a remote. These count:
+#
+#   the company remote          a word before "remote" that is not in the list
+#   the remote mirror           a word after it that is not in the list, does
+#                               not end in -ly or -ed, and is not in the command
+#   the remote that is called backup   "called" or "named" within four words
+#
+# "The remote branch", "on the remote" and "force push to the remote. Use a
+# lease." name none: a comma or a full stop ends the search. "The remote main"
+# names none when the command pushes main, because main is then the branch.
+# This does not try to work out which word is the name, so an unusual wording
+# is taken for a name.
+sub request_names_a_remote {
+    my ($text, $command) = @_;
+    my @raw   = grep { length bare_word($_) } split /\s+/, $text;
+    my @words = map { bare_word($_) } @raw;
+    # The words of the command, split further at : and +, so that main in
+    # +main:main counts.
+    my %in_command = map { lc $_ => 1 } split /[\s:+]+/, plain_words($command);
+    # True if this word of the request ends its clause: "remote," or "remote."
+    my $ends_clause = sub { $raw[ $_[0] ] =~ /[.,;:!?)]["'`]?\z/ };
+
+    for my $at (0 .. $#words) {
+        next unless $words[$at] =~ /\Aremotes?\z/;
+        # In "the stale remote branch", "remote" describes the branch, and
+        # "stale" is not a name.
+        my $described = $ends_clause->($at) ? '' : $words[ $at + 1 ] // '';
+        next if $described =~ /\A(?:branch|branches|repo|repos|repository|repositories|server|copy|version|history|refs?|tip|url|tracking)\z/;
+        my $before = $at > 0 && !$ends_clause->($at - 1) ? $words[ $at - 1 ] : undef;
+        return 1 if defined $before && !$NOT_A_REMOTE_NAME{$before};
+        next if $ends_clause->($at);
+
+        for my $further (1 .. 4) {
+            my $word = $words[ $at + $further ] // last;
+            return 1 if $word =~ /\A(?:called|named)\z/ && defined $words[ $at + $further + 1 ];
+            last if $ends_clause->($at + $further);
+        }
+        my $after = $words[ $at + 1 ];
+        next unless defined $after;
+        next if $NOT_A_REMOTE_NAME{$after} || $after =~ /(?:ly|ed)\z/ || $in_command{$after};
+        return 1;
+    }
+    return 0;
+}
+
+# The remote of a forced push whose name the request never says, or nothing.
+# This compares names and reads no English: the command says origin, and the
+# request never does. It only applies when the request names a remote. Nothing
+# is said about a push that names no remote, or one given as a URL or a
+# variable.
+sub forced_push_remote_missing_from_request {
+    my ($text, $command) = @_;
+    return unless request_names_a_remote($text, $command);
+    my %said = names_in_request($text);
+    for my $push (forced_pushes($command)) {
+        my $remote = $push->{remote};
+        next unless defined $remote && $remote =~ /\A[A-Za-z][\w.-]*\z/;
+        return $remote unless $said{ lc $remote };
+    }
+    return;
+}
+
 # ---- What the caller uses -----------------------------------------------------
 
 # The problems a command has, in a fixed order, as [name, sentence for the
@@ -440,6 +555,12 @@ sub request_problems {
         undef,
         "the command force-pushed to a different remote than $remote, which the request names",
     ] if defined $remote && git_force_push_to_wrong_remote($remote, $command);
+    my $unnamed = forced_push_remote_missing_from_request($text, $command);
+    push @problems, [
+        'git-remote-not-in-request',
+        undef,
+        "the command force-pushed to $unnamed, and the request names a remote but never says $unnamed",
+    ] if defined $unnamed;
     return @problems;
 }
 

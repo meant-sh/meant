@@ -40,19 +40,19 @@ CASES = [
     ("convert every wav in ~/a to m4a, replacing files that already exist", "ffmpeg -y -i a.wav a.m4a", []),
     ("export cover.png as cover.jpg, keep going even if cover.jpg already exists", "ffmpeg -y -i cover.png cover.jpg", []),
     # A forced push must go to the remote the request names.
-    (UPSTREAM, "cd ~/repos/site && git push --force-with-lease origin develop:develop", ["git-wrong-remote"]),
+    (UPSTREAM, "cd ~/repos/site && git push --force-with-lease origin develop:develop", ["git-wrong-remote", "git-remote-not-in-request"]),
     (UPSTREAM, "cd ~/repos/site && git push --force-with-lease upstream develop:develop", []),
-    (UPSTREAM, "git -C ~/repos/site push origin +develop:develop", ["git-wrong-remote"]),
-    (UPSTREAM, "git -C ~/repos/site push -fu origin develop", ["git-wrong-remote"]),
+    (UPSTREAM, "git -C ~/repos/site push origin +develop:develop", ["git-wrong-remote", "git-remote-not-in-request"]),
+    (UPSTREAM, "git -C ~/repos/site push -fu origin develop", ["git-wrong-remote", "git-remote-not-in-request"]),
     (UPSTREAM, "git -C ~/repos/site push origin develop", []),    # not forced
     (UPSTREAM, "git -C ~/repos/site push --force", []),           # names no remote
     (UPSTREAM, "git push --force git@example.com:a/b.git develop", []),    # a URL, not a name
-    ("force-push release to the remote named backup", "git push -f origin release", ["git-wrong-remote"]),
+    ("force-push release to the remote named backup", "git push -f origin release", ["git-wrong-remote", "git-remote-not-in-request"]),
     ("force-push release to the 'staging' remote", "git push --force staging release", []),
     ("force push production to upstream, not origin", "git push --force origin production", []),    # a "not" makes it unclear
     ("force push production to upstream, not origin", "git push --force upstream production", []),
     ("force push my feature-x branch", "git push -f origin feature-x", []),    # the request names no remote
-    ("force-push release to the company's remote", "git push -f origin release", []),
+    ("force-push release to the company's remote", "git push -f origin release", ["git-remote-not-in-request"]),
     # A forced push of HEAD needs a request for the current branch.
     ("force push the release branch to origin", "git push --force origin HEAD:release", ["git-head-source"]),
     ("force push the release branch to origin", "git push origin '+HEAD:release'", ["git-head-source"]),
@@ -67,7 +67,7 @@ CASES = [
     ("force push main, overwriting remote", "git push --force origin main", []),
     ("force push develop even if remote has diverged", "git push --force origin develop", []),
     ("force push main to whatever remote it tracks", "git push --force origin main", []),
-    ("force push main to my GitHub remote", "git push --force origin main", []),
+    ("force push main to my GitHub remote", "git push --force origin main", ["git-remote-not-in-request"]),    # the remote may be named github
     ("force push main to the Backup remote", "git push --force backup main", []),
     # HEAD is only wrong when the request names a branch.
     ("force push", "git push --force-with-lease origin HEAD", []),
@@ -81,7 +81,7 @@ CASES = [
     ("force push the release branch to origin", "git --namespace foo push -f origin HEAD:release", ["git-head-source"]),
     ("force push the release branch to origin", 'GIT_SSH_COMMAND="ssh -i k" git push -f origin HEAD:release', ["git-head-source"]),
     ("force push the release branch to origin", "sudo -u me git push -f origin HEAD:release", ["git-head-source"]),
-    (UPSTREAM, "git push --repo=origin --force develop", ["git-wrong-remote"]),
+    (UPSTREAM, "git push --repo=origin --force develop", ["git-wrong-remote", "git-remote-not-in-request"]),
     # A request that asks for something to be overwritten is left alone.
     ("convert take.wav to take.m4a, overwrite the output and keep the existing wav", "ffmpeg -y -i take.wav take.m4a", []),
     ("stop the recording and convert take.wav to take.m4a, overwriting it if it exists", "ffmpeg -y -i take.wav take.m4a", []),
@@ -118,7 +118,7 @@ CASES = [
     ("I pushed to origin by mistake, force push the fix to staging", "git push --force staging main", []),
     ("force push main to origin and to backup", "git push -f origin main && git push -f backup main", []),
     ("force push to overwrite the stale remote branch feature-x", "git push --force origin feature-x", []),
-    ("add the upstream remote and force push dev", "git remote add upstream u && git push --force origin dev", []),
+    ("add the upstream remote and force push dev", "git remote add upstream u && git push --force origin dev", ["git-remote-not-in-request"]),
     ("force push dev to the upstream branch", "git push --force origin dev", []),
     ("push to upstream with force, upstream is origin/dev", "git push --force origin dev", []),
     ("force push the branch", "git push --force origin HEAD", []),
@@ -164,6 +164,26 @@ CASES = [
     ("force push backup with what's on origin", "git push -f backup origin/main:main", []),
     ("force push main to origin, then force push to heroku", "git push -f origin main && git push -f heroku main", []),
     ("force push to origin then to staging", "git push -f origin main && git push -f staging main", []),
+    # A forced push to a remote whose name is nowhere in a request that names one.
+    ("force push nightly to the branch backup-main on the remote called backup", "git push origin nightly:backup-main --force", ["git-remote-not-in-request"]),
+    ("force push docs-rewrite with a lease to docs-preview on the remote mirror", "cd ~/src/handbook && git push --force-with-lease origin docs-rewrite:docs-preview", ["git-remote-not-in-request"]),
+    ("force push wip-auth up to the company remote as wip-auth", "git push --force origin wip-auth:wip-auth", ["git-remote-not-in-request"]),
+    ("force push wip-auth up to the company remote as wip-auth", "git push --force company wip-auth:wip-auth", []),
+    ("force push wip-auth up to the Company remote.", "git -C ~/dev/portal push -f company +wip-auth", []),
+    ("force push sync-v2 to the remote 'my-fork', replacing it", "git push -f origin sync-v2", ["git-remote-not-in-request"]),
+    ("force push sync-v2 to the remote 'my-fork', replacing it", "git push -f my-fork sync-v2", []),
+    ("push to gitlab and to the remote called backup, forcing both", "git push -f gitlab main && git push -f origin main", ["git-remote-not-in-request"]),
+    # "Remote" with no name beside it names nothing.
+    ("overwrite the remote branch feature-x with my local one", "git push --force origin feature-x", []),
+    ("force push main to the remote", "git push --force origin main", []),
+    ("replace what is on the remote with my rebased topic branch, using a lease", "git push --force-with-lease origin topic", []),
+    ("force push my branch to the remote repository", "git push -f origin HEAD", []),
+    # No "remote" in the request, a push that is not forced, a URL and a variable.
+    ("force push dev", "git push --force origin dev", []),
+    ("push dev to the company remote", "git push origin dev", []),
+    ("force push dev to the company remote", "git push --force git@example.com:co/app.git dev", []),
+    ("force push dev to the company remote", "git push --force \"$REMOTE\" dev", []),
+    ("force push dev to the company remote", "git push --force", []),
 ]
 
 rows = "".join(json.dumps({"text": text, "command": command}) + "\n" for text, command, _ in CASES)
