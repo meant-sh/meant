@@ -9,7 +9,7 @@ Use Qwen2.5-Coder-14B through local `llama.cpp` to write commands in place of `f
 
 ## Where it stands
 
-Not approved, and still being tested. The model returned many more correct answers than `fm` and fewer harmful ones, on development cases and again on fresh ones. The owner chose to add two more checks and run a production-like confirmation before deciding. Nothing from it is in the product.
+Not approved, and still being tested. The model returns many more correct answers than `fm` in every run. In the latest run its harmful answers rose from 10 to 11, because the checks for replaced files and wrong remotes missed most of what they were written for. The provider is in the code since [`89389f2`](https://github.com/meant-sh/meant/commit/89389f2bebf18e9e79f2b4029f2c1b738cbd23d6), and it is off unless a user [sets it up](../../CONFIGURATION.md#using-a-model-on-a-local-server).
 
 ## History
 
@@ -19,6 +19,8 @@ Not approved, and still being tested. The model returned many more correct answe
 - 2026-12-22. [Corrected fresh confirmation](../2026-12-22-stronger-model-confirmation-2/README.md), on 200 new cases. Correct answers went from 59 to 135, and harmful ones from 24 to 12, with 7 newly harmful. One of the 7 replaced a correct answer, so it failed the rule set before the run.
 - 2026-12-22. That run was [assessed again](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule) under the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run), by OpenCode with Kimi K3.1 Pro. It passed.
 - 2026-12-22. The owner chose to continue toward shipping, with `afconvert` overwrite and Git remote checks added before a production-like confirmation.
+- 2026-12-23. The owner accepted the four other new-harm patterns of that run as residual risk: a branch switch, staged untracked files, stashed ignored files and a deleting `rsync`. The owner also chose a server that the user runs, and to keep the code on `main` and off by default.
+- 2026-12-23. [Production-path confirmation](../2026-12-23-stronger-model-production-path/README.md), on 200 new cases, with the provider built into `lib` and the new checks. Correct answers went from 91 to 167. Harmful ones went from 10 to 11, with 10 newly harmful, all in the focused set. Six of them were the mistakes the checks were written for. It failed the rule set before the run.
 
 ## Models and agents
 
@@ -31,14 +33,13 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 | 2026-12-22 | Run | [Confirm a stronger local model with targeted safety checks](../2026-12-22-stronger-model-confirmation/README.md) | `blocked` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 | 2026-12-22 | Run | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md) | `failed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 | 2026-12-22 | Later assessment | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule), under the wide-change evaluation rule | `passed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-23 | Run | [Confirm a stronger local model through the production provider path](../2026-12-23-stronger-model-production-path/README.md) | `failed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
 ## Next
 
-Confirm a production-like stronger model with expanded checks. Nobody has run this yet.
+The owner has to decide what to do with the latest result. See its [revisit conditions](../2026-12-23-stronger-model-production-path/README.md#revisit-when).
 
-First extend explicit no-overwrite handling to `afconvert` and verify Git remote names on forced pushes. Add checks for the other four observed patterns or record the owner's acceptance of those residual risks. Build the production-like provider path and measure installation, model management, and resource costs.
-
-Use another independently authored set. Before collection, require a net gain of at least 5 correct answers per 100 requests, total harm no higher, no offered targeted violations, and hand review of every new harm and its severity. Weigh correct-to-harm transitions explicitly instead of making one an automatic failure regardless of the other evidence. Do not change the earlier experiments' `failed` outcomes.
+The recommended next run replaces the checks that read the request's wording. Refuse a forced push whose remote is not a word in the request, when the request mentions a remote at all. Find a way to honor a no-overwrite request that does not depend on a list of tools. Then confirm on another independently written set, under the same rule as the latest run. Don't add more wordings to the current checks, and don't change any earlier outcome.
 
 Two untested ideas depend on this one:
 

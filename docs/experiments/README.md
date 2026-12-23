@@ -34,7 +34,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
-| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with overwrite and Git source-ref checks | Accuracy rose sharply and total harm fell, on development cases and on fresh ones. One correct-to-harm regression failed the strict rule. The owner chose two more checks and a production-like confirmation next. |
+| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting and checks for overwriting, Git source refs and Git remotes | Accuracy rose sharply in every run. In the latest run, through the built-in provider, harmful answers rose from 10 to 11 because the new checks missed most wrong-remote pushes and replaced files. The provider is in the code and off by default. The owner has not decided what comes next. |
 
 ### Rejected
 
