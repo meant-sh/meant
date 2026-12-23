@@ -61,6 +61,11 @@ Nobody has run these ideas. They are in the order we would run them. Each page h
 | [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | Many failed first commands failed on a wrong name or a missing directory. A check of the filesystem can see that before the command runs. | Any time. It depends on nothing else. |
 | [Keep a local log of what happened to each suggestion](ideas/local-outcome-log.md) | No record has `production` evidence. Every test set so far was written by an agent. | After the owner approves the exact fields. |
 | [Generate while the user types](ideas/generate-while-typing.md) | A stronger local model took about twice as long to answer as `fm`. Starting early would hide most of that wait. | Only if a slower model ships. |
+| [Limit a model-written command's writes to the current folder](ideas/limit-writes-to-current-folder.md) | The destructive check only stops a command it recognizes. A sandbox stops a write outside the folder without recognizing the command. | Any time, after checking that `sandbox-exec` works on macOS 27. |
+| [Undo the last model-written command](ideas/undo-last-suggestion.md) | A harmful answer such as `git reset --hard` could be taken back if the work tree was saved first. | Any time. Start with git state only. |
+| [Mark the parts of a command the model was unsure of](ideas/mark-uncertain-tokens.md) | Token probabilities are a confidence signal that the rejected warnings did not use, and a mark in the command costs less than a warning line when it is wrong. | Only for a provider that returns token probabilities. `fm` does not. |
+| [Check a command's options against zsh's completion functions](ideas/completion-option-check.md) | The option check skips short options. Completion functions list them for thousands of tools. | After reading the GNU options revisit conditions. Warn only. |
+| [Train a small model only for writing shell commands](ideas/purpose-trained-model.md) | A small model trained for this one job might answer faster than the stronger local model. | After the stronger local model has been used for a while. |
 
 ## Ideas dropped before this log
 
