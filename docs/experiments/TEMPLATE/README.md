@@ -1,14 +1,10 @@
 ---
-status: unknown
-latest_outcome: unknown
-latest_assessed: unknown
+idea: unknown
 evidence: unknown
 experiment_date: unknown
 documented_date: unknown
 tags: unknown
 related: unknown
-thread: unknown
-follow_up: unknown
 tested_provider: unknown
 tested_model: unknown
 tested_os: unknown
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | `No`, `Yes, not built yet`, or `Yes, in the code since` and a link to the commit. |
+| Idea | A link to the idea page in `../ideas/`. That page has the status and the full history. |
 | Latest assessment | The outcome and rule of the last entry in `assessments`, then the evidence level, such as `` `failed`, under the rule set before the run. `development` cases. `` After a later assessment, link its subsection and add the outcome of the first assessment. |
 | Correct | The baseline and the changed side with the sample size, such as `59 to 135 of 200`. |
 | Harmful | The same, with the newly harmful count, such as `24 to 12, with 7 newly harmful`. |
 | Decision | What the owner decided, in one sentence. |
-| Next | A link to each record or idea in `follow_up`. If there is none, write `Nothing planned` and link to [Revisit when](#revisit-when). |
 
 Fill in the right-hand column last, together with the summary. If the experiment changed no answers, replace the "Correct" and "Harmful" rows with one row for its main finding. Delete this paragraph.
 

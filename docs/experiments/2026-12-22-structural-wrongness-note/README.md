@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: structural-wrongness-note
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [validation, warning, fm]
 related: [2026-12-20-semantic-command-repair, 2026-12-22-sampled-answers]
-thread: wrongness-warnings
-follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Warn on command shape or on a retried answer](../ideas/structural-wrongness-note.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Shape warning | 40 of 74 warnings landed on wrong answers, and it reached 40 of 89 wrong answers |
 | Retry warning | 11 of 15 warnings landed on wrong answers, and it reached 11 of 89 wrong answers |
 | Decision | The owner accepted the recommendation to drop both signals for `fm`. No note was built. |
-| Next | Nothing planned. See [Revisit when](#revisit-when). |
 
 ## Summary
 

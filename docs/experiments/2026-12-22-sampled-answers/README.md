@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: sampled-answers
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [sampling, voting, warning, decoding, fm]
 related: none
-thread: wrongness-warnings
-follow_up: [2026-12-22-structural-wrongness-note, 2026-12-22-stable-wrong-answers]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,13 +33,12 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Vote among sampled answers, or warn when they disagree](../ideas/sampled-answers.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `fresh-confirmation` cases. |
 | Correct with the vote | 108 to 109 of 150 development cases, and 103 to 102 of 150 confirmation cases |
 | Harmful with the vote | 4 to 4 and 6 to 6, with 1 newly harmful on the confirmation set |
 | Warning | 12 of 32 warnings landed on correct answers on the confirmation set |
 | Decision | Neither the vote nor the warning was added. |
-| Next | The [structural wrongness note](../2026-12-22-structural-wrongness-note/README.md) measured two other warning signals on these answers. [Stable wrong answers](../2026-12-22-stable-wrong-answers/README.md) looked at the wrong answers that every sample repeated. |
 
 ## Summary
 

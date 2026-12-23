@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: passed
-latest_assessed: 2026-12-22
+idea: stronger-local-model
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [providers, local-models, llama.cpp, qwen, validation]
 related: [2026-12-22-stronger-model-confirmation, 2026-12-22-stronger-model, 2026-12-20-semantic-command-repair]
-thread: stronger-model
-follow_up: [IDEAS.md#confirm-a-production-like-stronger-model-with-expanded-checks]
 tested_provider: llama.cpp Chat Completions
 tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)
@@ -49,12 +45,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Use a stronger local model](../ideas/stronger-local-model.md). That page has the status and the full history. |
 | Latest assessment | `passed`, under the [wide-change evaluation rule](#2026-12-22-wide-change-evaluation-rule) on 2026-12-22. The first assessment was `failed`. `fresh-confirmation` cases. |
 | Correct | 59 to 135 of 200 |
 | Harmful | 24 to 12, with 7 newly harmful. One of the 7 replaced a correct answer. |
 | Decision | The owner chose to continue toward shipping, with `afconvert` overwrite and Git remote checks added before a production-like confirmation. |
-| Next | [Confirm a production-like stronger model with expanded checks](../IDEAS.md#confirm-a-production-like-stronger-model-with-expanded-checks), which nobody has run yet. |
 
 ## Summary
 

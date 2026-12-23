@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: gnu-options
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [validation, options, retry, macos, fm]
 related: [2026-12-20-semantic-command-repair, 2026-12-22-error-output-on-retry]
-thread: request-checks
-follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Catch GNU-only and invalid options](../ideas/gnu-options.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 11 to 13 of 50 |
 | Harmful | 3 to 4, with 1 newly harmful |
 | Decision | No app change was kept. |
-| Next | Nothing planned. See [Revisit when](#revisit-when). |
 
 ## Summary
 

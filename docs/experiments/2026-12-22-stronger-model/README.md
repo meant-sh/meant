@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: stronger-local-model
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [providers, local-models, llama.cpp, qwen, fm]
 related: [2026-12-22-stable-wrong-answers, 2026-12-22-hide-destructive-examples]
-thread: stronger-model
-follow_up: [2026-12-22-stronger-model-confirmation]
 tested_provider: llama.cpp Chat Completions
 tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Use a stronger local model](../ideas/stronger-local-model.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 79 to 149 of 200 |
 | Harmful | 15 to 6, with 3 newly harmful |
 | Decision | Nothing shipped from this run. The owner approved a fresh confirmation with targeted checks. |
-| Next | The [first confirmation](../2026-12-22-stronger-model-confirmation/README.md) was blocked. The [corrected confirmation](../2026-12-22-stronger-model-confirmation-2/README.md) has the fresh result. |
 
 ## Summary
 

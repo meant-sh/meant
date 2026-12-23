@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: passed
-latest_assessed: 2026-12-22
+idea: stronger-local-model
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [sampling, retrieval, cookbook, diagnostics, fm]
 related: [2026-12-22-sampled-answers, 2026-12-22-hide-destructive-examples]
-thread: cookbook
-follow_up: [2026-12-22-stronger-model]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,11 +33,10 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No. This was a diagnostic with no change to approve. |
+| Idea | [Use a stronger local model](../ideas/stronger-local-model.md). That page has the status and the full history. |
 | Latest assessment | `passed`, under the rule set before the run. `development` cases. |
 | Finding | 45 of 121 wrong answers came back the same in all five samples. Of those, 23 ignored a selected example, 15 had no relevant cookbook entry, and 7 had a relevant entry that was not selected. |
 | Decision | No app or cookbook change was kept. |
-| Next | The [stronger local model](../2026-12-22-stronger-model/README.md) experiment ran a more capable model on the same requests. |
 
 ## Summary
 

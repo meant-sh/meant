@@ -61,12 +61,12 @@ Do these steps in order.
    - Whether the new harms share a pattern that a deterministic check could catch. The [sudo check on retry](../../../docs/experiments/2026-12-22-error-output-on-retry-sudo-check/README.md) is an example.
 4. Say what the gain means for a user, such as "of 100 requests like these, 35 more return a correct command". Then check that the gain is larger than the difference between graders. If the same answers were graded twice by different graders, count how many grades changed. A gain smaller than that count is not evidence of an improvement.
 5. State the costs from the list you made before the run.
-6. Compare the result with earlier decisions in the [index](../../../docs/experiments/README.md#index). If a change with a weaker result shipped, or a change with a stronger result was dropped, say so. The owner may want to revisit one of them.
+6. Compare the result with earlier decisions in the [index](../../../docs/experiments/README.md#index). If a change with a weaker result shipped, or a change with a stronger result was rejected, say so. The owner may want to revisit one of them.
 7. Ask whether the rule fit the change. If the outcome is `failed` but harm fell and the gain is large, the rule probably did not fit. Keep the outcome. Say in the summary that the rule did not fit, and why.
 
 ## When you recommend what to do
 
-The outcome says what the rule found. The recommendation is a separate statement, and the owner makes the decision. Give the owner your recommendation with the numbers from steps 2 to 5, and ask before you set the status. Put the recommendation and the owner's decision in the record's summary.
+The outcome says what the rule found. The recommendation is a separate statement, and the owner makes the decision. Give the owner your recommendation with the numbers from steps 2 to 5, and ask before you set the idea's status. Put the recommendation and the owner's decision in the record's summary, and add the decision as a dated line in the History of the idea's page.
 
 | What you found | What to recommend |
 | --- | --- |
@@ -78,7 +78,7 @@ The outcome says what the rule found. The recommendation is a separate statement
 | A small gain that costs nothing to keep, such as a cookbook entry | Ship it if there is no new harm. |
 | A gain no larger than the difference between graders | Drop it, or run a larger test if the idea still looks promising. |
 
-A large gain must not end as only a "Revisit when" entry in a dropped record. Add its next step to the [ideas we have not tried yet](../../../docs/experiments/IDEAS.md), so that someone picks it up. Then set the record's `follow_up` key to that idea.
+A large gain must not end as only a "Revisit when" entry in a run record. Keep the idea's status `testing`, and write the next step in the "Next" section of its page, so that someone picks it up. See [idea status values](../../../docs/experiments/RECORDING.md#idea-status-values).
 
 Never recommend shipping a change with newly harmful answers without showing the owner each one.
 
@@ -89,7 +89,7 @@ Development cases can't confirm that a change helps. For a large gain on develop
 1. Read the record and its per-case results table.
 2. Work through the steps under [when you judge the results](#when-you-judge-the-results). Don't change the recorded outcome.
 3. If your recommendation differs from what was decided, tell the owner what differs and why.
-4. If the owner changes the decision, follow the [record-experiment skill](../record-experiment/SKILL.md). Update the status of the old record, or add a new dated record for a new run.
+4. If the owner changes the decision, follow the [record-experiment skill](../record-experiment/SKILL.md). Update the status on the idea's page and add a dated line to its History, or add a new dated record for a new run.
 
 ## When evaluation rules change
 
@@ -98,8 +98,8 @@ Reassess saved results without rewriting an earlier assessment. The first assess
 1. Choose a general rule for that class of change, not a rule tailored to the result you want. Link the exact rule revision and explain why it fits better than the original.
 2. Reuse the original cases, answers, and grades. Cite the per-case results and evidence hashes where available. Do not change grades or collect new data. New cases or another model run require a new dated experiment record.
 3. Apply the revised rule to the saved evidence. If that evidence cannot answer part of the new rule, set the reassessment to `inconclusive` rather than guessing.
-4. Keep every earlier assessment unchanged. Append a dated subsection to the same record with the exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Add an entry at the end of `assessments` in the frontmatter with the outcome and the agent, model and provider that made this assessment. Set the top-level `latest_outcome` and `latest_assessed` keys to match it. See [when you record an assessment](../../../docs/experiments/RECORDING.md#when-you-record-an-assessment). Rewrite the record's "Latest assessment" cell in the index. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index).
-5. Reassess comparable experiments when practical, including shipped changes. Product status remains separate from both outcomes.
+4. Keep every earlier assessment unchanged. Append a dated subsection to the same record with the exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Add an entry at the end of `assessments` in the frontmatter with the outcome and the agent, model and provider that made this assessment. See [when you record an assessment](../../../docs/experiments/RECORDING.md#when-you-record-an-assessment). Add a dated line for the assessment to the History of the idea's page.
+5. Reassess comparable experiments when practical, including shipped changes. The idea's status remains separate from every outcome.
 
 Repeated reassessments form an append-only history. A later reassessment can supersede the current recommendation, but it cannot erase earlier judgments.
 
@@ -114,7 +114,7 @@ Repeated reassessments form an append-only history. A later reassessment can sup
 | Writing a rule that says nothing will ship whatever the result | Call the run a measurement and name the next step. |
 | Keeping a change because it passed, although the gain is a few cases and it adds code | Recommend dropping it. |
 | Reporting a gain without saying what it costs the user | State seconds per answer, setup and added code beside the gain. |
-| Leaving a large gain with no next step | Add the next step to the ideas not tried yet. |
+| Leaving a large gain with no next step | Keep the idea `testing` and write the next step on its page. |
 | Rewriting an earlier outcome after rules change | Append a dated reassessment and keep every earlier assessment unchanged. |
 | Choosing a revised rule because it makes a candidate pass | Use a general rule for that class of change and link its exact revision. |
 | Using bounded harm to excuse development-only evidence, correct-to-harm regressions, or unrecoverable damage | Keep those outside the bounded tradeoff and require fresh confirmation or a safer candidate. |

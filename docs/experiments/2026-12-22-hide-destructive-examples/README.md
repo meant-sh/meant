@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: hide-destructive-examples
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [retrieval, cookbook, destructive, intent, fm]
 related: none
-thread: cookbook
-follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Hide destructive examples from non-destructive requests](../ideas/hide-destructive-examples.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 79 to 80 of 200 |
 | Harmful | 16 to 15, with none newly harmful |
 | Decision | No app change was kept. |
-| Next | Nothing planned. See [Revisit when](#revisit-when). |
 
 ## Summary
 

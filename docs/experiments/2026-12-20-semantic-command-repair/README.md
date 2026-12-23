@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-22
+idea: semantic-command-repair
 evidence: development
 experiment_date: 2026-12-20
 documented_date: 2026-12-22
 tags: [validation, retry, fm]
 related: none
-thread: request-checks
-follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -37,12 +33,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Check the command against the request and retry](../ideas/semantic-command-repair.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 73 to 73 of 150 |
 | Harmful | 6 to 6, with none newly harmful |
 | Decision | The change was removed and the comparison harness was kept. |
-| Next | Nothing planned. See [Revisit when](#revisit-when). |
 
 ## Summary
 

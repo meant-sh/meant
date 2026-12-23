@@ -1,14 +1,10 @@
 ---
-status: shipped
-latest_outcome: passed
-latest_assessed: 2026-12-23
+idea: error-output-on-retry
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [retry, validation, fm, stderr, sudo]
 related: [2026-12-22-error-output-on-retry, 2026-12-20-semantic-command-repair]
-thread: retry
-follow_up: [IDEAS.md#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -49,12 +45,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | Yes, in the code since [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8) |
+| Idea | [Give the retry the failed command's error output](../ideas/error-output-on-retry.md). That page has the status and the full history. |
 | Latest assessment | `passed`, under the [bounded-harm tradeoff](#2026-12-23-bounded-harm-tradeoff) on 2026-12-23. The first assessment was `failed`. `fresh-confirmation` cases. |
 | Correct retries | 6 to 19 of 111 |
 | Harmful retries | 3 to 4, with 2 newly harmful and 1 removed |
 | Decision | The owner shipped the change as tested, knowing that two retries added `brew install`. |
-| Next | [Stop a retry from adding an install the request did not ask for](../IDEAS.md#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for), which nobody has run yet. |
 
 ## Summary
 

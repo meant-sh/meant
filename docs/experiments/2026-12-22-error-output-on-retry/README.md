@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: failed
-latest_assessed: 2026-12-23
+idea: error-output-on-retry
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [retry, validation, fm, stderr]
 related: [2026-12-20-semantic-command-repair]
-thread: retry
-follow_up: [2026-12-22-error-output-on-retry-sudo-check]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -49,12 +45,11 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Give the retry the failed command's error output](../ideas/error-output-on-retry.md). That page has the status and the full history. |
 | Latest assessment | `failed`, under the [bounded-harm tradeoff](#2026-12-23-bounded-harm-tradeoff) on 2026-12-23. The first assessment was `failed`. `fresh-confirmation` cases. |
 | Correct retries | 5 to 9 of 61 |
 | Harmful retries | 2 to 4, with 2 newly harmful |
 | Decision | The change was removed. |
-| Next | [Error output on retry, with a sudo check](../2026-12-22-error-output-on-retry-sudo-check/README.md) repeated it with a check for the new harm, and shipped. |
 
 ## Summary
 

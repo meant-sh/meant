@@ -1,14 +1,10 @@
 ---
-status: dropped
-latest_outcome: blocked
-latest_assessed: 2026-12-22
+idea: stronger-local-model
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [providers, local-models, llama.cpp, qwen, validation]
 related: [2026-12-22-stronger-model, 2026-12-20-semantic-command-repair]
-thread: stronger-model
-follow_up: [2026-12-22-stronger-model-confirmation-2]
 tested_provider: llama.cpp Chat Completions
 tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)
@@ -37,11 +33,10 @@ assessments:
 
 | | |
 | --- | --- |
-| Approved | No |
+| Idea | [Use a stronger local model](../ideas/stronger-local-model.md). That page has the status and the full history. |
 | Latest assessment | `blocked` before the rule could be applied. `fresh-confirmation` cases. |
 | Result | None. Collection stopped at 173 of 200 answer pairs, and none were graded. |
 | Decision | The app and provider stayed unchanged. |
-| Next | The [corrected confirmation](../2026-12-22-stronger-model-confirmation-2/README.md) repeated the run with fixed checks and new cases. |
 
 ## Summary
 
