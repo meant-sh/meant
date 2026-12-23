@@ -152,6 +152,51 @@ _meant_fix_typo() {
   REPLY=${line/$word/$fixed}
 }
 
+# If a whole line is a request in double quotes, such as
+#   "what is the largest file here"
+# set REPLY to the text inside the quotes. A request like this always asks for a
+# command, because zsh could only read the line as one command whose name has
+# spaces in it.
+#
+# A real command can start with a quote too, such as `"ls" -la` or
+# `"./my tool/run" file`. Those fail here and run as typed. When in doubt, this
+# fails, because sending a real command to a model is the worse mistake.
+_meant_quoted_request() {
+  emulate -L zsh
+  setopt extended_glob
+  # Drop the whitespace around the line. [[:space:]]# means "any amount of it".
+  local line=${${1##[[:space:]]#}%%[[:space:]]#}
+  [[ $line == \"* && $line != *$'\n'* ]] || return 1
+  local inside=${line#\"}
+  if [[ $inside == *\" ]]; then
+    inside=${inside%\"}
+  elif [[ $inside == *\"* ]]; then
+    # The line goes on after a closing quote, as in `"ls" -la`.
+    return 1
+  fi
+  # With no closing quote at all, zsh would only wait for more input, so the
+  # rest of the line is the request.
+  inside=${${inside##[[:space:]]#}%%[[:space:]]#}
+
+  # The first word has to be plain: it starts with a letter or a number and has
+  # none of / $ ` \ in it. This leaves paths and variables alone, such as
+  # "/opt/my tool/run" and "$HOME/my tool/run".
+  local first=${inside%%[[:space:]]*}
+  [[ $first == [[:alnum:]][^/\$\`\\]# ]] || return 1
+  # One word in quotes, such as "ls", is a command.
+  [[ $inside == *[[:space:]]* ]] || return 1
+
+  # zsh reads the text up to the next quote as the command name. In
+  # `"git" commit -m "fix it"` that name is git, an ordinary one-word command,
+  # so the line runs as typed. Only a name with a space in it reads as a request.
+  local name=${inside%%\"*}
+  [[ $name == *[[:space:]]* ]] || return 1
+  # If something by that name exists, however odd, run the line as typed.
+  _meant_is_command "$name" && return 1
+  [[ -e $name ]] && return 1
+  REPLY=$inside
+}
+
 # Set REPLY to run, ask, or typo. For a typo, set reply to the fixed line.
 # $3 names the function that looks for a typo. Enter uses _meant_fix_typo. The
 # highlighter runs on every key, so it passes one that remembers its answers.

@@ -118,6 +118,23 @@ On a blind set where every line has quotes, the rules left all 80 real commands 
 
 Measure the rule on a blind set of real commands and English requests. A blind set is written by someone who has not seen the rules. The target is no real command mistaken for English. Requests the rule misses run as typed, and the one-key fix on the next prompt (P1) covers them.
 
+## Recognizing a request in double quotes
+
+A user can put a whole line in double quotes to ask for a command outright, as in `"what changed today"`. zsh could only read such a line as one command whose name has spaces in it, so almost no real command looks like this. `_meant_quoted_request` in `lib/classify.zsh` treats a line as a request when all of these are true:
+
+1. It starts with `"`. It also ends with `"`, or has no other `"` at all. With no closing quote, zsh would only wait for more input.
+2. The first word inside starts with a letter or a number and has no `/`, `$`, backtick or `\`. This leaves `"/opt/my tool/run"` and `"$HOME/my tool/run"` alone.
+3. The text up to the next `"` has a space in it. In `"git" commit -m "fix it"` that text is `git`, so the line runs as typed. So does a single word such as `"ls"`.
+4. Nothing exists by that name. If a command, alias, function or file is called `my tool`, then `"my tool"` runs it.
+
+Work on the text of the line, not on zsh's parsing of it. That keeps apostrophes and inner quotes working, as in `"make a folder called "My Dog""`. Send the model the text without the outer quotes.
+
+A request in double quotes always asks the model. It skips the rules above for [plain English that starts with a command](#recognizing-plain-english-that-starts-with-a-command), the typo fix and the `automatic` setting.
+
+When in doubt, run the line as typed. Don't treat single quotes this way, because every contraction would end the request early.
+
+On a blind set of lines that start with a double quote, the rule left all 60 real commands alone and recognized all 80 requests. Ten of the requests had no closing quote. `tests/plugin/score.py` runs that set.
+
 ## Checking for destructive commands
 
 This check is best effort and will miss some destructive commands. Never describe it as a guarantee in docs or messages.

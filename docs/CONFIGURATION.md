@@ -60,6 +60,22 @@ destructive = block
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
 
+## Asking for a command outright
+
+meant.sh guesses whether a line is a command or plain English. The guess can be wrong when a request starts with the name of a real command. `what changed today` runs the `what` command, for example.
+
+To skip the guess, put the whole line in double quotes:
+
+```sh
+"what changed today"
+```
+
+A line in double quotes always goes to the model, whatever **Mode** is set to. The model gets the text without the outer quotes. You can use apostrophes and more double quotes inside, as in `"make a folder called "My Dog""`. If you forget the closing quote, meant.sh still treats the line as a request.
+
+Real commands that start with a quote still run as typed. These are lines such as `"ls" -la`, a single word such as `"ls"`, and a path such as `"./my tools/run"`. A line in single quotes is never a request.
+
+Starting a line with `meant` asks outright too. See [Asking for help only when you want it](#asking-for-help-only-when-you-want-it).
+
 ## Asking for help only when you want it
 
 By default, meant.sh looks at every line when you press Enter. To make it act only when you ask, set **Mode** to `require prefix` in `meant settings`, or turn `automatic` off in the config file:
@@ -75,7 +91,7 @@ Then start a line with `meant` to ask for a command:
 meant show me the last 5 commits
 ```
 
-Lines without it run as typed, including typos. `/meant` works too.
+Lines without it run as typed, including typos. `/meant` works too, and so does [a line in double quotes](#asking-for-a-command-outright).
 
 You can use the prefix with `automatic = on` as well. It asks the model even if the line looks like a real command.
 

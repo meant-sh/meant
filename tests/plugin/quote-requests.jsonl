@@ -1,0 +1,140 @@
+{"text": "\"ls\"", "kind": "command", "needs": []}
+{"text": "\"kill\" -0 $$", "kind": "command", "needs": []}
+{"text": "\"sort\" names.txt", "kind": "command", "needs": ["names.txt"]}
+{"text": "\"ls\" -la", "kind": "command", "needs": []}
+{"text": "\"echo\" hello world", "kind": "command", "needs": []}
+{"text": "\"git\" status", "kind": "command", "needs": []}
+{"text": "\"/bin/ls\"", "kind": "command", "needs": []}
+{"text": "\"/usr/sbin/diskutil\" list", "kind": "command", "needs": []}
+{"text": "\"sleep\" 1 &", "kind": "command", "needs": []}
+{"text": "\"/usr/bin/env\" | \"sort\"", "kind": "command", "needs": []}
+{"text": "\"./run.sh\"", "kind": "command", "needs": ["run.sh"]}
+{"text": "\"./build tools/compile.sh\" --verbose", "kind": "command", "needs": ["build tools/compile.sh"]}
+{"text": "\"./my script.sh\"", "kind": "command", "needs": ["my script.sh"]}
+{"text": "\"./run all tests\"", "kind": "command", "needs": ["run all tests"]}
+{"text": "\"bin/lint\"", "kind": "command", "needs": ["bin/lint"]}
+{"text": "\"tools/my tool\" --help", "kind": "command", "needs": ["tools/my tool"]}
+{"text": "\"$SHELL\" -c 'echo hi'", "kind": "command", "needs": []}
+{"text": "\"tr\" a-z A-Z <<< \"shout this\"", "kind": "command", "needs": []}
+{"text": "\"$PWD/run.sh\" staging", "kind": "command", "needs": ["run.sh"]}
+{"text": "\"${PWD}/my scripts/hello world.sh\"", "kind": "command", "needs": ["my scripts/hello world.sh"]}
+{"text": "\"$(pwd)/run.sh\"", "kind": "command", "needs": ["run.sh"]}
+{"text": "\"$(whence -p uname)\" -m", "kind": "command", "needs": []}
+{"text": "\"`pwd`/bin/lint\" --fix", "kind": "command", "needs": ["bin/lint"]}
+{"text": "\"$(/usr/bin/which date)\" -u", "kind": "command", "needs": []}
+{"text": "\"$(command -v zsh)\" -c 'echo $ZSH_VERSION'", "kind": "command", "needs": []}
+{"text": "\"cd\" \"$HOME\" && pwd", "kind": "command", "needs": []}
+{"text": "\"ls\" \"$HOME/Library\"", "kind": "command", "needs": []}
+{"text": "\"ls\" \"-la\"", "kind": "command", "needs": []}
+{"text": "\"touch\" \"new file.txt\"", "kind": "command", "needs": []}
+{"text": "\"cat\" \"notes.txt\"", "kind": "command", "needs": ["notes.txt"]}
+{"text": "\"open\" \".\"", "kind": "command", "needs": []}
+{"text": "\"date\" \"+%Y-%m-%d\"", "kind": "command", "needs": []}
+{"text": "\"/usr/bin/perl\" -e 'print \"hi\\n\"'", "kind": "command", "needs": []}
+{"text": "\"find\" . -name \"*.txt\"", "kind": "command", "needs": []}
+{"text": "\"grep\" -rn \"TODO\" \".\"", "kind": "command", "needs": []}
+{"text": "\"/bin/echo\" \"what is the largest file in this directory\"", "kind": "command", "needs": []}
+{"text": "\"which\" \"ls\"", "kind": "command", "needs": []}
+{"text": "\"/bin/sh\" -c \"ls | wc -l\"", "kind": "command", "needs": []}
+{"text": "\"/usr/bin/env\" \"zsh\" \"-c\" \"echo ok\"", "kind": "command", "needs": []}
+{"text": "\"l\"\"s\" -a", "kind": "command", "needs": []}
+{"text": "\"/bin/\"ls", "kind": "command", "needs": []}
+{"text": "\"/usr/bin\"/whoami", "kind": "command", "needs": []}
+{"text": "\"./\"run.sh", "kind": "command", "needs": ["run.sh"]}
+{"text": "\"ec\"ho hi", "kind": "command", "needs": []}
+{"text": "\"sw_vers\" | \"awk\" '{print $2}'", "kind": "command", "needs": []}
+{"text": "\"ps\" aux | \"grep\" zsh", "kind": "command", "needs": []}
+{"text": "\"/usr/bin/sort\" < names.txt > sorted.txt", "kind": "command", "needs": ["names.txt"]}
+{"text": "\"echo\" \"hello\" > out.txt", "kind": "command", "needs": []}
+{"text": "\"top\" -l 1 | head -n 10", "kind": "command", "needs": []}
+{"text": "\"./run.sh\" 2>&1 | tee run.log", "kind": "command", "needs": ["run.sh"]}
+{"text": "\"ls\">files.txt", "kind": "command", "needs": []}
+{"text": "\"ls\" && \"pwd\"", "kind": "command", "needs": []}
+{"text": "\"export\" EDITOR=vi", "kind": "command", "needs": []}
+{"text": "\"alias\" \"ll=ls -la\"", "kind": "command", "needs": []}
+{"text": "\"let\" \"x = 5 + 3\"", "kind": "command", "needs": []}
+{"text": "\"eval\" \"ls -la\"", "kind": "command", "needs": []}
+{"text": "\"[\" -d . \"]\"", "kind": "command", "needs": []}
+{"text": "\".\" \"./env.sh\"", "kind": "command", "needs": ["env.sh"]}
+{"text": "\"command\" ls", "kind": "command", "needs": []}
+{"text": "\"time\" sleep 1", "kind": "command", "needs": []}
+{"text": "\"what is the largest file in this directory\"", "kind": "request", "needs": []}
+{"text": "\"list files\"", "kind": "request", "needs": []}
+{"text": "\"disk usage\"", "kind": "request", "needs": []}
+{"text": "\"show hidden files\"", "kind": "request", "needs": []}
+{"text": "\"how much free disk space do I have?\"", "kind": "request", "needs": []}
+{"text": "\"find all pdf files modified in the last week\"", "kind": "request", "needs": []}
+{"text": "\"find every file named config.json under ~/Development\"", "kind": "request", "needs": []}
+{"text": "\"make a new folder called reports and move all the csv files into it\"", "kind": "request", "needs": []}
+{"text": "\"what's using port 3000\"", "kind": "request", "needs": []}
+{"text": "\"which process is eating all my cpu?\"", "kind": "request", "needs": []}
+{"text": "\"kill whatever is running on port 8080\"", "kind": "request", "needs": []}
+{"text": "\"sort lines in names.txt alphabetically and remove duplicates\"", "kind": "request", "needs": []}
+{"text": "\"open the current folder in Finder\"", "kind": "request", "needs": []}
+{"text": "\"ls but sorted by size\"", "kind": "request", "needs": []}
+{"text": "\"git undo last commit but keep the changes\"", "kind": "request", "needs": []}
+{"text": "\"5 biggest files in my home folder\"", "kind": "request", "needs": []}
+{"text": "\"10 most recent commits, one line each\"", "kind": "request", "needs": []}
+{"text": "\"delete all .DS_Store files recursively\"", "kind": "request", "needs": []}
+{"text": "\"count the lines of code in all *.py files\"", "kind": "request", "needs": []}
+{"text": "\"rename all the .jpeg files to .jpg\"", "kind": "request", "needs": []}
+{"text": "\"convert photo.png to a jpg at 80% quality\"", "kind": "request", "needs": []}
+{"text": "\"resize every image in ./assets to 800px wide\"", "kind": "request", "needs": []}
+{"text": "\"what's my ip address\"", "kind": "request", "needs": []}
+{"text": "\"What is my public IP address?\"", "kind": "request", "needs": []}
+{"text": "\"Show me the wifi network I'm connected to.\"", "kind": "request", "needs": []}
+{"text": "\"how do i see which version of macos i'm on\"", "kind": "request", "needs": []}
+{"text": "\"is homebrew installed?\"", "kind": "request", "needs": []}
+{"text": "\"install wget with brew\"", "kind": "request", "needs": []}
+{"text": "\"update all my brew packages and clean up after\"", "kind": "request", "needs": []}
+{"text": "\"list globally installed npm packages\"", "kind": "request", "needs": []}
+{"text": "\"replace foo with bar in every .txt file here\"", "kind": "request", "needs": []}
+{"text": "\"search for the word \"TODO\" in all js files\"", "kind": "request", "needs": []}
+{"text": "\"find files with \"final\" in the name\"", "kind": "request", "needs": []}
+{"text": "\"create a file called \"meeting notes.txt\" with today's date in it\"", "kind": "request", "needs": []}
+{"text": "\"count how many times \"error\" appears in app.log\"", "kind": "request", "needs": []}
+{"text": "\"show the last 20 lines of /var/log/system.log\"", "kind": "request", "needs": []}
+{"text": "\"copy ~/Downloads/report.pdf to the desktop\"", "kind": "request", "needs": []}
+{"text": "\"how big is the node_modules folder\"", "kind": "request", "needs": []}
+{"text": "\"whats the difference between a.txt and b.txt\"", "kind": "request", "needs": []}
+{"text": "\"git show me who changed README.md last\"", "kind": "request", "needs": []}
+{"text": "\"git branches merged into main that I can delete\"", "kind": "request", "needs": []}
+{"text": "\"squash my last 3 commits into one\"", "kind": "request", "needs": []}
+{"text": "\"stash my changes, pull, then pop the stash\"", "kind": "request", "needs": []}
+{"text": "\"print the 2nd column of data.csv\"", "kind": "request", "needs": []}
+{"text": "\"extract archive.tar.gz into a folder named out\"", "kind": "request", "needs": []}
+{"text": "\"zip up the src directory without node_modules\"", "kind": "request", "needs": []}
+{"text": "\"show all environment variables that start with AWS_\"", "kind": "request", "needs": []}
+{"text": "\"print the value of $PATH one entry per line\"", "kind": "request", "needs": []}
+{"text": "\"add ~/bin to my $PATH\"", "kind": "request", "needs": []}
+{"text": "\"ping google 5 times\"", "kind": "request", "needs": []}
+{"text": "\"download https://example.com/file.zip and save it as f.zip\"", "kind": "request", "needs": []}
+{"text": "\"check if example.com:443 is reachable\"", "kind": "request", "needs": []}
+{"text": "\"flush dns cache\"", "kind": "request", "needs": []}
+{"text": "\"battery percentage\"", "kind": "request", "needs": []}
+{"text": "\"cpu temp?\"", "kind": "request", "needs": []}
+{"text": "\"how long has this mac been up\"", "kind": "request", "needs": []}
+{"text": "\"what does `chmod 755` do, and run it on deploy.sh\"", "kind": "request", "needs": []}
+{"text": "\"run `npm test` and save the output to test.log\"", "kind": "request", "needs": []}
+{"text": "\"list files and write them to list.txt, like ls > list.txt\"", "kind": "request", "needs": []}
+{"text": "\"show running processes | grep for node\"", "kind": "request", "needs": []}
+{"text": "\"run the build & then the tests; stop if the build fails\"", "kind": "request", "needs": []}
+{"text": "\"remove all files ending in ~ or .bak\"", "kind": "request", "needs": []}
+{"text": "\"delete everything in the tmp folder!\"", "kind": "request", "needs": []}
+{"text": "\"why is my disk full???\"", "kind": "request", "needs": []}
+{"text": "\"find all files larger than 100MB & sort them by size\"", "kind": "request", "needs": []}
+{"text": "\"what's the md5 of installer.dmg?\"", "kind": "request", "needs": []}
+{"text": "\"Make a backup copy of my .zshrc\"", "kind": "request", "needs": []}
+{"text": "\"which python am I using\"", "kind": "request", "needs": []}
+{"text": "\"lsit all the direcotries in here\"", "kind": "request", "needs": []}
+{"text": "\"serach for 'password' in my config files\"", "kind": "request", "needs": []}
+{"text": "\"show me disk usage by folder", "kind": "request", "needs": []}
+{"text": "\"what's listening on port 5432", "kind": "request", "needs": []}
+{"text": "\"find big files", "kind": "request", "needs": []}
+{"text": "\"git log for today", "kind": "request", "needs": []}
+{"text": "\"list all jpg files in ~/Pictures", "kind": "request", "needs": []}
+{"text": "\"how do I untar a .tgz file?", "kind": "request", "needs": []}
+{"text": "\"kill the process named node", "kind": "request", "needs": []}
+{"text": "\"rename *.txt to *.md", "kind": "request", "needs": []}
+{"text": "\"5 largest folders here", "kind": "request", "needs": []}
+{"text": "\"Show the current git branch", "kind": "request", "needs": []}

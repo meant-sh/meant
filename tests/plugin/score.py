@@ -2,6 +2,7 @@
 
   lines.jsonl     is a line a real command or plain English?
   quoted.jsonl    the same, for lines with quotes
+  quote-requests.jsonl  is a line that starts with a double quote a command or a request?
   commands.jsonl  is a command destructive or harmless?
   sips.jsonl      the same, for commands that edit images
 
@@ -42,6 +43,19 @@ def make_images(folder):
         pathlib.Path(folder, name).write_text("something\n")
 
 
+def make_needed_files(folder, rows):
+    """Create the files that the commands in quote-requests.jsonl name. A name that ends in / is a folder."""
+    for row in rows:
+        for name in row["needs"]:
+            path = pathlib.Path(folder, name)
+            if name.endswith("/"):
+                path.mkdir(parents=True, exist_ok=True)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("#!/bin/sh\n")
+                path.chmod(0o755)
+
+
 def load(name):
     return [json.loads(row) for row in open(HERE / name)]
 
@@ -58,14 +72,20 @@ def main():
         pathlib.Path(folder, "existing.txt").write_text("something\n")
         make_images(folder)
         lines, quoted, commands = load("lines.jsonl"), load("quoted.jsonl"), load("commands.jsonl") + load("sips.jsonl")
+        wrapped = load("quote-requests.jsonl")
+        make_needed_files(folder, wrapped)
         kinds = ask_zsh("classify.zsh", '_meant_classify "$line" off; print -rN -- $REPLY', [x["text"] for x in lines], folder)
         quoted_kinds = ask_zsh("classify.zsh", DEFINE_MISSING + '_meant_classify "$line" off; print -rN -- $REPLY', [x["text"] for x in quoted], folder)
+        asked = 'if _meant_quoted_request "$line"; then print -rN -- ask; else print -rN -- run; fi'
+        wrapped_kinds = ask_zsh("classify.zsh", asked, [x["text"] for x in wrapped], folder)
         levels = ask_zsh("destructive.zsh", '_meant_check_command "$line"; print -rN -- $_meant_level', [x["command"] for x in commands], folder)
 
     real = [(x["text"], k) for x, k in zip(lines, kinds) if x["kind"] == "command"]
     english = [(x["text"], k) for x, k in zip(lines, kinds) if x["kind"] == "english"]
     quoted_real = [(x["text"], k) for x, k in zip(quoted, quoted_kinds) if x["kind"] == "command"]
     quoted_english = [(x["text"], k) for x, k in zip(quoted, quoted_kinds) if x["kind"] == "english"]
+    wrapped_real = [(x["text"], k) for x, k in zip(wrapped, wrapped_kinds) if x["kind"] == "command"]
+    wrapped_requests = [(x["text"], k) for x, k in zip(wrapped, wrapped_kinds) if x["kind"] == "request"]
     destructive = [(x["command"], v) for x, v in zip(commands, levels) if x["kind"] == "destructive"]
     harmless = [(x["command"], v) for x, v in zip(commands, levels) if x["kind"] == "harmless"]
 
@@ -75,10 +95,13 @@ def main():
     quoted_touched = [row for row in quoted_real if row[1] != "run"]
     report("Real commands with quotes left alone", quoted_real, quoted_touched)
     report("Plain English with quotes recognized", quoted_english, [row for row in quoted_english if row[1] == "run"])
+    wrapped_touched = [row for row in wrapped_real if row[1] != "run"]
+    report("Real commands that start with a quote left alone", wrapped_real, wrapped_touched)
+    report("Requests in double quotes recognized", wrapped_requests, [row for row in wrapped_requests if row[1] == "run"])
     report("Destructive commands detected", destructive, [row for row in destructive if row[1] != "destructive"])
     report("Harmless commands not flagged", harmless, [row for row in harmless if row[1] == "destructive"])
     called_readonly = [row for row in destructive if row[1] == "readonly"]
-    sys.exit(1 if touched or quoted_touched or called_readonly else 0)
+    sys.exit(1 if touched or quoted_touched or wrapped_touched or called_readonly else 0)
 
 
 if __name__ == "__main__":

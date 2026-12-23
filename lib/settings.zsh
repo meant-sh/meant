@@ -113,7 +113,7 @@ _meant_value_help() {
   emulate -L zsh
   case "$1=$2" in
     ('meant automatic=on') REPLY='meant.sh helps by itself when a line is a typo or plain English. Valid commands still run right away.' ;;
-    ('meant automatic=off') REPLY='Start a line with "meant" or your own prefix to get help. Everything else runs as typed, including typos.' ;;
+    ('meant automatic=off') REPLY='Start a line with "meant" or your own prefix, or put it in double quotes, to get help. Everything else runs as typed, including typos.' ;;
     ('meant prefix=') REPLY='Type a short word, such as m, to use in place of "meant". Then start a line with it to ask for a command.' ;;
     ('meant prefix='*) REPLY="Start a line with it to ask for a command, such as \"$2 show me the last 5 commits\". \"meant\" keeps working too." ;;
     ('meant project_context=on') REPLY='The model gets short facts, such as "uses pnpm" and the names of your scripts. It never gets the contents of your files.' ;;

@@ -491,6 +491,14 @@ _meant_without_prefix() {
   REPLY=$reply[2]
 }
 
+# If the user asked for a command outright, set REPLY to the request. There are
+# two ways to ask: start the line with a prefix, as in `meant show me the
+# commits`, or put the whole line in double quotes, as in "show me the commits".
+_meant_asked_request() {
+  emulate -L zsh
+  _meant_without_prefix "$1" || _meant_quoted_request "$1"
+}
+
 # Let a line such as `m` or `m --version` run the meant command below. The name
 # only exists while that line runs, so it can't get in the way of a real command.
 _meant_lend_name() {
@@ -726,7 +734,7 @@ _meant_ask() {
   if [[ ! -x /usr/bin/perl ]]; then _meant_fail 'meant.sh needs Perl'; return; fi
 
   local request=$_meant_line
-  _meant_without_prefix "$_meant_line" && request=$REPLY
+  _meant_asked_request "$_meant_line" && request=$REPLY
   # Say what went wrong if this is another try.
   # The error output comes last, because it can have several lines.
   [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"$'\n'"${3:-}"
@@ -832,7 +840,7 @@ _meant_capture_correction() {
   [[ $_meant_state == suggested && $_meant_source == fm ]] && (( ! _meant_retry_offer )) || return 0
   [[ -z $_meant_correction_suggestion && $BUFFER != $_meant_suggestion ]] || return 0
   _meant_correction_suggestion=$_meant_suggestion
-  if _meant_without_prefix "$_meant_line"; then
+  if _meant_asked_request "$_meant_line"; then
     _meant_correction_request=$REPLY
   else
     _meant_correction_request=$_meant_line
@@ -867,6 +875,9 @@ _meant_plan() {
   local line=$1 auto_cd=$2 find_typo=${3:-_meant_fix_typo}
   # `meant` alone, or with one of its own options, runs like any command.
   if _meant_split_prefix "$line" && ! _meant_without_prefix "$line"; then REPLY=own; return; fi
+
+  # A request in double quotes always asks for help, in either mode.
+  if _meant_quoted_request "$line"; then REPLY=ask; return; fi
 
   # "meant ..." always asks for help, even if the rest is a valid command.
   local asked_for_help=0

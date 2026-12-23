@@ -299,6 +299,18 @@ def main():
     s.enter("meant show me the commits"); check("automatic = off still answers the prefix", s.wait("% echo five commits"), s)
     s.key("Enter"); check("and the suggestion runs", ran(s, "five commits"), s)
 
+    s = Shell()
+    s.enter('"show me the commits"'); ok = s.wait("% echo five commits"); check("a request in double quotes asks for a command", ok and 'was: "show me the commits"' in s.screen(), s)
+    s.key("Escape"); time.sleep(0.8); check("Esc keeps the quotes", s.screen().endswith('% "show me the commits"'), s)
+    s.key("C-u"); s.enter('"echo commits"'); check("quotes work around a valid command", s.wait("% echo five commits"), s)
+    s.key("Enter"); check("and the suggestion runs", ran(s, "five commits"), s)
+    s = Shell()
+    s.enter('"show me what\'s in the commits'); ok = s.wait("% echo five commits"); check("a missing closing quote still asks", ok and "dquote" not in s.screen(), s)
+    s = Shell()
+    s.enter('"echo" plain commits'); check("a command name in quotes runs as typed", ran(s, "plain commits") and "Enter to run" not in s.screen(), s)
+    s = Shell(config="[meant]\nautomatic = off\n")
+    s.enter('"show me the commits"'); check("automatic = off still answers quotes", s.wait("% echo five commits"), s)
+
     own = "[meant]\nautomatic = off\nprefix = m\n"
     s = Shell(config=own)
     s.enter("m show me the commits"); ok = s.wait("% echo five commits"); check("your own prefix asks for a command", ok and "was: m show me the commits" in s.screen(), s)
@@ -374,6 +386,8 @@ def main():
     check("a request is not cyan if Enter would run it as typed", CYAN not in s.colors(), s)
     s.key("C-u"); s.type("meant the last 5 commits"); time.sleep(0.3)
     check("but is cyan with the prefix", CYAN in s.colors(), s)
+    s.key("C-u"); s.type('"the last 5 commits"'); time.sleep(0.3)
+    check("and in double quotes", CYAN in s.colors(), s)
     s = Shell(config="[meant]\nprefix = ls\n"); s.type("ls show me files"); time.sleep(0.3); s.key("C-u"); s.enter("echo plain")
     check("typing a taken prefix without running it gives no warning", ran(s, "plain") and "can't be your prefix" not in s.screen(), s)
 

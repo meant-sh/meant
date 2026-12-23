@@ -58,7 +58,9 @@ To change how meant.sh works, run `meant settings`.
 
 To skip meant.sh for one line, start the line with `\`.
 
-If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and start a line with `meant` when you want a command. You can also [choose a shorter word](docs/CONFIGURATION.md#using-your-own-prefix), such as `m`.
+To make sure a line goes to the model, put it in double quotes, as in `"what changed today"`. Without the quotes, that line runs the `what` command. See [Asking for a command outright](docs/CONFIGURATION.md#asking-for-a-command-outright).
+
+If you'd rather ask for help than have meant.sh check every line, [turn off automatic help](docs/CONFIGURATION.md#asking-for-help-only-when-you-want-it) and put a line in double quotes or start it with `meant` when you want a command. You can also [choose a shorter word](docs/CONFIGURATION.md#using-your-own-prefix), such as `m`.
 
 > [!IMPORTANT]
 > Read every command before you run it. The model makes mistakes, and meant.sh can't detect every destructive command. See [how accurate it is](docs/TRD.md#how-accurate-it-is).
