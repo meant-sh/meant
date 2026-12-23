@@ -1,5 +1,7 @@
 ---
 status: unknown
+latest_outcome: unknown
+latest_assessed: unknown
 evidence: unknown
 experiment_date: unknown
 documented_date: unknown

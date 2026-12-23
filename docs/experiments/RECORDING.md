@@ -31,6 +31,8 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | Key | What to write |
 | --- | --- |
 | `status` | One of the [status values](#status-values). |
+| `latest_outcome` | The outcome of the most recent assessment. Copy it from the last entry in `assessments`. |
+| `latest_assessed` | The date of that assessment. Copy it from the same entry. |
 | `evidence` | One of the [evidence levels](#evidence-levels). |
 | `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
 | `documented_date` | The day the record was written. |
@@ -52,6 +54,8 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 An assessment applies a rule to the experiment's results and gives an outcome. Every record has at least one, made when the experiment was recorded. If evaluation rules change later, the same saved results can be assessed again under the revised rule. A different coding agent, model and provider can make each assessment.
 
 Add one entry to the `assessments` list for each assessment. Put new entries at the end, and never change or remove an earlier entry. No entry is the final word. The last entry is the latest assessment, and the earlier ones stay as its history.
+
+The top-level `latest_outcome` and `latest_assessed` keys repeat the outcome and date of the last entry, so a reader sees where the record stands before the list. Update both every time you add an entry. They must always match the last entry.
 
 | Key in an entry | What to write |
 | --- | --- |

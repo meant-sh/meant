@@ -1,5 +1,7 @@
 ---
 status: dropped
+latest_outcome: blocked
+latest_assessed: 2026-12-22
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22

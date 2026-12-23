@@ -1,5 +1,7 @@
 ---
 status: dropped
+latest_outcome: failed
+latest_assessed: 2026-12-22
 evidence: development
 experiment_date: 2026-12-20
 documented_date: 2026-12-22
