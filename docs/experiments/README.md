@@ -4,7 +4,7 @@ This log records what we tried, the evidence we gathered, the outcome, and the c
 
 ## Find your way around
 
-- The [index](#index) lists what is in the product, what was tried and is not, and what nobody has tested yet.
+- The [index](#index) lists what was approved for the product, what was tried and not approved, and what nobody has tested yet.
 - The [ideas we have not tried yet](IDEAS.md) may already hold a plan for your idea.
 - The [ideas dropped before this log](#ideas-dropped-before-this-log) were tested earlier and have no records here.
 - [Recording an experiment](RECORDING.md) says where a record goes and what its frontmatter holds.
@@ -15,10 +15,10 @@ To run or record an experiment, follow the [record-experiment skill](../../.agen
 
 ## Index
 
-The index has three parts, so you can see what is in the product without opening a record:
+The index has three parts, so you can see what was approved without opening a record:
 
-- [In the product](#in-the-product): changes the owner approved and shipped.
-- [Tried and not in the product](#tried-and-not-in-the-product): experiments that ran and shipped nothing.
+- [Approved for the product](#approved-for-the-product): changes the owner approved. A change can be approved before it is built, so the last column says whether it is in the code yet.
+- [Tried and not approved](#tried-and-not-approved): experiments that ran, where the owner did not approve the change.
 - [Not tested yet](#not-tested-yet): ideas nobody has run.
 
 The first two tables are newest first. The "Thread" column names the line of work an experiment belongs to, such as `Stronger model`. Experiments in the same thread built on one another, so read them together.
@@ -29,13 +29,13 @@ The "Test" column gives three things:
 - The [evidence level](RECORDING.md#evidence-levels) of the cases.
 - The latest reassessment, if there is one. A reassessment is a dated review of the same saved results under a revised general rule. It does not change the original outcome. See [when evaluation rules change](../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
 
-### In the product
+### Approved for the product
 
 | Experiment | Thread | What was tried | Test | What happened |
 | --- | --- | --- | --- | --- |
 | [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | Retry | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `failed`, `fresh-confirmation`. [Reassessed 2026-12-23: `passed`](2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known, in `d2992f8`. |
 
-### Tried and not in the product
+### Tried and not approved
 
 Not every row here is a dead end. If the last column says the work continues, the next step is under [not tested yet](#not-tested-yet).
 
