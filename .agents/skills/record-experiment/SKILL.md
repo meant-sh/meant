@@ -41,6 +41,20 @@ Note the test environment on the day of the run: the exact tested model, the ope
 9. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
 10. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
+### When evaluation rules change
+
+Use a reassessment only to reinterpret the same saved evidence. New cases, new grades, or another model run require a new dated experiment record.
+
+1. Keep the original frontmatter `outcome` and the original results unchanged.
+2. Add a `Reassessments` section if the record does not have one. Append a dated subsection for each reassessment rather than replacing earlier ones.
+3. Name the reviewer and link the exact revision of the general evaluation rule. Explain why that rule fits the class of change. Do not tailor a rule to the desired result.
+4. Identify the reused cases, answers, and grades. Link the per-case results and include evidence hashes where available. Recompute from those artifacts without changing them.
+5. Set the reassessment outcome to `passed`, `failed`, or `inconclusive`. Use `inconclusive` when the saved evidence cannot answer part of the revised rule.
+6. Give a separate recommendation and record the owner's decision. Keep product `status` separate from both outcomes.
+7. Update the index's latest-reassessment column with the date, outcome, and a link to the dated subsection. Reassess comparable experiments when practical, including shipped changes.
+
+Follow the [evaluate-experiment skill](../evaluate-experiment/SKILL.md#when-evaluation-rules-change) to judge the revised rule.
+
 ### Before finishing
 
 Add the new record at the top of the index table for its status, so each table stays newest first. If the idea was in the list of ideas not tried yet, remove it from that list. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
@@ -58,3 +72,5 @@ Add the new record at the top of the index table for its status, so each table s
 | Using the outcome to say whether a change shipped | Set `status` for that. A change can ship with a `failed` outcome if the owner decides so, and the summary says why. |
 | Treating a `failed` outcome as the decision to drop a change | Use the [evaluate-experiment skill](../evaluate-experiment/SKILL.md) to make a separate recommendation, and ask the owner. |
 | Reporting that a change failed without saying why | Break down the wrong answers and say which ones the change could have reached. |
+| Replacing an original outcome when evaluation rules change | Append a dated reassessment and update the index's latest-reassessment column. |
+| Regrading or collecting new data as a reassessment | Create a new experiment record when the evidence changes. |

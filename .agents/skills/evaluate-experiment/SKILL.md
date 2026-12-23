@@ -1,6 +1,6 @@
 ---
 name: evaluate-experiment
-description: Use when setting the rule an experiment must meet before it runs, judging experiment results, recommending whether to ship or drop a change, or reviewing an earlier ship or drop decision
+description: Use when setting the rule an experiment must meet before it runs, judging experiment results, recommending whether to ship or drop a change, reviewing an earlier ship or drop decision, or reassessing saved results when evaluation rules change
 ---
 
 # Evaluate an experiment
@@ -74,6 +74,18 @@ Development cases can't confirm that a change helps. For a large gain on develop
 3. If your recommendation differs from what was decided, tell the owner what differs and why.
 4. If the owner changes the decision, follow the [record-experiment skill](../record-experiment/SKILL.md). Update the status of the old record, or add a new dated record for a new run.
 
+## When evaluation rules change
+
+Reassess saved results without rewriting the original outcome. A reassessment answers a new evaluation question with the same evidence. It is not a new experiment.
+
+1. Choose a general rule for that class of change, not a rule tailored to the result you want. Link the exact rule revision and explain why it fits better than the original.
+2. Reuse the original cases, answers, and grades. Cite the per-case results and evidence hashes where available. Do not change grades or collect new data. New cases or another model run require a new dated experiment record.
+3. Apply the revised rule to the saved evidence. If that evidence cannot answer part of the new rule, set the reassessment to `inconclusive` rather than guessing.
+4. Keep the original `outcome` unchanged. Append a dated reassessment to the same record with the reviewer, exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Update the index's latest-reassessment column.
+5. Reassess comparable experiments when practical, including shipped changes. Product status remains separate from both outcomes.
+
+Repeated reassessments form an append-only history. A later reassessment can supersede the current recommendation, but it cannot erase earlier judgments.
+
 ## Common mistakes
 
 | Mistake | Correction |
@@ -86,3 +98,5 @@ Development cases can't confirm that a change helps. For a large gain on develop
 | Keeping a change because it passed, although the gain is a few cases and it adds code | Recommend dropping it. |
 | Reporting a gain without saying what it costs the user | State seconds per answer, setup and added code beside the gain. |
 | Leaving a large gain with no next step | Add the next step to the ideas not tried yet. |
+| Rewriting an original outcome after rules change | Append a dated reassessment and keep the original outcome unchanged. |
+| Choosing a revised rule because it makes a candidate pass | Use a general rule for that class of change and link its exact revision. |

@@ -53,6 +53,10 @@ Show at least one real case: the request, the reference command, and what each s
 
 Link the per-case results table. See [how to save per-case results](../README.md#when-you-save-per-case-results).
 
+## Reassessments
+
+For a new experiment, write `none`. If evaluation rules change later, replace this with dated reassessments. Do not change the original outcome. See [when evaluation rules change](../../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
+
 ## What we learned
 
 Explain why the result came out this way. Break the baseline's wrong answers down by kind, and say which of them the change could have reached. This tells the next person where a fix could come from.
