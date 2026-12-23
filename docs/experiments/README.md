@@ -22,6 +22,7 @@ For a reattempt, add another dated directory and link earlier attempts. Add new 
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: Stable wrong answers](2026-12-22-stable-wrong-answers/README.md) | Five samples per wrong answer, then full-cookbook classification as no relevant entry, relevant but unselected, or selected but ignored | `not-retained` | `development` | Selected but ignored was largest. Coverage gaps were concentrated in missing `git -C`; no app or cookbook change was made. |
 | [2026-12-22: Hide destructive examples](2026-12-22-hide-destructive-examples/README.md) | Built-in cookbook commands classified as destructive were hidden when request intent was `keeps`, with intent read before example selection | `not-retained` | `development` | The corrected broad gate failed and the focused gate passed. App unchanged. Retry only with process-safe fresh confirmation and better intent alignment. |
 | [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
 | [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair/README.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
@@ -41,14 +42,6 @@ If you test one of them again, add a record here and link it from that list.
 Nobody has tested these. They are here so the reasoning is not lost, and so two people don't plan the same experiment separately. Each one came from the answers saved for the [sampled answers experiment](2026-12-22-sampled-answers/README.md): 300 blind requests, of which the greedy answer got 89 wrong and 10 harmful. The counts below come from one reader's look at those answers on 2026-12-22, with the grades in view. Treat them as reasons to run a test, not as results.
 
 When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index) and remove it from this list. Add new ideas at the end, with the evidence that suggests them and a first step.
-
-### Find out why the stable wrong answers are wrong
-
-About 45% of the wrong answers were identical in all five samples, so the model reliably lacks a pattern. Examples are a CSV request answered with `awk` that splits on spaces, a list where the request asked for a count, and a missing `-mindepth` or `-maxdepth`.
-
-- Try: for each wrong answer, check whether a relevant example was among the 8 in the prompt. Sort the wrong answers into three groups: no relevant entry in the cookbook, a relevant entry that was not chosen, and a relevant entry that was chosen and ignored.
-- Expect: the largest group says where to work. The first calls for more entries, the second for better matching, the third for a stronger model.
-- Then: have a separate agent write entries for the kinds of failure in the first group, not for the test requests themselves, and score them on a fresh blind set. Count how often a new entry enters the prompt of an unrelated request, because [adding curl entries](https://github.com/meant-sh/meant/commit/b88ed3b) changed 9 of 200 unrelated answers.
 
 ### Run a stronger model on the requests we already have
 
