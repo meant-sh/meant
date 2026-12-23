@@ -8,14 +8,22 @@ Start with the [index](#index) and the [ideas dropped before this log](#ideas-dr
 
 Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
-Copy [the template](TEMPLATE.md) into a new dated record for each experiment. For a reattempt, add another dated record and link earlier attempts. Add new records at the top of the index so it stays newest first.
+Each experiment has its own directory, named `YYYY-MM-DD-short-hypothesis` after the day it ran. The record is the `README.md` inside it, so GitHub shows the record when you open the directory. Other committed files for the experiment go in the same directory, such as its per-case results.
+
+For a new experiment, copy the [template directory](TEMPLATE/README.md):
+
+```sh
+cp -R docs/experiments/TEMPLATE docs/experiments/YYYY-MM-DD-short-hypothesis
+```
+
+For a reattempt, add another dated directory and link earlier attempts. Add new records at the top of the index so it stays newest first.
 
 ## Index
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
-| [2026-12-22: Sampled answers](2026-12-22-sampled-answers.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
-| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
+| [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
+| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair/README.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
 
 ## Ideas dropped before this log
 
@@ -38,7 +46,7 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
 | `documented_date` | The day the record was written. |
 | `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
-| `related` | File names of earlier records for the same hypothesis, or `none`. |
+| `related` | Directory names of earlier records for the same hypothesis, or `none`. |
 | `tested_provider` | The provider whose answers were measured, such as `fm`. |
 | `tested_model` | The exact model behind that provider. For `fm`, use the name that `fm models` prints beside `system`, such as `AFM 3 Core Advanced`. For a remote provider, use the model ID. |
 | `tested_os` | The operating system the tested provider ran on, with its build, such as `macOS 27.3 (26C62)`. `sw_vers` prints both. Write `none` for a remote provider. |
@@ -67,7 +75,7 @@ For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.c
 
 ## When you save per-case results
 
-Commit a table of per-case results beside the record, so the counts can be checked after the local artifacts are gone. Give it the record's file name with `-cases.tsv` in place of `.md`. GitHub shows a `.tsv` file as a table.
+Commit a table of per-case results in the experiment's directory, so the counts can be checked after the local artifacts are gone. Name it `cases.tsv`. GitHub shows a `.tsv` file as a table.
 
 Use one row for each request and these tab-separated columns:
 
@@ -83,7 +91,7 @@ If the experiment needs another column, add it after these and say in the record
 
 Never put request text, reference commands or generated commands in the table. Committed requests can leak into later work and stop a set from being a fair test. Write the table only after grading is finished, because it shows which side was the baseline.
 
-See the [semantic command repair table](2026-12-20-semantic-command-repair-cases.tsv) for an example.
+See the [semantic command repair table](2026-12-20-semantic-command-repair/cases.tsv) for an example.
 
 ## Outcome and evidence values
 

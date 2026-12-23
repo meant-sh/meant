@@ -125,7 +125,7 @@ Keep local request sets, baseline helper copies, generated model outputs, blinde
 
 ## Sampling harness
 
-The [sampled answers experiment](../docs/experiments/2026-12-22-sampled-answers.md) asked `fm` for several sampled answers to each request and compared them with the greedy answer that meant.sh shows. Its tools are kept for similar experiments:
+The [sampled answers experiment](../docs/experiments/2026-12-22-sampled-answers/README.md) asked `fm` for several sampled answers to each request and compared them with the greedy answer that meant.sh shows. Its tools are kept for similar experiments:
 
 - `sampling/sample.py` collects one greedy answer and five sampled answers for each request. It writes private results and a grading file that lists each request's distinct commands in random order. It never runs a command.
 - `sampling/score.py` joins blinded grades to the private results. It reports how a vote among the samples compares with the greedy answer, and how well disagreement among the samples predicts a wrong greedy answer.

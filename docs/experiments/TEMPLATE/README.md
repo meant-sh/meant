@@ -50,7 +50,7 @@ Give each number once, in a table. Use the text around the table for what the ta
 
 Show at least one real case: the request, the reference command, and what each side returned.
 
-Link the per-case results table. See [how to save per-case results](README.md#when-you-save-per-case-results).
+Link the per-case results table. See [how to save per-case results](../README.md#when-you-save-per-case-results).
 
 ## What we learned
 
@@ -74,4 +74,4 @@ Provide the exact setup and commands, fixed revisions, dataset locations, and ar
 
 ## Provenance
 
-Say who did what: who wrote the cases, who graded them, what was withheld from authors or graders, and who added anything to this record later. Keep all structured metadata in the frontmatter and do not repeat it here. See [how to fill in the frontmatter](README.md#when-you-fill-in-the-frontmatter).
+Say who did what: who wrote the cases, who graded them, what was withheld from authors or graders, and who added anything to this record later. Keep all structured metadata in the frontmatter and do not repeat it here. See [how to fill in the frontmatter](../README.md#when-you-fill-in-the-frontmatter).

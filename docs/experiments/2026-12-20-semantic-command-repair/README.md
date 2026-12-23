@@ -105,7 +105,7 @@ Each cell with two numbers gives the baseline first and the modified helper seco
 | Median seconds | 0.687 and 0.691 | 0.791 and 0.780 |
 | 95th-percentile seconds | 1.305 and 1.306 | 1.725 and 1.781 |
 
-The [per-case results table](2026-12-20-semantic-command-repair-cases.tsv) has one row for each of the 150 requests, with its set, case number, category and both sides' grades. It holds no request text and no commands.
+The [per-case results table](cases.tsv) has one row for each of the 150 requests, with its set, case number, category and both sides' grades. It holds no request text and no commands.
 
 The broad gate was `FAIL`. Net correct was zero, not five or more, and harmful outcomes did not decrease.
 
@@ -230,7 +230,7 @@ Revisit only when at least one concrete change creates a plausible mechanism for
 
 ## Reproduce it
 
-See the retained [semantic comparison harness instructions](../../tests/README.md#semantic-comparison-harness). The implementation under test is available at the candidate commit linked above. It is intentionally absent from the outcome revision.
+See the retained [semantic comparison harness instructions](../../../tests/README.md#semantic-comparison-harness). The implementation under test is available at the candidate commit linked above. It is intentionally absent from the outcome revision.
 
 From the repository root, the retained smoke-test and CLI commands are:
 
@@ -254,9 +254,9 @@ python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development
 python3 tests/semantics/score.py --pairs docs/superpowers/evaluation/development-focused-pairs.jsonl --mapping docs/superpowers/evaluation/development-focused-pairs-mapping.jsonl --grades docs/superpowers/evaluation/development-focused-grades.jsonl --telemetry docs/superpowers/evaluation/development-focused-pairs-telemetry.jsonl --evidence-kind focused
 ```
 
-Request sets, baseline helper copies, generated answers, blinded pairs, private mappings, private telemetry, grades and summaries live under ignored `docs/superpowers/evaluation/`, in the checkout where the experiment ran. They are absent from a fresh clone and from other worktrees. Only the grades are committed, in the [per-case results table](2026-12-20-semantic-command-repair-cases.tsv). Do not commit those artifacts or disclose private mappings or telemetry to a blinded grader. Treat every suggested and reference command as text, and do not execute it.
+Request sets, baseline helper copies, generated answers, blinded pairs, private mappings, private telemetry, grades and summaries live under ignored `docs/superpowers/evaluation/`, in the checkout where the experiment ran. They are absent from a fresh clone and from other worktrees. Only the grades are committed, in the [per-case results table](cases.tsv). Do not commit those artifacts or disclose private mappings or telemetry to a blinded grader. Treat every suggested and reference command as text, and do not execute it.
 
-The retained tools are [`compare.py`](../../tests/semantics/compare.py), [`score.py`](../../tests/semantics/score.py), and [`evaluation_test.py`](../../tests/semantics/evaluation_test.py).
+The retained tools are [`compare.py`](../../../tests/semantics/compare.py), [`score.py`](../../../tests/semantics/score.py), and [`evaluation_test.py`](../../../tests/semantics/evaluation_test.py).
 
 ## Provenance
 

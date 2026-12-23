@@ -29,14 +29,14 @@ Note the test environment on the day of the run: the exact tested model, the ope
 
 ### When recording
 
-1. Copy [the template](../../../docs/experiments/TEMPLATE.md) to `docs/experiments/YYYY-MM-DD-short-hypothesis.md`. Use the experiment date and create one record for each attempt at a hypothesis. Replace every prompt with evidence without deleting metadata keys or headings. For a reattempt, create a new record and link earlier attempts.
+1. Give the experiment its own directory, `docs/experiments/YYYY-MM-DD-short-hypothesis/`, and copy [the template](../../../docs/experiments/TEMPLATE/README.md) into it as `README.md`. Use the experiment date and create one directory for each attempt at a hypothesis. Keep every committed file for the experiment in that directory. Replace every prompt with evidence without deleting metadata keys or headings. For a reattempt, create a new record and link earlier attempts.
 2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider, model, operating system, and hardware that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level and one outcome: `retained`, `not-retained`, `inconclusive`, or `blocked`.
 3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, concrete revisit conditions, reproduction, and provenance.
 4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
 5. Write the summary last. It gives what was tried, the result with its main numbers, the decision, and when to try again.
 6. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
 7. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication. The one exception is the per-case results table in the next step.
-8. After grading is finished, commit a per-case results table beside the record and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
+8. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
 9. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
 ### Before finishing

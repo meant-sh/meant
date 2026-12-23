@@ -368,7 +368,7 @@ These ideas were tested and dropped because they did not help:
 - A line in the instructions about one tool, such as "Always give sips an --out file". `fm` applied it to everything. It changed 162 of 336 answers, such as `git push -u origin HEAD --out staging`. Fix mistakes like this in the cookbook or the checks instead.
 - Asking `fm` whether a command or its description matches the request, to show a hint. The best version flagged 39 of 59 wrong commands, but also 21 of 59 right ones. Most commands are right, so more than half of the hints would be false alarms.
 - Using a cookbook command directly when a request nearly matches. Only 7 of 160 test requests matched, and `fm` already got all of them right.
-- [Semantic command repair](experiments/2026-12-20-semantic-command-repair.md), which checked the suggested command against the request and allowed one retry only when it fixed a problem without introducing another. On 150 new requests it fixed none of the wrong answers. These were development sets, not a general accuracy score.
+- [Semantic command repair](experiments/2026-12-20-semantic-command-repair/README.md), which checked the suggested command against the request and allowed one retry only when it fixed a problem without introducing another. On 150 new requests it fixed none of the wrong answers. These were development sets, not a general accuracy score.
 
 Newer experiments have a record in the [experiment log](experiments/README.md). Check the log and this list before you test an idea, and add a record when you do.
 

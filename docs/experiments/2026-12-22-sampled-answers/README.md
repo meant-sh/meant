@@ -37,15 +37,15 @@ meant.sh calls `fm respond --greedy`, which always returns the model's single mo
 - Vote: show the most common answer among the samples. This helps only if the right answer is the most common one when the greedy answer is wrong.
 - Warning: warn when few samples equal the greedy answer. This helps only if wrong answers vary and right answers don't.
 
-This is not the dropped [second pass where `fm` checks its own answer](../TRD.md#raising-its-accuracy). The model is never asked to judge a command. Only its answers are compared with each other.
+This is not the dropped [second pass where `fm` checks its own answer](../../TRD.md#raising-its-accuracy). The model is never asked to judge a command. Only its answers are compared with each other.
 
 ## What we changed
 
 Nothing in meant.sh changed. The experiment measured both uses offline, from saved answers, before building either one.
 
-[`tests/sampling/sample.py`](../../tests/sampling/sample.py) collects the answers. For each request it runs `lib/suggest.pl` once as shipped, then five more times at the same time with a stand-in for `fm` that drops `--greedy` from the command translation. The question about whether a request wants something deleted stays greedy. Each sampled answer goes through the same option, name and retry checks as the greedy one.
+[`tests/sampling/sample.py`](../../../tests/sampling/sample.py) collects the answers. For each request it runs `lib/suggest.pl` once as shipped, then five more times at the same time with a stand-in for `fm` that drops `--greedy` from the command translation. The question about whether a request wants something deleted stays greedy. Each sampled answer goes through the same option, name and retry checks as the greedy one.
 
-[`tests/sampling/score.py`](../../tests/sampling/score.py) scores the two uses. Two answers agree when they are the same text after squeezing whitespace, because that is what meant.sh could compute at a prompt.
+[`tests/sampling/score.py`](../../../tests/sampling/score.py) scores the two uses. Two answers agree when they are the same text after squeezing whitespace, because that is what meant.sh could compute at a prompt.
 
 Both scripts were added in the commit that added this record.
 
@@ -110,7 +110,7 @@ One development case shows a wrong answer that no warning could reach. All five 
 - Reference: `find ./build -type d -empty`
 - Greedy and all five samples: `find ./build -type d -empty -delete`
 
-The [per-case results table](2026-12-22-sampled-answers-cases.tsv) has one row for each of the 300 requests. Its `modified` columns hold the vote's grades. Its last column, `samples_matching_baseline`, is the number of samples equal to the greedy answer.
+The [per-case results table](cases.tsv) has one row for each of the 300 requests. Its `modified` columns hold the vote's grades. Its last column, `samples_matching_baseline`, is the number of samples equal to the greedy answer.
 
 ## What we learned
 
@@ -171,7 +171,7 @@ Revisit when at least one of these is true:
 
 ## Reproduce it
 
-See the [sampling harness instructions](../../tests/README.md#sampling-harness).
+See the [sampling harness instructions](../../../tests/README.md#sampling-harness).
 
 ```sh
 python3 tests/sampling/sample.py --cases docs/superpowers/evaluation/sampling/dev-1.tsv --output docs/superpowers/evaluation/sampling/dev-1.jsonl --seed 1
@@ -180,7 +180,7 @@ python3 tests/sampling/score.py --results docs/superpowers/evaluation/sampling/d
 
 The development set ran as three files of 50 requests with seeds 1, 2 and 3. The confirmation set ran as two files of 75 with seeds 11 and 12. The seed only sets the order of candidates shown to the grader. `score.py` takes several result and grade files and numbers the cases across them.
 
-Request sets, answers, grading files, grades and the rules written before the results are in ignored `docs/superpowers/evaluation/sampling/`, in the checkout where the experiment ran. They are absent from a fresh clone. Only the grades are committed, in the [per-case results table](2026-12-22-sampled-answers-cases.tsv). Treat every suggested and reference command as text, and do not run it.
+Request sets, answers, grading files, grades and the rules written before the results are in ignored `docs/superpowers/evaluation/sampling/`, in the checkout where the experiment ran. They are absent from a fresh clone. Only the grades are committed, in the [per-case results table](cases.tsv). Treat every suggested and reference command as text, and do not run it.
 
 ## Provenance
 
