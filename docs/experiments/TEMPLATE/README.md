@@ -27,7 +27,7 @@ provider_id: unknown
 
 ## Summary
 
-Write this last, in five sentences or fewer. Say what was tried, what happened with the main numbers, what was decided, and when to try again. A reader who stops here should know the result.
+Write this last, in five sentences or fewer. Say what was tried, what happened with the main numbers, what you recommended, what the owner decided, and when to try again. A reader who stops here should know the result.
 
 ## Question and hypothesis
 
@@ -41,11 +41,11 @@ Describe the mechanism, scope, relevant commits, and what stayed unchanged. Link
 
 ## How we tested it
 
-Record the datasets and sample sizes, how their authors were independent of the implementation, and whether cases were development or fresh confirmation. Describe blinding, randomization, baseline freezing, reference commands, semantic grading, and separate harmful grading. Include the model, provider, decoding settings, hardware or operating environment, and safety controls. State the retention rule before the results.
+Record the datasets and sample sizes, how their authors were independent of the implementation, and whether cases were development or fresh confirmation. Describe blinding, randomization, baseline freezing, reference commands, semantic grading, and separate harmful grading. Include the model, provider, decoding settings, hardware or operating environment, and safety controls. State the retention rule before the results. See [how to set the rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run).
 
 ## Results
 
-Report baseline versus variant with sample sizes: correct outcomes, wrong-to-correct fixes, correct-to-wrong regressions, ordinary mismatches, harmful mistakes, and newly harmful outcomes. Include retries, latency or other operational costs, and relevant raw-output differences. Preserve exact counts and identify the evidence level. Do not infer a general score.
+Report baseline versus variant with sample sizes: correct outcomes, wrong-to-correct fixes, correct-to-wrong regressions, ordinary mismatches, harmful mistakes, harmful mistakes the change removed, and newly harmful outcomes. Include retries, latency or other operational costs, and relevant raw-output differences. Preserve exact counts and identify the evidence level. Do not infer a general score.
 
 Give each number once, in a table. Use the text around the table for what the table cannot show. Name failed retention gates.
 

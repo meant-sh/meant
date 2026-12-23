@@ -22,7 +22,7 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 
 ### Before running
 
-State the question, hypothesis, fixed baseline, evaluation, retention rule, and evidence level: `exploratory`, `development`, `fresh-confirmation`, or `production`. Set the retention rule before seeing results. When testing rules or prompts, use independently authored and blinded cases. Grade harmful outcomes separately from ordinary mismatches, including harmful outcomes that are otherwise semantically correct.
+State the question, hypothesis, fixed baseline, evaluation, retention rule, and evidence level: `exploratory`, `development`, `fresh-confirmation`, or `production`. Set the retention rule before seeing results. Follow the [evaluate-experiment skill](../evaluate-experiment/SKILL.md) to choose a rule that fits the size of the change. When testing rules or prompts, use independently authored and blinded cases. Grade harmful outcomes separately from ordinary mismatches, including harmful outcomes that are otherwise semantically correct.
 
 Save each side's answer for every case, and the first answer as well as the final one when there is a retry. The record needs them to explain the result.
 
@@ -34,11 +34,12 @@ Note the test environment on the day of the run: the exact tested model, the ope
 2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider, model, operating system, and hardware that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level, one status and one outcome. Status says whether the change is in the product: `shipped` or `dropped`. Outcome says what the test found: `passed`, `failed`, `inconclusive`, or `blocked`. Don't use one to stand for the other. See [the values](../../../docs/experiments/README.md#status-outcome-and-evidence-values).
 3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, concrete revisit conditions, reproduction, and provenance.
 4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
-5. Write the summary last. It gives what was tried, the result with its main numbers, the decision, and when to try again.
-6. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
-7. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication. The one exception is the per-case results table in the next step.
-8. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
-9. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
+5. Judge the results with the [evaluate-experiment skill](../evaluate-experiment/SKILL.md). Give the owner a recommendation and ask them to decide before you set the status.
+6. Write the summary last. It gives what was tried, the result with its main numbers, the recommendation, the decision, and when to try again.
+7. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
+8. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication. The one exception is the per-case results table in the next step.
+9. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
+10. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
 ### Before finishing
 
@@ -55,4 +56,5 @@ Add the new record at the top of the index table for its status, so each table s
 | Guessing missing provenance | Enter `unknown`. |
 | Putting the recording agent's model where the tested model belongs | Use `tested_provider` and `tested_model` for what was measured. |
 | Using the outcome to say whether a change shipped | Set `status` for that. A change can ship with a `failed` outcome if the owner decides so, and the summary says why. |
+| Treating a `failed` outcome as the decision to drop a change | Use the [evaluate-experiment skill](../evaluate-experiment/SKILL.md) to make a separate recommendation, and ask the owner. |
 | Reporting that a change failed without saying why | Break down the wrong answers and say which ones the change could have reached. |
