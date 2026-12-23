@@ -133,6 +133,8 @@ _meant_correction_is_clear() {
 # Runs when a new prompt appears. Offers another try if a suggestion just failed.
 _meant_line_init() {
   emulate -L zsh
+  _meant_forget_highlight
+  _meant_keep_highlight_last
   if [[ -z $BUFFER && -n $_meant_pending_request && -n $_meant_pending_command ]]; then
     # Sensitive-looking input, malformed output, and helper errors all fail closed.
     if ! _meant_correction_is_clear; then
@@ -223,6 +225,88 @@ _meant_draw_note() {
     [[ $parts[3] == default ]] && continue
     region_highlight+=("$(( $#BUFFER + parts[1] )) $(( $#BUFFER + parts[2] )) $parts[3] memo=meant")
   done
+}
+
+# ---- Highlighting requests ----------------------------------------------------
+
+# Syntax highlighters mark the first word of a request such as "the last 5
+# commits" as a mistake, because it is not a command. That looks like something
+# is wrong when it isn't. So a line that Enter will send to the model gets one
+# color of its own, which also shows what Enter will do before it is pressed.
+
+typeset -g _meant_request_style='fg=cyan'
+typeset -g _meant_checked_line=''          # the line the answer below is for
+typeset -gi _meant_checked_is_request=0    # 1 if Enter would ask the model about it
+typeset -gA _meant_typo_memo               # see _meant_find_typo_again
+
+# True unless the user turned the color off.
+_meant_highlights_requests() { _meant_setting meant highlight; [[ $REPLY != off ]] }
+
+# Forget what was worked out for the last prompt. A `cd` or a newly installed
+# command can change the answer for the same line.
+_meant_forget_highlight() {
+  _meant_checked_line='' _meant_checked_is_request=0 _meant_typo_memo=()
+}
+
+# The same as _meant_fix_typo, for the highlighter. Finding a typo can take
+# 50 ms, which is too slow to repeat on every key. The answer only depends on
+# the first word and on whether the line has a space in it, so remember it for
+# the rest of this prompt.
+_meant_find_typo_again() {
+  emulate -L zsh
+  local line=$1 word key fixed
+  _meant_first_word $line || return 1
+  word=$REPLY key=$REPLY
+  [[ $line == *[[:space:]]* ]] && key+=' '
+  if (( ! $+_meant_typo_memo[$key] )); then
+    fixed=''
+    # The fixed line starts with the fixed word.
+    _meant_fix_typo $line && _meant_first_word $REPLY && fixed=$REPLY
+    _meant_typo_memo[$key]=$fixed
+  fi
+  fixed=$_meant_typo_memo[$key]
+  [[ -n $fixed ]] || return 1
+  REPLY=${line/$word/$fixed}
+}
+
+# Runs before every redraw, so it only does real work when the line changed.
+_meant_highlight_request() {
+  # `emulate` resets the user's options, so read this one first.
+  local auto_cd=$options[autocd]
+  emulate -L zsh
+  region_highlight=(${region_highlight:#*memo=meant-request})
+  # Always succeed. A failing hook stops the hooks of other plugins from running.
+  [[ $CONTEXT == start && -z $NO_COLOR ]] || return 0
+  _meant_is_disabled && return 0
+  # Enter doesn't ask the model about these lines. It runs a suggestion, or a
+  # line that the model just failed on, as it is.
+  [[ $_meant_state == suggested ]] && return 0
+  [[ $_meant_state == failed && $BUFFER == $_meant_line ]] && return 0
+  if [[ $BUFFER != $_meant_checked_line ]]; then
+    _meant_checked_line=$BUFFER _meant_checked_is_request=0
+    if _meant_highlights_requests; then
+      # _meant_split_prefix notes a taken prefix here so that the next prompt can
+      # warn about it. Only Enter should cause that warning, so keep our own copy.
+      local _meant_taken_prefix=''
+      local -a reply
+      _meant_plan "$BUFFER" $auto_cd _meant_find_typo_again
+      [[ $REPLY == ask ]] && _meant_checked_is_request=1
+    fi
+  fi
+  # Where two entries overlap, the later one wins, so this covers the colors a
+  # syntax highlighter gave the line. It has to be a real color to do that:
+  # zsh ignores "none" and "fg=default" on top of another entry.
+  (( _meant_checked_is_request )) && region_highlight+=("0 $#BUFFER $_meant_request_style memo=meant-request")
+  return 0
+}
+
+# Syntax highlighters paint from the same hook, and hooks run in the order they
+# were added. Add ours again at each prompt, so it also comes after a plugin
+# that loaded later than meant.sh.
+_meant_keep_highlight_last() {
+  emulate -L zsh
+  add-zle-hook-widget -d line-pre-redraw _meant_highlight_request
+  add-zle-hook-widget line-pre-redraw _meant_highlight_request
 }
 
 # ---- Settings -----------------------------------------------------------------
@@ -691,6 +775,37 @@ _meant_finish_correction() {
   _meant_clear_correction
 }
 
+# Set REPLY to what Enter does with a new line:
+#   own   run it, because it is `meant` alone or with one of its own options.
+#         reply[1] is the prefix that was typed.
+#   run   run it as typed
+#   typo  offer a fixed line, which is in reply[1]
+#   ask   ask the model for a command
+# The highlighter calls this too, so that it shows what Enter will really do.
+# $3 is the typo finder for _meant_classify.
+_meant_plan() {
+  emulate -L zsh
+  setopt extended_glob
+  local line=$1 auto_cd=$2 find_typo=${3:-_meant_fix_typo}
+  # `meant` alone, or with one of its own options, runs like any command.
+  if _meant_split_prefix "$line" && ! _meant_without_prefix "$line"; then REPLY=own; return; fi
+
+  # "meant ..." always asks for help, even if the rest is a valid command.
+  local asked_for_help=0
+  if _meant_without_prefix "$line"; then
+    asked_for_help=1
+    local request=${${REPLY##[[:space:]]#}%%[[:space:]]#}
+    _meant_classify "$request" $auto_cd $find_typo
+    [[ $REPLY == run ]] && REPLY=ask
+  else
+    _meant_classify "$line" $auto_cd $find_typo
+  fi
+  # Reading a setting changes REPLY, so keep the decision somewhere else.
+  local decision=$REPLY
+  if [[ $decision != run ]] && (( ! asked_for_help )) && ! _meant_is_automatic; then decision=run; fi
+  REPLY=$decision
+}
+
 # Decide what Enter does. Sets _meant_accept to 1 to run the line.
 _meant_decide() {
   emulate -L zsh
@@ -735,29 +850,13 @@ _meant_decide() {
     _meant_reset $preserve_correction
     _meant_line=$BUFFER
 
-    # `meant` alone, or with one of its own options, runs like any command.
     local -a reply
-    if _meant_split_prefix "$BUFFER" && ! _meant_without_prefix "$BUFFER"; then
-      _meant_clear_correction
-      _meant_lend_name "$reply[1]"
-      _meant_accept=1
-      return
-    fi
-
-    # "meant ..." always asks for help, even if the rest is a valid command.
-    local asked_for_help=0
-    if _meant_without_prefix "$BUFFER"; then
-      asked_for_help=1
-      local request=${${REPLY##[[:space:]]#}%%[[:space:]]#}
-      _meant_classify "$request" $auto_cd
-      [[ $REPLY == run ]] && REPLY=ask
-    else
-      _meant_classify "$BUFFER" $auto_cd
-    fi
-    local decision=$REPLY
-    if [[ $decision != run ]] && (( ! asked_for_help )) && ! _meant_is_automatic; then decision=run; fi
-
-    case $decision in
+    _meant_plan "$BUFFER" $auto_cd
+    case $REPLY in
+      (own)
+        _meant_clear_correction
+        _meant_lend_name "$reply[1]"
+        _meant_accept=1 ;;
       (run) _meant_accept=1 ;;
       (typo)
         _meant_clear_correction
@@ -849,11 +948,13 @@ zle -N _meant_discard_correction
 zle -N _meant_correction_key
 zle -N _meant_save_correction
 zle -N _meant_draw_note
+zle -N _meant_highlight_request
 zle -N _meant_line_init
 # Keep whatever Enter did before, so other plugins that change it still work.
 zle -A accept-line _meant_original_accept_line
 zle -N accept-line _meant_accept_line
 add-zle-hook-widget line-pre-redraw _meant_draw_note
+add-zle-hook-widget line-pre-redraw _meant_highlight_request
 add-zle-hook-widget line-init _meant_line_init
 # Finalize a correction only when zsh is about to run the complete command.
 # ${preexec_functions[@]-} also works with nounset when no other hooks exist.

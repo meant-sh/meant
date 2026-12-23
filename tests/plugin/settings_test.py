@@ -7,7 +7,7 @@ import os, pathlib, random, subprocess, sys, tempfile, time
 from test import ROOT, Shell, check, failures, ran, tmux
 
 ROWS = [("meant", "automatic", "off"), ("meant", "prefix", "m"), ("meant", "project_context", "off"),
-        ("fm", "destructive", "confirm"), ("meant", "destructive", "block"), ("fm", "timeout", "20")]
+        ("fm", "destructive", "confirm"), ("meant", "destructive", "block"), ("fm", "timeout", "20"), ("meant", "highlight", "off")]
 
 
 def passes(name, passed, details=""):
@@ -163,7 +163,8 @@ def test_screen():
     s = Shell(config="[fm]\ntimeout = 45\n"); open_screen(s)
     s.key("Up"); check("Up from the top selects the corrections action", s.wait("❯ Personal corrections") and
                       "Open in editor" in s.screen(), s)
-    s.key("Up"); check("Up from the action reaches your own timeout", s.wait("❯ Wait for an answer") and
+    s.key("Up"); check("Up from the action reaches the request color", s.wait("❯ Color requests") and "‹ on ›" in s.screen(), s)
+    s.key("Up"); check("Up again reaches your own timeout", s.wait("❯ Wait for an answer") and
                       "‹ 45 seconds ›" in s.screen(), s)
     s.key("Right"); check("the next choice is in order", s.wait("‹ 60 seconds ›"), s)
     s.key("Left"); check("and yours stays on offer", s.wait("‹ 45 seconds ›") and "changed" not in s.screen(), s)

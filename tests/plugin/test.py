@@ -35,6 +35,10 @@ class Shell:
     def screen(self):
         return tmux("capture-pane", "-p").rstrip()
 
+    def colors(self):
+        """The last line of the screen, with the escape codes that color it."""
+        return tmux("capture-pane", "-p", "-e").rstrip().split("\n")[-1]
+
     def type(self, text):
         tmux("send-keys", "-l", text)
         time.sleep(0.15)
@@ -97,6 +101,28 @@ def run_all(label="", **options):
     s.enter("show me the commits"); s.wait("Enter to run"); s.key("Left", "Left", "Left"); s.type("X")
     check(say("arrow keys still work and the note goes away"), "echo five commXits" in s.screen() or "echo five comXmits" in s.screen() and "Enter to run" not in s.screen(), s)
     s.key("Enter"); check(say("an edited suggestion runs"), any(x in s.screen() for x in ("five commXits\n", "five comXmits\n")) or ran(s, "five commXits") or ran(s, "five comXmits"), s)
+
+
+CYAN, RED = "\x1b[36m", "\x1b[31m"
+
+
+def highlight_tests(label="", **options):
+    """A line that Enter will send to the model turns cyan while it is typed."""
+    say = lambda name: f"{label}{name}"
+    s = Shell(**options)
+    s.type("the last 5 commits"); time.sleep(0.3)
+    check(say("a request turns cyan while it is typed"), CYAN + "the last 5 commits" in s.colors() and RED not in s.colors(), s)
+    s.key("C-u"); s.type("echo the last 5 commits"); time.sleep(0.3)
+    check(say("a valid command is not cyan"), CYAN not in s.colors(), s)
+    s.key("C-u"); s.type("ehco the last"); time.sleep(0.3)
+    check(say("a typo is not cyan"), CYAN not in s.colors(), s)
+    s.key("C-u"); s.type("meant list files"); time.sleep(0.3)
+    check(say("a line with the prefix is cyan"), CYAN + "meant list files" in s.colors(), s)
+    s.key("C-u"); s.type("meant --version"); time.sleep(0.3)
+    check(say("meant's own options are not cyan"), CYAN not in s.colors(), s)
+    s.key("C-u"); s.enter("show me the commits"); ok = s.wait("Enter to run")
+    check(say("a suggestion is not cyan"), ok and not any(CYAN + "echo" in line for line in tmux("capture-pane", "-p", "-e").split("\n")), s)
+    s.key("Enter"); check(say("and still runs"), ran(s, "five commits"), s)
 
 
 def main():
@@ -318,11 +344,25 @@ def main():
     check("vi mode: Esc cancels", s.screen().endswith("% show me the commits"), s)
     s.key("Escape"); time.sleep(0.6); s.type("0x"); check("vi mode: Esc works as usual afterward", s.screen().endswith("% how me the commits"), s)
 
+    highlight_tests()
+    s = Shell(config="[meant]\nhighlight = off\n"); s.type("the last 5 commits"); time.sleep(0.3)
+    check("highlight = off leaves a request alone", CYAN not in s.colors(), s)
+    s = Shell(before="export NO_COLOR=1"); s.type("the last 5 commits"); time.sleep(0.3)
+    check("NO_COLOR leaves a request alone", CYAN not in s.colors(), s)
+    s = Shell(config="[meant]\nautomatic = off\n"); s.type("the last 5 commits"); time.sleep(0.3)
+    check("a request is not cyan if Enter would run it as typed", CYAN not in s.colors(), s)
+    s.key("C-u"); s.type("meant the last 5 commits"); time.sleep(0.3)
+    check("but is cyan with the prefix", CYAN in s.colors(), s)
+    s = Shell(config="[meant]\nprefix = ls\n"); s.type("ls show me files"); time.sleep(0.3); s.key("C-u"); s.enter("echo plain")
+    check("typing a taken prefix without running it gives no warning", ran(s, "plain") and "can't be your prefix" not in s.screen(), s)
+
     plugins = [p for p in (f"/opt/homebrew/share/{n}/{n}.zsh" for n in ("zsh-autosuggestions", "zsh-syntax-highlighting")) if os.path.exists(p)]
     if plugins:
         load = "\n".join(f"source {p}" for p in plugins)
         run_all("plugins loaded first: ", before=load)
         run_all("plugins loaded last: ", after=load)
+        highlight_tests("plugins loaded first: ", before=load)
+        highlight_tests("plugins loaded last: ", after=load)
     tmux("kill-server")
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     sys.exit(1 if failures else 0)

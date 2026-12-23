@@ -29,7 +29,7 @@ python3 tests/plugin/options_test.py   # finds the options of each command in a 
 python3 tests/plugin/score_intent.py   # does a request ask to delete something? runs fm
 ```
 
-- `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them.
+- `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them. That includes the color a request gets while it is typed.
 - `plugin/settings_test.py` uses fake editor commands and a test `vi` function to check selection plus Enter for the corrections editor round trip. It checks pending config changes, Ctrl-E inactivity, compact layouts, terminal restoration, and destructive warnings. It never opens a real editor.
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.

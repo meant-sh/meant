@@ -35,6 +35,16 @@ Start every zsh function with `emulate -L zsh`, so the user's options don't chan
 
 meant.sh must work alongside zsh-autosuggestions and zsh-syntax-highlighting, loaded in any order.
 
+### Coloring a request while it is typed
+
+A line that Enter will send to the model gets one color before every redraw. `_meant_highlight_request` in `meant.plugin.zsh` adds it as a `region_highlight` entry with `memo=meant-request`.
+
+- Ask `_meant_plan` what Enter will do, the same function Enter uses. Never color a line that Enter would run as typed.
+- Keep the work for one changed line under a few milliseconds, because it runs on every key. Finding a typo can take 50 ms, so `_meant_find_typo_again` remembers its answers until the next prompt.
+- Use a real color. zsh ignores `none` and `fg=default` on top of another plugin's entry.
+- Keep the hook last among the `line-pre-redraw` hooks, because the last `region_highlight` entry wins where two overlap. `_meant_keep_highlight_last` adds the hook again at each prompt for that reason.
+- Always return 0 from the hook. A failing hook stops the hooks of other plugins from running.
+
 ### Showing the settings screen
 
 `meant settings` is an ordinary command, not part of the prompt. `lib/settings.zsh` draws the screen and is only loaded when it opens, so new terminals don't get slower.

@@ -153,10 +153,12 @@ _meant_fix_typo() {
 }
 
 # Set REPLY to run, ask, or typo. For a typo, set reply to the fixed line.
+# $3 names the function that looks for a typo. Enter uses _meant_fix_typo. The
+# highlighter runs on every key, so it passes one that remembers its answers.
 _meant_classify() {
   emulate -L zsh
   setopt extended_glob
-  local line=$1 auto_cd=$2 word
+  local line=$1 auto_cd=$2 find_typo=${3:-_meant_fix_typo} word
   if [[ -z ${line//[[:space:]]/} || $line == [[:space:]]#\\* || $line == *$'\n'* ]]; then REPLY=run; return; fi
   _meant_first_word $line; word=$REPLY
   # Contractions such as "what's" start plain English, not an open quote.
@@ -168,7 +170,7 @@ _meant_classify() {
     if _meant_is_english $line; then REPLY=ask; else REPLY=run; fi
     return
   fi
-  if _meant_fix_typo $line; then reply=($REPLY); REPLY=typo; return; fi
+  if $find_typo $line; then reply=($REPLY); REPLY=typo; return; fi
   # One unknown word is not enough to guess from, so let zsh report it.
   if [[ ${line##[[:space:]]#} != *[[:space:]]##[^[:space:]]* ]]; then REPLY=run; return; fi
   REPLY=ask

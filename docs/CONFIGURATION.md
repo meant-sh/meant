@@ -38,6 +38,7 @@ Changes take effect the next time you press Enter.
 automatic = on
 project_context = on
 destructive = confirm
+highlight = on
 ; prefix: not set
 
 [fm]
@@ -51,6 +52,7 @@ destructive = block
 | `prefix` in `[meant]` | Your own word to use in place of `meant`. See [Using your own prefix](#using-your-own-prefix). |
 | `project_context` in `[meant]` | Whether the model is told about the current project. See [Telling the model about your project](#telling-the-model-about-your-project). |
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
+| `highlight` in `[meant]` | Whether a request turns cyan while you type it. See [Seeing what Enter will do](#seeing-what-enter-will-do). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
 
@@ -91,6 +93,21 @@ m show me the last 5 commits
 `meant` and `/meant` keep working. Your prefix has to start with a letter and can contain letters, numbers, `-` and `_`. You can put a `/` in front, as in `/m`. meant.sh ignores any other value.
 
 Choose a name that isn't a command, an alias or a function. If it is one, the real command runs and meant.sh shows a note once per terminal.
+
+## Seeing what Enter will do
+
+While you type, a line turns cyan if Enter will send it to the model. A valid command or a typo keeps its usual colors.
+
+This also covers the colors of a syntax highlighter such as zsh-syntax-highlighting. Without it, the highlighter marks the first word of a request such as `the last 5 commits` in red, because that word is not a command.
+
+To turn the color off, set **Color requests** to `off` in `meant settings`, or set `highlight` in the config file:
+
+```ini
+[meant]
+highlight = off
+```
+
+meant.sh also leaves the line alone if the `NO_COLOR` environment variable is set.
 
 ## Turning meant.sh off in one terminal
 

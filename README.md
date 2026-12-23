@@ -40,7 +40,9 @@ sudo fm license
 
 ## Use
 
-Type a command, a typo or plain English, then press Enter. When meant.sh suggests a command:
+Type a command, a typo or plain English, then press Enter. A line turns cyan while you type it if Enter will [send it to the model](docs/CONFIGURATION.md#seeing-what-enter-will-do).
+
+When meant.sh suggests a command:
 
 | Press | To |
 | --- | --- |
