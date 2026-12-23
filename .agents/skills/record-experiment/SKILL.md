@@ -16,8 +16,9 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 ### Before proposing an experiment
 
 1. Search the [index](../../../docs/experiments/README.md#index) and the [ideas dropped before the log](../../../docs/experiments/README.md#ideas-dropped-before-this-log). Then read the summary of each relevant record, and the full record if the idea is close to yours.
-2. Identify what would change and link earlier attempts.
-3. Do not repeat an unchanged `not-retained` mechanism unless a recorded revisit condition is satisfied.
+2. Check the [ideas not tried yet](../../../docs/experiments/README.md#ideas-we-have-not-tried-yet). If yours is there, start from its evidence and first step.
+3. Identify what would change and link earlier attempts.
+4. Do not repeat an unchanged `not-retained` mechanism unless a recorded revisit condition is satisfied.
 
 ### Before running
 
@@ -41,7 +42,7 @@ Note the test environment on the day of the run: the exact tested model, the ope
 
 ### Before finishing
 
-Add the new record at the top of the index so it stays newest first. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
+Add the new record at the top of the index so it stays newest first. If the idea was in the list of ideas not tried yet, remove it from that list. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
 
 ## Common mistakes
 
