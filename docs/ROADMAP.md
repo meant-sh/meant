@@ -258,3 +258,56 @@ These parts depend on the platform and have only been tried on macOS:
 - The request sent to the model has to name the right platform.
 
 Run every test on both. The command requests in `tests/commands` only have answers for macOS, so write a Linux set before judging a model.
+
+## Proposed features that are not decided
+
+These were proposed on Dec 23, 2026. The owner has not approved any of them, and none is built. Each one says what to decide before building it.
+
+Proposals with a major change, such as a different model or a new way to check answers, are not here. They have pages in the experiment log under [Not tested yet](experiments/README.md#not-tested-yet).
+
+### Show what a destructive command would do
+
+Before the user presses `y`, show what the command would change. Many destructive commands have a read-only form that can be worked out without a model:
+
+| Command | Read-only form |
+| --- | --- |
+| `find … -delete` | The same `find` without `-delete` |
+| `rm` | A list of the files, with a count and a total size |
+| `rsync`, `git clean`, `git push` | The same command with its dry-run option |
+| `sed -i` | A diff of the file before and after |
+
+The [Trash replacement](TRD.md#using-the-trash-instead-of-rm) already says how many files match. This extends that note to more commands.
+
+Decide first whether meant.sh may run the read-only form without showing it. The [product requirements](PRD.md#goals-and-non-goals) say never to run a command the user has not seen. Showing the read-only form as its own suggestion would keep that rule and cost one more Enter.
+
+### Explain a suggestion from the tool's manual
+
+While a suggestion waits, a key shows each option in the command beside the sentence that the tool's manual page gives for it.
+
+A one-line description written by `fm` was tested and dropped, because about 3 in 10 said something false. See [raising its accuracy](TRD.md#raising-its-accuracy). Text copied from the manual can't be made up by a model. It can still be shown beside the wrong option if the manual is read badly, so test the lookup on commands a separate agent wrote.
+
+Decide first which key opens it, and what to show for a tool with no manual page. Explain mode is a [P2 item](PRD.md#functional-requirements) today, and it assumes a stronger model. This would not need one.
+
+### Give the model the names of the user's aliases and functions
+
+When words in the request match the name of an alias or function the user defined, add that name to what a local provider sees. "Deploy staging" could then find the user's own `deploy_staging`. The typo fix already knows these names. The model does not.
+
+Send names only, never what an alias or function contains, as [project facts](TRD.md#project-facts) do. Decide first whether [what the model sees](PRD.md#what-the-model-sees) may include them. Never send them to a remote provider without deciding that separately. Project facts lowered the score when they were used too often, so score this on a blind set with requests that are not about the user's own commands.
+
+### A cookbook that a team keeps in its repo
+
+Let a project hold a file of its own requests and commands, such as "run the migration" with the command the team really uses. Everyone who clones the repo gets the same answers.
+
+meant.sh reads its config only from the home folder, because a downloaded project could otherwise change how it behaves. See [what the model sees](PRD.md#what-the-model-sees). A project cookbook has the same risk, and a worse one, because its commands steer what the model suggests. Decide first whether an approval step is enough: meant.sh would show the entries, use them only after the user approves that repo, and ask again whenever the file changes.
+
+### Follow-up requests
+
+Let a request refer to the one before it, as in `"same but only today"`. The model would get the last request and the command meant.sh suggested for it.
+
+meant.sh already keeps that pair for [a retry](TRD.md#keeping-error-output-for-a-retry). Decide first whether the model may see it for a new request, how long it is kept, and how meant.sh tells a follow-up from a request that stands alone. Never give it shell history for this.
+
+### More cookbook entries from tldr-pages
+
+The [tldr-pages](https://github.com/tldr-pages/tldr) project holds short examples for thousands of commands, written and reviewed by people, with a separate set for macOS. Turning them into cookbook entries could cover tools where the cookbook is thin.
+
+Decide first whether its license allows this and what credit it requires. Check every entry on stock macOS before adding it, as [raising its accuracy](TRD.md#raising-its-accuracy) requires. Keep the entries only if the score rises on a new blind set that the entries' author has not seen.
