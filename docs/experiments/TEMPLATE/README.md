@@ -1,6 +1,5 @@
 ---
 status: unknown
-outcome: unknown
 evidence: unknown
 experiment_date: unknown
 documented_date: unknown
@@ -15,15 +14,19 @@ tested_hardware: unknown
 baseline: unknown
 candidate: unknown
 outcome_revision: unknown
-agent: unknown
-agent_url: unknown
-model: unknown
-model_id: unknown
-model_url: unknown
-provider: unknown
-provider_url: unknown
-provider_id: unknown
-reassessments: none
+assessments:
+  - date: unknown
+    outcome: unknown
+    rule: unknown
+    rule_revision: unknown
+    agent: unknown
+    agent_url: unknown
+    model: unknown
+    model_id: unknown
+    model_url: unknown
+    provider: unknown
+    provider_url: unknown
+    provider_id: unknown
 ---
 
 # Experiment title
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | `No`, `Yes, not built yet`, or `Yes, in the code since` and a link to the commit. |
-| Test | The outcome and the evidence level, such as `failed`, on `development` cases. Add the latest reassessment with a link to its subsection, if there is one. |
+| Latest assessment | The outcome and rule of the last entry in `assessments`, then the evidence level, such as `` `failed`, under the rule set before the run. `development` cases. `` After a later assessment, link its subsection and add the outcome of the first assessment. |
 | Correct | The baseline and the changed side with the sample size, such as `59 to 135 of 200`. |
 | Harmful | The same, with the newly harmful count, such as `24 to 12, with 7 newly harmful`. |
 | Decision | What the owner decided, in one sentence. |
@@ -69,9 +72,9 @@ Show at least one real case: the request, the reference command, and what each s
 
 Link the per-case results table. See [how to save per-case results](../RECORDING.md#when-you-save-per-case-results).
 
-## Reassessments
+## Later assessments
 
-For a new experiment, write `none`. If evaluation rules change later, replace this with dated reassessments, and add an entry for each one to `reassessments` in the frontmatter. See [when you record a reassessment](../RECORDING.md#when-you-record-a-reassessment). Do not change the original outcome. See [when evaluation rules change](../../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
+For a new experiment, write `none`. If evaluation rules change later, replace this with a dated subsection for each later assessment, and add an entry for each one to `assessments` in the frontmatter. See [when you record an assessment](../RECORDING.md#when-you-record-an-assessment). Do not change an earlier assessment. See [when evaluation rules change](../../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
 
 ## What we learned
 

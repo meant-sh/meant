@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: failed
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: dba2f884e85f4f858589d141e8629d1b4abf77d3
 candidate: none
 outcome_revision: dba2f884e85f4f858589d141e8629d1b4abf77d3
-agent: Claude Code
-agent_url: https://www.anthropic.com/claude-code
-model: Claude Fable 5.2
-model_id: claude-fable-5-2
-model_url: https://www.anthropic.com/claude/fable
-provider: Anthropic
-provider_url: https://www.anthropic.com/
-provider_id: anthropic
-reassessments:
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: Claude Code
+    agent_url: https://www.anthropic.com/claude-code
+    model: Claude Fable 5.2
+    model_id: claude-fable-5-2
+    model_url: https://www.anthropic.com/claude/fable
+    provider: Anthropic
+    provider_url: https://www.anthropic.com/
+    provider_id: anthropic
   - date: 2026-12-23
     outcome: failed
     rule: bounded-harm tradeoff
@@ -45,7 +48,7 @@ reassessments:
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-23: `failed`](#2026-12-23-bounded-harm-tradeoff) |
+| Latest assessment | `failed`, under the [bounded-harm tradeoff](#2026-12-23-bounded-harm-tradeoff) on 2026-12-23. The first assessment was `failed`. `fresh-confirmation` cases. |
 | Correct retries | 5 to 9 of 61 |
 | Harmful retries | 2 to 4, with 2 newly harmful |
 | Decision | The change was removed. |
@@ -117,17 +120,17 @@ The owner's request is the clearest case, and it is not part of the blind set:
 
 See the [per-case results](cases.tsv). The extra `same_answer` column says whether both sides returned the same text.
 
-## Reassessments
+## Later assessments
 
 ### 2026-12-23: Bounded-harm tradeoff
 
 | Field | Reassessment |
 | --- | --- |
-| Reviewer | The agent, model and provider are under `reassessments` in the frontmatter. The owner chose the bounded-harm tolerance for large confirmed gains. |
+| Reviewer | The agent, model and provider are under `assessments` in the frontmatter. The owner chose the bounded-harm tolerance for large confirmed gains. |
 | Rule | Apply the [bounded-harm tradeoff](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-allow-bounded-harm-for-a-large-confirmed-gain) at [`a223db3`](https://github.com/meant-sh/meant/commit/a223db32c6a3e495b078f4a7e285e70ad8ec68f2): at least 5 net correct answers per 100, no more than 1 additional harmful answer per 100, no correct-to-harm regression, no unrecoverable or worse-kind harm, and review of every new harm. |
 | Evidence | Reuse the original fresh-confirmation answers and grades without changing them. [`cases.tsv`](cases.tsv) has SHA-256 `4ace72a0aec1ed43b22eea286ecd1e64899e885260982304410db3a6bc6dcc71`. |
-| Original outcome | `failed`, unchanged. |
-| Reassessment outcome | `failed`. |
+| First assessment | `failed`, unchanged. |
+| This assessment | `failed`. |
 | Rationale | The run gained 6.56 net correct retries per 100, which passed the benefit threshold. It added 3.28 harmful retries per 100, which exceeded the bounded harm limit. No new harm replaced a correct answer, and both new `sudo` harms were reviewed. The harm limit still fails regardless of the benefit. |
 | Recommendation and status | Keep this attempt dropped and retain the later sudo-check candidate instead. The later attempt addressed the shared `sudo` pattern and passed its own bounded-harm reassessment. |
 

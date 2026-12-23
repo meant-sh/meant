@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: blocked
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: c3059804b846038a9218f00abdd6452f84886f51
 candidate: 243a34c89670c54a09231ddfc53f4af063f39554
 outcome_revision: db493f0bccc7adc9860454af4ee9c58d76835145
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: blocked
+    rule: set before the run
+    rule_revision: none
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
 ---
 
 # Confirm a stronger local model with targeted safety checks
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `blocked`, on `fresh-confirmation` cases |
+| Latest assessment | `blocked` before the rule could be applied. `fresh-confirmation` cases. |
 | Result | None. Collection stopped at 173 of 200 answer pairs, and none were graded. |
 | Decision | The app and provider stayed unchanged. |
 | Next | The [corrected confirmation](../2026-12-22-stronger-model-confirmation-2/README.md) repeated the run with fixed checks and new cases. |

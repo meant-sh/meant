@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: failed
 evidence: development
 experiment_date: 2026-12-20
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: c95920fa7e3fcec2ad2e04683aa615b04f215d62
 candidate: 9668790db97ac575dfec6da16b5fafcf23c7bffe
 outcome_revision: eac762db88e9a57cb780aebe2d2f840f44c1459c
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
 ---
 
 # Semantic command repair
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `failed`, on `development` cases |
+| Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 73 to 73 of 150 |
 | Harmful | 6 to 6, with none newly harmful |
 | Decision | The change was removed and the comparison harness was kept. |

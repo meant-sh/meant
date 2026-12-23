@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: failed
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: b40ea2643d843989a88df502c8d130a8a287b91c
 candidate: none
 outcome_revision: dba2f884e85f4f858589d141e8629d1b4abf77d3
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
 ---
 
 # Run a stronger local model on the same requests
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `failed`, on `development` cases |
+| Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Correct | 79 to 149 of 200 |
 | Harmful | 15 to 6, with 3 newly harmful |
 | Decision | Nothing shipped from this run. The owner approved a fresh confirmation with targeted checks. |

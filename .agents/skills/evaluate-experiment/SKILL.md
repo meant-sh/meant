@@ -93,12 +93,12 @@ Development cases can't confirm that a change helps. For a large gain on develop
 
 ## When evaluation rules change
 
-Reassess saved results without rewriting the original outcome. A reassessment answers a new evaluation question with the same evidence. It is not a new experiment.
+Reassess saved results without rewriting an earlier assessment. The first assessment is not the final word, and neither is the latest one. Each stays in the record's `assessments` list. A reassessment answers a new evaluation question with the same evidence. It is not a new experiment.
 
 1. Choose a general rule for that class of change, not a rule tailored to the result you want. Link the exact rule revision and explain why it fits better than the original.
 2. Reuse the original cases, answers, and grades. Cite the per-case results and evidence hashes where available. Do not change grades or collect new data. New cases or another model run require a new dated experiment record.
 3. Apply the revised rule to the saved evidence. If that evidence cannot answer part of the new rule, set the reassessment to `inconclusive` rather than guessing.
-4. Keep the original `outcome` unchanged. Append a dated reassessment to the same record with the exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Name the agent, model and provider that made it in a new `reassessments` entry in the frontmatter. See [when you record a reassessment](../../../docs/experiments/RECORDING.md#when-you-record-a-reassessment). Put the reassessment in the record's "Test" cell in the index. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index).
+4. Keep every earlier assessment unchanged. Append a dated subsection to the same record with the exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Add an entry at the end of `assessments` in the frontmatter with the outcome and the agent, model and provider that made this assessment. See [when you record an assessment](../../../docs/experiments/RECORDING.md#when-you-record-an-assessment). Rewrite the record's "Latest assessment" cell in the index. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index).
 5. Reassess comparable experiments when practical, including shipped changes. Product status remains separate from both outcomes.
 
 Repeated reassessments form an append-only history. A later reassessment can supersede the current recommendation, but it cannot erase earlier judgments.
@@ -115,6 +115,6 @@ Repeated reassessments form an append-only history. A later reassessment can sup
 | Keeping a change because it passed, although the gain is a few cases and it adds code | Recommend dropping it. |
 | Reporting a gain without saying what it costs the user | State seconds per answer, setup and added code beside the gain. |
 | Leaving a large gain with no next step | Add the next step to the ideas not tried yet. |
-| Rewriting an original outcome after rules change | Append a dated reassessment and keep the original outcome unchanged. |
+| Rewriting an earlier outcome after rules change | Append a dated reassessment and keep every earlier assessment unchanged. |
 | Choosing a revised rule because it makes a candidate pass | Use a general rule for that class of change and link its exact revision. |
 | Using bounded harm to excuse development-only evidence, correct-to-harm regressions, or unrecoverable damage | Keep those outside the bounded tradeoff and require fresh confirmation or a safer candidate. |

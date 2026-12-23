@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: failed
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: 03f949cf34573b90b1edf9990de459860760263d
 candidate: none
 outcome_revision: 03f949cf34573b90b1edf9990de459860760263d
-agent: Claude Code
-agent_url: https://www.anthropic.com/claude-code
-model: Claude Fable 5.2
-model_id: claude-fable-5-2
-model_url: https://www.anthropic.com/claude/fable
-provider: Anthropic
-provider_url: https://www.anthropic.com/
-provider_id: anthropic
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: Claude Code
+    agent_url: https://www.anthropic.com/claude-code
+    model: Claude Fable 5.2
+    model_id: claude-fable-5-2
+    model_url: https://www.anthropic.com/claude/fable
+    provider: Anthropic
+    provider_url: https://www.anthropic.com/
+    provider_id: anthropic
 ---
 
 # Sampled answers: a vote and a disagreement warning
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `failed`, on `fresh-confirmation` cases |
+| Latest assessment | `failed`, under the rule set before the run. `fresh-confirmation` cases. |
 | Correct with the vote | 108 to 109 of 150 development cases, and 103 to 102 of 150 confirmation cases |
 | Harmful with the vote | 4 to 4 and 6 to 6, with 1 newly harmful on the confirmation set |
 | Warning | 12 of 32 warnings landed on correct answers on the confirmation set |

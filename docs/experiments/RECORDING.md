@@ -22,7 +22,7 @@ The [index](README.md#index) groups records by [status](#status-values). `approv
 2. If the record came from an idea under [not tested yet](README.md#not-tested-yet), remove that row and the idea's section in the [ideas we have not tried yet](IDEAS.md).
 3. If the work continues, say so at the end of the row's last cell.
 
-If a record's status changes later, move its row to the other table. When an `approved` change is built, update the end of its last cell. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
+If a record's status changes later, move its row to the other table. When an `approved` change is built, update the end of its last cell. After a later assessment, rewrite the row's "Latest assessment" cell. Lead with the new outcome, its rule and its date, with a link to its dated subsection. Then give the outcome of the first assessment.
 
 ## When you fill in the frontmatter
 
@@ -31,7 +31,6 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | Key | What to write |
 | --- | --- |
 | `status` | One of the [status values](#status-values). |
-| `outcome` | One of the [outcome values](#outcome-values). |
 | `evidence` | One of the [evidence levels](#evidence-levels). |
 | `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
 | `documented_date` | The day the record was written. |
@@ -46,46 +45,46 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `baseline` | The full commit hash the change was compared against. |
 | `candidate` | The full commit hash of the change that was tested, or `none`. |
 | `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. For an `approved` change that is not built yet, use the commit that recorded the approval. |
-| `agent`, `agent_url` | The coding agent that ran and recorded the original experiment. A later reassessment names its own agent under `reassessments`. |
-| `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
-| `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
-| `reassessments` | A list with one entry for each reassessment, oldest first, or `none`. See [when you record a reassessment](#when-you-record-a-reassessment). |
+| `assessments` | A list with one entry for each time the results were assessed, oldest first. See [when you record an assessment](#when-you-record-an-assessment). |
 
-Use bare URLs of stable official pages for `agent_url`, `model_url` and `provider_url`. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Don't add a second Markdown section for metadata or links.
+### When you record an assessment
 
-```yaml
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-```
+An assessment applies a rule to the experiment's results and gives an outcome. Every record has at least one, made when the experiment was recorded. If evaluation rules change later, the same saved results can be assessed again under the revised rule. A different coding agent, model and provider can make each assessment.
 
-For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
-
-### When you record a reassessment
-
-A reassessment can be made by a different coding agent, model and provider than the original experiment. Add one entry to the `reassessments` list for each reassessment. Put new entries at the end, and never change or remove an earlier entry. The last entry is the latest reassessment.
-
-The keys at the top level of the frontmatter always describe the original experiment. The same key names inside an entry describe that reassessment.
+Add one entry to the `assessments` list for each assessment. Put new entries at the end, and never change or remove an earlier entry. No entry is the final word. The last entry is the latest assessment, and the earlier ones stay as its history.
 
 | Key in an entry | What to write |
 | --- | --- |
-| `date` | The day of the reassessment, as `YYYY-MM-DD`. Use the same date in the heading of its subsection under "Reassessments". |
-| `outcome` | The reassessment's outcome: `passed`, `failed` or `inconclusive`. The top-level `outcome` stays as it was. |
-| `rule` | A short name for the general rule that was applied, such as `bounded-harm tradeoff`. |
-| `rule_revision` | The full commit hash of the revision that defines that rule. |
-| `agent`, `agent_url` | The coding agent that made the reassessment. |
-| `model`, `model_id`, `model_url` | The model that agent used. |
+| `date` | The day of the assessment, as `YYYY-MM-DD`. For a later assessment, use the same date in the heading of its subsection under "Later assessments". |
+| `outcome` | One of the [outcome values](#outcome-values). |
+| `rule` | For the first assessment, `set before the run`. For a later one, a short name for the general rule that was applied, such as `bounded-harm tradeoff`. |
+| `rule_revision` | The full commit hash of the revision that defines a general rule. Write `none` for a rule that was set before the run, because the record's "How we tested it" section states it. |
+| `agent`, `agent_url` | The coding agent that made the assessment. For the first entry, this is the agent that ran and recorded the experiment. |
+| `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
 | `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
 
-An entry has no `tested_` keys. A reassessment reuses the saved answers and grades, so the tested provider, model, operating system and hardware are the ones at the top level. A new model run needs a new record.
+An entry has no `tested_` keys. Every assessment uses the same saved answers and grades, so the tested provider, model, operating system and hardware are at the top level. A new model run needs a new record.
+
+Use bare URLs of stable official pages for `agent_url`, `model_url` and `provider_url`. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Don't add a second Markdown section for metadata or links.
+
+For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
+
+This record was assessed twice, by different agents:
 
 ```yaml
-reassessments:
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: Claude Code
+    agent_url: https://www.anthropic.com/claude-code
+    model: Claude Fable 5.2
+    model_id: claude-fable-5-2
+    model_url: https://www.anthropic.com/claude/fable
+    provider: Anthropic
+    provider_url: https://www.anthropic.com/
+    provider_id: anthropic
   - date: 2026-12-23
     outcome: passed
     rule: bounded-harm tradeoff
@@ -100,7 +99,7 @@ reassessments:
     provider_id: togetherai
 ```
 
-Keep the reasoning in the dated subsection of the record: the evidence, the rationale, the recommendation and the owner's decision. Don't repeat the agent, model or provider there.
+Keep the reasoning for a later assessment in its dated subsection of the record: the evidence, the rationale, the recommendation and the owner's decision. Don't repeat the agent, model or provider there.
 
 ### Thread names
 
@@ -137,7 +136,7 @@ See the [semantic command repair table](2026-12-20-semantic-command-repair/cases
 
 ## Status, outcome and evidence values
 
-Status and outcome answer different questions. Status says whether the owner approved the change for the product, and whether it is built yet. Outcome says what the test found. They usually agree, but not always. The owner can approve a change whose test failed, and a change that passed can be removed later.
+Status and outcome answer different questions. Status says whether the owner approved the change for the product, and whether it is built yet. An outcome says what one assessment found. A record has one status and one outcome for each entry in `assessments`. They usually agree, but not always. The owner can approve a change whose test failed, and a change that passed can be removed later.
 
 ### Status values
 
@@ -146,18 +145,18 @@ Status and outcome answer different questions. Status says whether the owner app
 - `dropped`: the experiment ran, and the owner did not approve a change from it. This includes a diagnostic that had no change to approve. A dropped change can still be pursued. Its `follow_up` key says where.
 - `untested`: nobody has run it. An idea with this status has no record. It has a section in the [ideas we have not tried yet](IDEAS.md).
 
-When the status and the outcome disagree, say why in the record's summary. For example, write that the owner chose to ship the change although the harm gate failed.
+When the status and the latest outcome disagree, say why in the record's summary. For example, write that the owner chose to ship the change although the harm gate failed.
 
 When an approved change is built, set its status to `shipped` and update `outcome_revision`. Set a status to `approved` or `shipped` only after the owner has said so. A decision to keep working toward shipping is not an approval.
 
-If a shipped change is removed later, set its status to `dropped`, update `outcome_revision`, and add a sentence to the summary. Don't change the outcome.
+If a shipped change is removed later, set its status to `dropped`, update `outcome_revision`, and add a sentence to the summary. Don't change any outcome.
 
 ### Outcome values
 
-- `passed`: the result met the rule that was set before the test.
+- `passed`: the result met the rule that the assessment applied.
 - `failed`: the result did not meet that rule.
 - `inconclusive`: the evidence could not decide either way.
-- `blocked`: something stopped the experiment before it gave a result, such as a failed safety gate or a missing tool.
+- `blocked`: something stopped the experiment before it gave a result, such as a failed safety gate or a missing tool. Only a first assessment can be `blocked`.
 
 ### Evidence levels
 

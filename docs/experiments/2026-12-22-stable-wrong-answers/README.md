@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: passed
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: b40ea2643d843989a88df502c8d130a8a287b91c
 candidate: none
 outcome_revision: 347c41b7cb8a6f692f8737a2894b2f7f28718d7b
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: passed
+    rule: set before the run
+    rule_revision: none
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
 ---
 
 # Why stable wrong answers are wrong
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No. This was a diagnostic with no change to approve. |
-| Test | `passed`, on `development` cases |
+| Latest assessment | `passed`, under the rule set before the run. `development` cases. |
 | Finding | 45 of 121 wrong answers came back the same in all five samples. Of those, 23 ignored a selected example, 15 had no relevant cookbook entry, and 7 had a relevant entry that was not selected. |
 | Decision | No app or cookbook change was kept. |
 | Next | The [stronger local model](../2026-12-22-stronger-model/README.md) experiment ran a more capable model on the same requests. |

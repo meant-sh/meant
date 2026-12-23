@@ -1,6 +1,5 @@
 ---
 status: dropped
-outcome: failed
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -15,15 +14,19 @@ tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: 03f949cf34573b90b1edf9990de459860760263d
 candidate: none
 outcome_revision: db493f0bccc7adc9860454af4ee9c58d76835145
-agent: OpenCode
-agent_url: https://opencode.ai/
-model: Kimi K3.1 Pro
-model_id: moonshotai/Kimi-K3.1-Pro
-model_url: https://www.together.ai/models/kimi-k3-1-pro
-provider: Together AI
-provider_url: https://www.together.ai/
-provider_id: togetherai
-reassessments: none
+assessments:
+  - date: 2026-12-22
+    outcome: failed
+    rule: set before the run
+    rule_revision: none
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
 ---
 
 # Structural wrongness note
@@ -33,7 +36,7 @@ reassessments: none
 | | |
 | --- | --- |
 | Approved | No |
-| Test | `failed`, on `development` cases |
+| Latest assessment | `failed`, under the rule set before the run. `development` cases. |
 | Shape warning | 40 of 74 warnings landed on wrong answers, and it reached 40 of 89 wrong answers |
 | Retry warning | 11 of 15 warnings landed on wrong answers, and it reached 11 of 89 wrong answers |
 | Decision | The owner accepted the recommendation to drop both signals for `fm`. No note was built. |
