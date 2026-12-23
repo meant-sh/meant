@@ -55,7 +55,7 @@ Before you start a test that takes more than a few seconds, tell the developer h
 
 The git history is the changelog, so someone should be able to scan it and see what changed between two versions. Put one change in each commit, and say what changed for the user. Write "Skip providers without a key quietly", not "Update files".
 
-Keep commits atomic and useful on their own. Don't commit an incremental state that has no value by itself. When a requested change is complete and verified, commit it and merge it into local `main`. Don't leave completed work only in a worktree or feature branch.
+Keep commits atomic and useful on their own. Don't commit an incremental state that has no value by itself. When a requested change is complete and verified, commit it, rebase the branch onto local `main`, and fast-forward `main`. Keep the git history linear; don't create merge commits. Don't leave completed work only in a worktree or feature branch.
 
 Don't commit planning documents or agent process records unless the owner explicitly asks to commit them. Writing a design or plan is not permission to commit it, and neither is a tool or skill's default commit step. Keep artifacts such as design documents, implementation plans, task briefs, review reports, and execution ledgers in ignored local storage.
 
