@@ -11,7 +11,7 @@ Release only with explicit owner approval. Keep the version commit isolated, the
 
 ## Release checklist
 
-1. **Choose the version.** Review commits and tags since the last release. Follow [Semantic Versioning](https://semver.org/). Before 1.0.0, a renamed setting, changed default, or different command-confirmation key is breaking and raises MINOR. Everything else raises PATCH. Do not ask for approval again when the owner already requested this release.
+1. **Choose the version.** Review commits and tags since the last release. Follow [Semantic Versioning](https://semver.org/). A new feature raises MINOR, such as 0.6.0 to 0.7.0. A breaking change raises MAJOR, such as 0.7.0 to 1.0.0. A renamed setting, changed default, or different command-confirmation key is breaking. Only fixes and changes the user can't see raise PATCH. Do not ask for approval again when the owner already requested this release.
 
 2. **Prepare `main`.** Commit and merge every other change first. Require a clean, current `main` and no existing local or remote tag for the chosen version. Run the suites in [the test guide](../../../tests/README.md); stop on failure.
 
