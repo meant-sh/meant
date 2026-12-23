@@ -22,15 +22,15 @@ Not approved, and still being tested. The model returned many more correct answe
 
 ## Models and agents
 
-Each row is one run or one later assessment. The tested model wrote the commands that were measured. The agent ran the work and judged the results.
+Each row is one run or one later assessment of a run. The tested model wrote the commands that were measured, and the tested provider is how meant.sh reached it. The coding agent ran the work and judged the results, using its own model and provider.
 
-| Date | Step | Model tested | Agent, model and provider | Outcome |
-| --- | --- | --- | --- | --- |
-| 2026-12-22 | [Why stable wrong answers are wrong](../2026-12-22-stable-wrong-answers/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `passed` |
-| 2026-12-22 | [Run a stronger local model on the same requests](../2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
-| 2026-12-22 | [Confirm a stronger local model with targeted safety checks](../2026-12-22-stronger-model-confirmation/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `blocked` |
-| 2026-12-22 | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
-| 2026-12-22 | [Confirm a stronger local model with corrected safety checks, assessed again under the wide-change evaluation rule](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `passed` |
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | Run | [Why stable wrong answers are wrong](../2026-12-22-stable-wrong-answers/README.md) | `passed` | AFM 3 Core Advanced | `fm` | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-22 | Run | [Run a stronger local model on the same requests](../2026-12-22-stronger-model/README.md) | `failed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-22 | Run | [Confirm a stronger local model with targeted safety checks](../2026-12-22-stronger-model-confirmation/README.md) | `blocked` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-22 | Run | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md) | `failed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-22 | Later assessment | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule), under the wide-change evaluation rule | `passed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 
 ## Next
 

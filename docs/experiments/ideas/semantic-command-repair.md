@@ -17,11 +17,11 @@ Rejected. The checks flagged almost none of the wrong answers. Don't repeat the 
 
 ## Models and agents
 
-Each row is one run or one later assessment. The tested model wrote the commands that were measured. The agent ran the work and judged the results.
+Each row is one run or one later assessment of a run. The tested model wrote the commands that were measured, and the tested provider is how meant.sh reached it. The coding agent ran the work and judged the results, using its own model and provider.
 
-| Date | Step | Model tested | Agent, model and provider | Outcome |
-| --- | --- | --- | --- | --- |
-| 2026-12-22 | [Semantic command repair](../2026-12-20-semantic-command-repair/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | Run | [Semantic command repair](../2026-12-20-semantic-command-repair/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 
 ## Try again when
 

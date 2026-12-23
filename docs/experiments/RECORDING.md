@@ -29,7 +29,7 @@ Each run has its own directory. The record is the `README.md` inside it, so GitH
 
 2. Set `idea` in the frontmatter to the idea's page. If the idea has no page yet, [add one](#when-you-add-an-idea).
 3. Add a line for the run to the History of the idea's page, with a link to the record, the main counts and whether the run met its rule.
-4. Add a row for the run to the "Models and agents" table on the idea's page. Copy the tested model, and the agent, model and provider, from the record's frontmatter.
+4. Add a row for the run to the "Models and agents" table on the idea's page. Each value has its own column. Copy the tested model and provider, and the agent, model and provider, from the record's frontmatter. See the [idea template](ideas/TEMPLATE.md).
 5. Update the idea's "Where it stands" and "Next" sections.
 
 For a reattempt, add another dated directory for the same idea. Don't replace the earlier record.

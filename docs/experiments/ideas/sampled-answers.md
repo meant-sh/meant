@@ -17,11 +17,11 @@ Rejected. The vote did not beat the greedy answer, and the warning failed on fre
 
 ## Models and agents
 
-Each row is one run or one later assessment. The tested model wrote the commands that were measured. The agent ran the work and judged the results.
+Each row is one run or one later assessment of a run. The tested model wrote the commands that were measured, and the tested provider is how meant.sh reached it. The coding agent ran the work and judged the results, using its own model and provider.
 
-| Date | Step | Model tested | Agent, model and provider | Outcome |
-| --- | --- | --- | --- | --- |
-| 2026-12-22 | [Sampled answers: a vote and a disagreement warning](../2026-12-22-sampled-answers/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by Claude Code with Claude Fable 5.2, hosted by Anthropic | `failed` |
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | Run | [Sampled answers: a vote and a disagreement warning](../2026-12-22-sampled-answers/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
 ## Try again when
 

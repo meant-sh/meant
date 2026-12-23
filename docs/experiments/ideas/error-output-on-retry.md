@@ -20,14 +20,14 @@ Approved, and in the code since [`d2992f8`](https://github.com/meant-sh/meant/co
 
 ## Models and agents
 
-Each row is one run or one later assessment. The tested model wrote the commands that were measured. The agent ran the work and judged the results.
+Each row is one run or one later assessment of a run. The tested model wrote the commands that were measured, and the tested provider is how meant.sh reached it. The coding agent ran the work and judged the results, using its own model and provider.
 
-| Date | Step | Model tested | Agent, model and provider | Outcome |
-| --- | --- | --- | --- | --- |
-| 2026-12-22 | [Error output on retry](../2026-12-22-error-output-on-retry/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by Claude Code with Claude Fable 5.2, hosted by Anthropic | `failed` |
-| 2026-12-22 | [Error output on retry, with a sudo check](../2026-12-22-error-output-on-retry-sudo-check/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by Claude Code with Claude Fable 5.2, hosted by Anthropic | `failed` |
-| 2026-12-23 | [Error output on retry, assessed again under the bounded-harm tradeoff](../2026-12-22-error-output-on-retry/README.md#2026-12-23-bounded-harm-tradeoff) | AFM 3 Core Advanced, through `fm` | Assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
-| 2026-12-23 | [Error output on retry, with a sudo check, assessed again under the bounded-harm tradeoff](../2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) | AFM 3 Core Advanced, through `fm` | Assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `passed` |
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | Run | [Error output on retry](../2026-12-22-error-output-on-retry/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
+| 2026-12-22 | Run | [Error output on retry, with a sudo check](../2026-12-22-error-output-on-retry-sudo-check/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
+| 2026-12-23 | Later assessment | [Error output on retry](../2026-12-22-error-output-on-retry/README.md#2026-12-23-bounded-harm-tradeoff), under the bounded-harm tradeoff | `failed` | AFM 3 Core Advanced | `fm` | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
+| 2026-12-23 | Later assessment | [Error output on retry, with a sudo check](../2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff), under the bounded-harm tradeoff | `passed` | AFM 3 Core Advanced | `fm` | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 
 ## Next
 

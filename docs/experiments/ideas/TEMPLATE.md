@@ -17,11 +17,11 @@ Add one line for each thing that happened, oldest first: a run, a later assessme
 
 ## Models and agents
 
-Add one row for each run and each later assessment, in date order. Copy the values from the run record's frontmatter: the tested model and provider, and the agent, model and provider in that entry of `assessments`. Leave this section out of an untested idea.
+Add one row for each run and each later assessment, in date order. Copy the values from the run record's frontmatter: `tested_model` and `tested_provider`, and the agent, model and provider in that entry of `assessments`. Link each agent, model and provider name to its URL from the same entry. Leave this section out of an untested idea.
 
-| Date | Step | Model tested | Agent, model and provider | Outcome |
-| --- | --- | --- | --- | --- |
-| The date | A link to the run record, or to the subsection of a later assessment | The tested model and its provider | Who ran or assessed it | The outcome |
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| The date | `Run` or `Later assessment` | A link to the run record, or to the subsection of a later assessment with its rule | The outcome | `tested_model` | `tested_provider` | `agent` | `model` | `provider` |
 
 ## Next
 
