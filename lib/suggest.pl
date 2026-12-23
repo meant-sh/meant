@@ -40,6 +40,8 @@ require "$LIB/mask.pl";
 require "$LIB/context.pl";
 require "$LIB/corrections.pl";
 require "$LIB/correction_match.pl";
+require "$LIB/providers.pl";
+require "$LIB/request_checks.pl";
 
 my $FM       = $ENV{MEANT_FM} || '/usr/bin/fm';
 my $TIMEOUT  = ($ENV{MEANT_TIMEOUT} // '') =~ /\A([1-9]\d{0,3})\z/ ? $1 : 10;
@@ -53,9 +55,25 @@ my $EXAMPLES = 8;
 # Anything that is not marked local counts as remote, so that forgetting to set
 # it can't leak a secret. A server on this computer may still pass text on, so
 # only mark a provider local if its model really runs here.
+#
+# "request_checks" says whether lib/request_checks.pl looks at the answers. It
+# is off for fm because those checks were only tested with a server's model.
 my %PROVIDERS = (
-    fm => { location => 'local', ask => \&ask_fm },
+    fm => { location => 'local', request_checks => 0, ask => \&ask_fm },
 );
+
+# The providers to try, in order, from the config file. See lib/providers.pl.
+my ($PROVIDER_ORDER, $SERVERS, $SETTINGS_PROBLEM)
+    = configured_providers("$ENV{HOME}/.config/meant/config.ini");
+for my $server (values %$SERVERS) {
+    $PROVIDERS{ $server->{name} } = {
+        location       => $server->{location},
+        request_checks => 1,
+        ask            => sub { ask_server($server, @_) },
+    };
+}
+
+# The provider that is being asked now. suggest() sets it.
 my $PROVIDER = 'fm';
 
 # True if text given to the provider leaves this computer.
@@ -505,10 +523,47 @@ sub clean {
     return $answer;
 }
 
-# Turn a line into a result. $failed, $status and $errors describe an earlier
-# suggestion for the same line that did not work, if there was one. $errors is
-# the error output it printed.
+# Turn a line into a result, by asking each provider in the list until one
+# answers. $failed, $status and $errors describe an earlier suggestion for the
+# same line that did not work, if there was one. $errors is the error output it
+# printed.
+#
+# Only a provider that could not answer at all is passed over, for example
+# because its server is not running. A line that was blocked, or an answer that
+# a check refused, ends the search. Asking another model would get around the
+# block or the check.
 sub suggest {
+    my ($line, $failed, $status, $errors) = @_;
+    return "fail\t$SETTINGS_PROBLEM in ~/.config/meant/config.ini" if $SETTINGS_PROBLEM ne '';
+    my @passed_over;    # why each earlier provider gave no answer
+    for my $name (@$PROVIDER_ORDER) {
+        $PROVIDER = $name;
+        my ($result, $could_not_answer) = suggest_from_provider($line, $failed, $status, $errors);
+        if ($could_not_answer && $name ne $PROVIDER_ORDER->[-1]) {
+            push @passed_over, $could_not_answer;
+            next;
+        }
+        return with_note($result, @passed_over);
+    }
+    return "fail\tno provider is set up";
+}
+
+# Add why earlier providers gave no answer to the warning of a result, so the
+# user can see that their first choice did not write the command.
+sub with_note {
+    my ($result, @passed_over) = @_;
+    return $result unless @passed_over;
+    # The limit of -1 keeps empty fields at the end of the line.
+    my @fields = split /\t/, $result, -1;
+    return $result unless $fields[0] eq 'ok';
+    my $note = join('; ', @passed_over) . ", so $PROVIDER answered";
+    $fields[3] = $fields[3] eq '' ? $note : "$note; $fields[3]";
+    return join "\t", @fields;
+}
+
+# Turn a line into a result with the provider in $PROVIDER. Also returns the
+# reason, if the provider could not answer at all.
+sub suggest_from_provider {
     my ($line, $failed, $status, $errors, $skip_personal) = @_;
     my $remote = is_remote($PROVIDER);
     # $values holds what was hidden, so it stays empty for a local provider.
@@ -559,15 +614,18 @@ sub suggest {
     }
     $request = private_prompt($text, \@examples, $context, $retry) if $personal_path;
 
-    # Ask what the line wants at the same time, so it adds little waiting.
+    # Ask what the line wants at the same time, so it adds little waiting. fm
+    # answers this for every provider. It is quick, it runs on this computer,
+    # and a second question to a server would have to wait for the first.
     my @intent = -x $FM ? start_fm($text, $INTENT_QUESTION) : ();
     my ($command, $reason) = ask_for_command($request, $instructions);
     my $intent = read_intent(@intent);
-    return "fail\t$reason" unless defined $command;
+    return ("fail\t$reason", $reason) unless defined $command;
 
     ($command, my @problems) = check_options($command);
     push @problems, check_names($text, $command, @doubted), check_project_names($command, $rules);
     push @problems, check_added_sudo($text, $failed, $command);
+    push @problems, check_request($text, $command) if $PROVIDERS{$PROVIDER}{request_checks};
     push @problems, personal_short_option_problems($command, \@examples) if $personal_path;
     if (@problems) {
         my $second_retry = retry_details($command, @problems);
@@ -579,19 +637,31 @@ sub suggest {
             ($second, my @remaining) = check_options($second);
             push @remaining, check_names($text, $second, @doubted), check_project_names($second, $rules);
             push @remaining, check_added_sudo($text, $failed, $second);
+            push @remaining, check_request($text, $second) if $PROVIDERS{$PROVIDER}{request_checks};
             push @remaining, personal_short_option_problems($second, \@examples) if $personal_path;
-            ($command, @problems) = ($second, @remaining) if @remaining < @problems;
+            # Keep the answer with fewer problems. But a problem from the
+            # request checks means no answer at all, so an answer without one
+            # always wins over an answer with one.
+            my $checked        = $PROVIDERS{$PROVIDER}{request_checks};
+            my $first_refused  = $checked && request_failure($text, $command) ne '';
+            my $second_refused = $checked && request_failure($text, $second) ne '';
+            my $second_is_better = $first_refused != $second_refused ? $first_refused : @remaining < @problems;
+            ($command, @problems) = ($second, @remaining) if $second_is_better;
         }
     }
     # Discard an invalid personal adaptation in favor of the known built-in-only
     # pipeline. The skip flag prevents the fallback from repeating itself.
-    return suggest($line, $failed, $status, $errors, 1) if $personal_path && @problems;
-    return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
-    # Unlike a missing name, this is never offered with only a warning.
-    return "fail\tfm added sudo, which the request did not ask for" if check_added_sudo($text, $failed, $command);
+    return suggest_from_provider($line, $failed, $status, $errors, 1) if $personal_path && @problems;
+    return "fail\t$PROVIDER suggested the same command again" if defined $failed && $command eq $failed;
+    # Unlike a missing name, these are never offered with only a warning.
+    return "fail\t$PROVIDER added sudo, which the request did not ask for" if check_added_sudo($text, $failed, $command);
+    if ($PROVIDERS{$PROVIDER}{request_checks}) {
+        my $refused = request_failure($text, $command);
+        return "fail\t$refused" if $refused ne '';
+    }
 
     $command = restore($command, $values) if %$values;
-    return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
+    return "fail\t$PROVIDER used a hidden value in an unsafe place" unless defined $command;
     (my $warning = $problems[0] // '') =~ s/\Athe command must use /does not mention /;
     if ($personal_warning ne '') {
         $warning .= '; ' if $warning ne '';
@@ -653,13 +723,13 @@ sub hide_values {
     return $command;
 }
 
-# Ask fm and return (command, reason it failed).
+# Ask the provider and return (command, reason it failed).
 sub ask_for_command {
     my ($request, $instructions) = @_;
     my ($answer, $reason) = $PROVIDERS{$PROVIDER}{ask}->($request, $instructions);
     return (undef, $reason) unless defined $answer;
     my $command = clean($answer);
-    return (undef, 'fm did not return a usable command') unless defined $command;
+    return (undef, "$PROVIDER did not return a usable command") unless defined $command;
     return $command;
 }
 

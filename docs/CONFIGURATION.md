@@ -40,6 +40,7 @@ project_context = on
 destructive = confirm
 error_output = on
 highlight = on
+providers = fm
 ; prefix: not set
 
 [fm]
@@ -55,6 +56,7 @@ destructive = block
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
 | `error_output` in `[meant]` | Whether the model is told what a failed suggestion printed. See [Trying again after a suggestion fails](#trying-again-after-a-suggestion-fails). |
 | `highlight` in `[meant]` | Whether a request turns cyan while you type it. See [Seeing what Enter will do](#seeing-what-enter-will-do). |
+| `providers` in `[meant]` | Which models write commands, in the order to try them. See [Using a model on a local server](#using-a-model-on-a-local-server). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
 
@@ -239,6 +241,61 @@ You can get the files back from the Trash until you empty it. They still take up
 The command stays blocked if it does more than delete files by name or a simple pattern, such as one with `sudo` or `&&`. It also stays blocked if a file doesn't exist or is a link, or if it would remove the current folder or your home folder.
 
 With `confirm` or `allow`, you get the `rm` command itself.
+
+## Using a model on a local server
+
+> [!NOTE]
+> This is still being tested and is off unless you set it up. See [where the test stands](experiments/ideas/stronger-local-model.md).
+
+meant.sh can ask a larger model that you run on your Mac in place of `fm`. You install the server, download the model and start the server yourself. meant.sh never does any of that for you.
+
+The server has to speak the Chat Completions API, as `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp) does. This is the setup that was tested:
+
+1. Install the server with `brew install llama.cpp`.
+2. Download the model. The file is about 9 GB.
+
+   ```sh
+   mkdir -p ~/Models
+   curl --fail --location --output ~/Models/qwen2.5-coder-14b-instruct-q4_k_m.gguf \
+     https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF/resolve/main/qwen2.5-coder-14b-instruct-q4_k_m.gguf
+   ```
+
+3. Start the server, and leave it running in its own terminal.
+
+   ```sh
+   llama-server --model ~/Models/qwen2.5-coder-14b-instruct-q4_k_m.gguf \
+     --host 127.0.0.1 --port 8765 --ctx-size 8192 --n-gpu-layers 999
+   ```
+
+4. Add the server to `~/.config/meant/config.ini`.
+
+   ```ini
+   [meant]
+   providers = qwen, fm
+
+   [qwen]
+   base_url = http://127.0.0.1:8765/v1
+   model = qwen2.5-coder-14b-instruct-q4_k_m
+   location = local
+   timeout = 10
+   ```
+
+`providers` lists who writes commands, in the order to try them. The default is `fm` alone. Any other name needs a section of its own, and you choose the name.
+
+| Setting | What it does |
+| --- | --- |
+| `base_url` | Where the server listens. It must be on this computer, as `http://127.0.0.1` or `http://[::1]` with a port. |
+| `model` | The name of the model to ask for. `llama-server` answers with the model it loaded, whatever the name. |
+| `location` | Set it to `local` only if the model runs on your Mac and the server passes your text to nobody. Without it, the server is treated as remote. See [local and remote providers](TRD.md#local-and-remote-providers). |
+| `timeout` | How many seconds to wait for an answer. The default is 10. |
+
+If the server is not running, takes too long, returns an error or gives an answer that is not one command, the next provider in the list is asked. The note under the command says who answered and why. Leave `fm` out of the list if you don't want that.
+
+A mistake in these settings leaves your line in the prompt, with a note that says what is wrong.
+
+Commands from a server get a few [extra checks](../lib/request_checks.pl). If the request says that a file must not be replaced, or names the branch or the remote for a forced push, a command that goes against it is not offered. The checks only catch a few tools and wordings, so still read every command.
+
+The `destructive` setting in `[fm]` applies to every command a model wrote, whichever provider it came from.
 
 ## About fm
 

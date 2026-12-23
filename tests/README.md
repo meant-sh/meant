@@ -49,6 +49,16 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
 
+## Providers
+
+```sh
+python3 tests/providers/test.py                  # asking a model on a local server
+python3 tests/providers/request_checks_test.py   # commands that go against the request
+```
+
+- `providers/test.py` starts a small server that gives fixed answers, and uses `plugin/fake-fm`, so no model runs. It checks the `providers` setting, what the server is sent, falling back to `fm`, and mistakes in the settings.
+- `providers/request_checks_test.py` gives `lib/request_checks.pl` requests and commands as text. The author of the checks wrote these cases, so they are not a score. The [experiment log](../docs/experiments/ideas/stronger-local-model.md) has the independent tests.
+
 ## Personal cookbook corrections
 
 ```sh

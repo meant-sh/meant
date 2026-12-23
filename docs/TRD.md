@@ -186,9 +186,11 @@ Don't assume that a server on this computer is local. It may pass the text on to
 
 `fm` is local. Set `MEANT_TREAT_AS=remote` to test the remote path with it. There is no way to do the opposite.
 
+A [model on a local server](CONFIGURATION.md#using-a-model-on-a-local-server) is remote unless its section in the config file says `location = local`. `lib/providers.pl` reads that section and asks the server.
+
 ## Blocking and masking
 
-This only applies to remote providers. The first release has none, but the code and its tests stay in place for when there are.
+This only applies to remote providers. The first release has none unless a user adds a server and does not mark it local. The code and its tests stay in place for when there are more.
 
 Blocking means not sending a line because it contains a credential in a recognized format. Masking means replacing any other sensitive-looking value with a placeholder such as `VALUE_1`. `lib/mask.pl` does both.
 
