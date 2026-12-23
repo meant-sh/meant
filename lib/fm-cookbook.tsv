@@ -480,6 +480,7 @@ list all files tracked by git	git ls-files
 show recent commit history	git log --oneline -n 20
 show me the last commit	git show HEAD
 what files were in the last commit	git show --stat HEAD
+what files changed in the last commit	git show --name-only --format= HEAD
 show exactly what changed in commit 3c4d5e6	git show 3c4d5e6
 git log with dates and authors on one line	git log --date=short --format='%h %ad %an %s'
 every change ever made to src/cart.ts with diffs	git log -p --follow -- src/cart.ts
@@ -498,6 +499,30 @@ show only merge commits	git log --oneline --merges
 when was this repo started	git log --reverse --date=short --format='%ad' | head -n 1
 when was the last commit	git log -1 --format='%cd (%cr)'
 just the message of the last commit	git log -1 --format=%B
+who made the last commit	git log -1 --format='%an <%ae>'
+who was the last person to commit to this repo	git log -1 --format='%an'
+email of whoever made the latest commit	git log -1 --format='%ae'
+who committed last on the staging branch	git log -1 --format='%an' staging
+who wrote commit 9f8e7d6	git show -s --format='%an <%ae>' 9f8e7d6
+who committed 9f8e7d6, the committer not the author	git show -s --format='%cn <%ce>' 9f8e7d6
+author and committer of the last commit	git log -1 --format='author: %an <%ae>%ncommitter: %cn <%ce>'
+who made the commit tagged v3.0.0	git log -1 --format='%an' v3.0.0
+who last changed lib/parser.py	git log -1 --format='%an' -- lib/parser.py
+who last touched the docs folder and when	git log -1 --format='%an, %ar' -- docs/
+who made the first commit in this repo	git log --reverse --format='%an' | head -n 1
+who created src/cart.ts	git log --follow --diff-filter=A --format='%an' -- src/cart.ts | tail -n 1
+who made the last 5 commits	git log -5 --format='%h %an %s'
+list everyone who has committed to this repo	git log --format='%an' | sort -u
+emails of all the contributors	git log --format='%ae' | sort -u
+how many people have committed here	git log --format='%ae' | sort -u | wc -l
+who has worked on src/auth.ts	git shortlog -sn HEAD -- src/auth.ts
+who has committed since november 1	git shortlog -sn --since='2026-11-01 00:00' HEAD
+last commit by marco	git log -1 --author='marco'
+when did marco last commit	git log -1 --author='marco' --format='%cd (%cr)'
+committer email of the last commit	git log -1 --format='%ce'
+who wrote the latest commit that mentions checkout	git log -1 -i --grep='checkout' --format='%an'
+who committed in the last week	git log --since='1 week ago' --format='%an' | sort -u
+who worked on the changes between v1.4.0 and v1.5.0	git log --format='%an' v1.4.0..v1.5.0 | sort -u
 full hash of the latest commit	git rev-parse HEAD
 copy the current commit hash to the clipboard	git rev-parse HEAD | tr -d '\n' | pbcopy
 history of lines 40 to 60 in src/app.ts	git log -L 40,60:src/app.ts
