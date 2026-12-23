@@ -2,6 +2,21 @@
 
 Everything here was used to choose the design in the [technical requirements](../docs/TRD.md). All credentials are random or invented fakes.
 
+## How long the tests take
+
+These times were measured on an Apple M4 Max on Dec 22, 2026. Measure again and update the table when a suite grows.
+
+| Test | Typical time |
+| --- | --- |
+| `tests/plugin/test.py` | About 3 minutes |
+| `tests/plugin/settings_test.py` | About 1 minute 15 seconds |
+| `tests/plugin/corrections_test.py` | About 1 minute |
+| Every other test that runs no model | Under 5 seconds each |
+
+Running all of them one after another takes about 5 minutes. The three slow tests type into a real zsh through tmux and wait for the screen, so a faster machine does not shorten them much.
+
+Tests that run `fm`, such as `tests/plugin/score_intent.py` and `tests/corrections/compare.py`, have not been timed. Expect a second or two for each request.
+
 ## Masking
 
 ```sh

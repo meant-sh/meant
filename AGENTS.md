@@ -47,6 +47,10 @@ Never run a command that a model wrote as part of a test, except in a throwaway 
 
 A command that works on your machine can fail on another platform. macOS and Linux tools often share a name but take different options. On a Mac, Homebrew's GNU tools may also come first on your `PATH` and hide the macOS versions. Put `/usr/bin` and `/bin` first when you check a macOS command, and check Linux commands on Linux.
 
+## When you run the tests
+
+Before you start a test that takes more than a few seconds, tell the developer how long it usually takes. See [how long the tests take](tests/README.md#how-long-the-tests-take).
+
 ## When you commit
 
 The git history is the changelog, so someone should be able to scan it and see what changed between two versions. Put one change in each commit, and say what changed for the user. Write "Skip providers without a key quietly", not "Update files".
