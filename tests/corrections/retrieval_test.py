@@ -51,13 +51,13 @@ BASELINE_INTENT_ARGS = (
 )
 BASELINE_COMMAND_ARGS = """respond --greedy --no-stream --guardrails permissive-content-transformations -i You translate a request into one zsh command for macOS. Output only the command, no explanation, no markdown.
 Examples of correct commands on this Mac. Follow the closest one, and keep the names and numbers from the request:
-just the message of the last commit -> git log -1 --format=%B
-when was the last commit -> git log -1 --format='%cd (%cr)'
+what files changed in the last commit -> git show --name-only --format= HEAD
 what files were in the last commit -> git show --stat HEAD
 show me the last commit -> git show HEAD
 tag an older commit 8a9b0c1 as v1.9.5 -> git tag -a v1.9.5 -m 'v1.9.5' 8a9b0c1
 find pdfs bigger than 5 megs changed in the last week -> find . -type f -iname '*.pdf' -size +5M -mtime -7
 which files changed in the last 5 commits -> git diff --name-only HEAD~5 HEAD
+who made the last 5 commits -> git log -5 --format='%h %an %s'
 interactively rebase the last 5 commits -> git rebase -i HEAD~5"""
 BASELINE_STDIN = "show me the last 5 commits"
 
