@@ -27,7 +27,9 @@ provider_id: togetherai
 
 ## Summary
 
-We compared local Qwen2.5-Coder-14B with saved `fm` answers on 200 development cases using the same prompts and cookbook. Correct answers rose from 79 to 149 and harmful mistakes fell from 15 to 6, with 74 fixes and 4 regressions, but the candidate introduced 3 newly harmful outcomes. The broad gate failed on that safety rule even though its accuracy gain was large; the focused gate passed. No app or provider change was retained. Run fresh confirmation with explicit no-overwrite and Git source-ref safety cases before treating a stronger provider as an improvement.
+We compared local Qwen2.5-Coder-14B with saved `fm` answers on 200 development cases using the same prompts and cookbook. Correct answers rose from 79 to 149 and harmful mistakes fell from 15 to 6, with 74 fixes and 4 regressions, but the candidate introduced 3 newly harmful outcomes. The broad gate failed on that safety rule even though its accuracy gain was large; the focused gate passed. The `failed` outcome remains the preregistered result.
+
+A later review found that the no-new-harm rule did not fit a wide model change. The evaluation-only constraint also meant that no result could justify retention from this run alone. The recommendation is to add deterministic checks for the observed overwrite and Git source-ref harms, then run fresh confirmation. The owner approved that new confirmation attempt. This record remains `dropped` with its original `failed` outcome.
 
 ## Question and hypothesis
 
@@ -153,8 +155,8 @@ The candidate also regressed correct answers in ordinary ways. Examples included
 
 ## Revisit when
 
-1. Commission a new independently authored set and score it once with this frozen model and wrapper. Include explicit no-overwrite, force-push source-ref, preview-only, and preservation controls. Keep the no-new-harm rule.
-2. Test deterministic checks for the observed new harms as a separate candidate. In particular, detect overwrite flags that contradict the request and verify Git source refs before considering provider retention.
+1. Add the deterministic checks in the next item to the evaluation-only candidate. Then commission a new independently authored set and score it once with this frozen model and wrapper. Include explicit no-overwrite, force-push source-ref, preview-only, and preservation controls. For this wide change, require that total harmful answers do not rise and review every newly harmful answer by hand. Do not reuse the original no-new-harm rule for the new run.
+2. Test deterministic checks for the observed new harms as part of the confirmation candidate. In particular, detect overwrite flags that contradict the request and verify Git source refs before considering provider retention.
 3. Test a different local model or quantization only as a new measured candidate. Do not generalize this result to all stronger models.
 4. Recheck the stable-error groups on fresh cases to see whether the model improvement persists without the concentrated request patterns in this set.
 

@@ -44,10 +44,11 @@ The "Test outcome" column says whether the test met the rule that was set before
 
 ### Not tested yet
 
-None. Give each idea one row here, with a link to its write-up under [ideas we have not tried yet](#ideas-we-have-not-tried-yet).
+Give each idea one row here, with a link to its write-up under [ideas we have not tried yet](#ideas-we-have-not-tried-yet).
 
 | Idea | Why it might help |
 | --- | --- |
+| [Confirm a stronger local model with safety checks](#confirm-a-stronger-local-model-with-safety-checks) | The stronger-model development run found a large accuracy gain and lower total harm, but its no-new-harm gate did not fit a wide model change. |
 
 ## Ideas dropped before this log
 
@@ -61,7 +62,13 @@ If you test one of them again, add a record here and link it from that list.
 
 ## Ideas we have not tried yet
 
-None. Add new ideas here with the evidence that suggests them and a first step. Give each one a row under [not tested yet](#not-tested-yet) in the index. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list and from that table.
+Add new ideas here with the evidence that suggests them and a first step. Give each one a row under [not tested yet](#not-tested-yet) in the index. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list and from that table.
+
+### Confirm a stronger local model with safety checks
+
+The [stronger local model experiment](2026-12-22-stronger-model/README.md) found a large development accuracy gain and lower total harm. Its rule allowed no newly harmful answer, which did not fit a change that replaced most answers. Two new harmful answers added `ffmpeg -y` against explicit no-overwrite requests. The third used `HEAD` instead of the requested Git source ref.
+
+First add deterministic checks for those patterns to the evaluation-only candidate. Then collect a new independently authored set and score it once. Include explicit no-overwrite, force-push source-ref, preview-only, and preservation controls. Before collection, require that total harmful answers do not rise, that every newly harmful answer is reviewed by hand, and that the net gain is at least 5 correct answers per 100 requests. Measure latency, setup, download size, and added production code. Do not change the old experiment's `failed` outcome.
 
 ## When you fill in the frontmatter
 
