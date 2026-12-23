@@ -22,6 +22,7 @@ For a reattempt, add another dated directory and link earlier attempts. Add new 
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: Stronger local model](2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B through local `llama.cpp`, compared with saved `fm` answers on the same 200 requests and prompts | `not-retained` | `development` | Accuracy improved sharply, but three newly harmful broad outcomes failed the safety gate. No app or provider change was made. |
 | [2026-12-22: Stable wrong answers](2026-12-22-stable-wrong-answers/README.md) | Five samples per wrong answer, then full-cookbook classification as no relevant entry, relevant but unselected, or selected but ignored | `not-retained` | `development` | Selected but ignored was largest. Coverage gaps were concentrated in missing `git -C`; no app or cookbook change was made. |
 | [2026-12-22: Hide destructive examples](2026-12-22-hide-destructive-examples/README.md) | Built-in cookbook commands classified as destructive were hidden when request intent was `keeps`, with intent read before example selection | `not-retained` | `development` | The corrected broad gate failed and the focused gate passed. App unchanged. Retry only with process-safe fresh confirmation and better intent alignment. |
 | [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
@@ -42,14 +43,6 @@ If you test one of them again, add a record here and link it from that list.
 Nobody has tested these. They are here so the reasoning is not lost, and so two people don't plan the same experiment separately. Each one came from the answers saved for the [sampled answers experiment](2026-12-22-sampled-answers/README.md): 300 blind requests, of which the greedy answer got 89 wrong and 10 harmful. The counts below come from one reader's look at those answers on 2026-12-22, with the grades in view. Treat them as reasons to run a test, not as results.
 
 When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index) and remove it from this list. Add new ideas at the end, with the evidence that suggests them and a first step.
-
-### Run a stronger model on the requests we already have
-
-Every check added after the model's answer has fixed little, which suggests the model sets the limit. There are now 450 blind requests with reference commands in ignored local storage, 150 from [semantic command repair](2026-12-20-semantic-command-repair/README.md) and 300 from sampled answers.
-
-- Try: run the same requests through another model with the same prompt and cookbook, and grade them the same way. A larger model that runs on the Mac keeps the promise that nothing leaves it. `fm respond` has a `--model-provider` option for Chat Completions servers, which may make this easy to try.
-- Expect: a number for how much of the error is the model, which says whether [other providers](../ROADMAP.md#other-providers) should come before more work on `fm`.
-- Watch for: these sets have been read during analysis, so the result is development evidence. `--model-provider-header` puts its value in process arguments, so don't pass an API key that way.
 
 ### Catch options that only exist in GNU tools or not at all
 
