@@ -78,7 +78,7 @@ The outcome says what the rule found. The recommendation is a separate statement
 | A small gain that costs nothing to keep, such as a cookbook entry | Ship it if there is no new harm. |
 | A gain no larger than the difference between graders | Drop it, or run a larger test if the idea still looks promising. |
 
-A large gain must not end as only a "Revisit when" entry in a dropped record. Add its next step to the [ideas we have not tried yet](../../../docs/experiments/README.md#ideas-we-have-not-tried-yet), so that someone picks it up.
+A large gain must not end as only a "Revisit when" entry in a dropped record. Add its next step to the [ideas we have not tried yet](../../../docs/experiments/IDEAS.md), so that someone picks it up.
 
 Never recommend shipping a change with newly harmful answers without showing the owner each one.
 

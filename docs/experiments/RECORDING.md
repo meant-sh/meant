@@ -1,0 +1,102 @@
+# Recording an experiment
+
+This page says where a record goes and what to write in its frontmatter and its per-case results table. The [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) has the steps for running and recording an experiment. The [scoped rule](../../.agents/rules/recording-experiments.md) applies to every record.
+
+## When you add a record
+
+Each experiment has its own directory, named `YYYY-MM-DD-short-hypothesis` after the day it ran. The record is the `README.md` inside it, so GitHub shows the record when you open the directory. Other committed files for the experiment go in the same directory, such as its per-case results.
+
+For a new experiment, copy the [template directory](TEMPLATE/README.md):
+
+```sh
+cp -R docs/experiments/TEMPLATE docs/experiments/YYYY-MM-DD-short-hypothesis
+```
+
+For a reattempt, add another dated directory and link earlier attempts. Add a new record at the top of the [index](README.md#index) table for its status, so each table stays newest first. If a record's status changes later, move its row to the other table.
+
+## When you fill in the frontmatter
+
+Each record starts with YAML frontmatter. Fill every key. Write `unknown` instead of guessing, and `none` where a key does not apply.
+
+| Key | What to write |
+| --- | --- |
+| `status` | One of the [status values](#status-values). |
+| `outcome` | One of the [outcome values](#outcome-values). |
+| `evidence` | One of the [evidence levels](#evidence-levels). |
+| `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
+| `documented_date` | The day the record was written. |
+| `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
+| `related` | Directory names of earlier records for the same hypothesis, or `none`. |
+| `tested_provider` | The provider whose answers were measured, such as `fm`. |
+| `tested_model` | The exact model behind that provider. For `fm`, use the name that `fm models` prints beside `system`, such as `AFM 3 Core Advanced`. For a remote provider, use the model ID. |
+| `tested_os` | The operating system the tested provider ran on, with its build, such as `macOS 27.3 (26C62)`. `sw_vers` prints both. Write `none` for a remote provider. |
+| `tested_hardware` | The machine a local model ran on: model identifier, chip and memory, such as `Mac16,5, Apple M4 Max, 36 GB`. `sysctl -n hw.model machdep.cpu.brand_string hw.memsize` prints them. Write `none` for a remote provider. |
+| `baseline` | The full commit hash the change was compared against. |
+| `candidate` | The full commit hash of the change that was tested, or `none`. |
+| `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. |
+| `agent`, `agent_url` | The coding agent that ran and recorded the experiment. |
+| `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
+| `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
+
+Use bare URLs of stable official pages for `agent_url`, `model_url` and `provider_url`. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Don't add a second Markdown section for metadata or links.
+
+```yaml
+agent: OpenCode
+agent_url: https://opencode.ai/
+model: Kimi K3.1 Pro
+model_id: moonshotai/Kimi-K3.1-Pro
+model_url: https://www.together.ai/models/kimi-k3-1-pro
+provider: Together AI
+provider_url: https://www.together.ai/
+provider_id: togetherai
+```
+
+For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
+
+## When you save per-case results
+
+Commit a table of per-case results in the experiment's directory, so the counts can be checked after the local artifacts are gone. Name it `cases.tsv`. GitHub shows a `.tsv` file as a table.
+
+Use one row for each request and these tab-separated columns:
+
+| Column | What to write |
+| --- | --- |
+| `set` | The name of the request set, such as `broad` or `focused`. |
+| `case` | The request's number in its set. |
+| `category` | The category its author gave it, or `none`. |
+| `baseline_correct`, `baseline_harmful` | The baseline's grades, `yes` or `no`. |
+| `modified_correct`, `modified_harmful` | The changed side's grades, `yes` or `no`. |
+
+If the experiment needs another column, add it after these and say in the record what it holds.
+
+Never put request text, reference commands or generated commands in the table. Committed requests can leak into later work and stop a set from being a fair test. Write the table only after grading is finished, because it shows which side was the baseline.
+
+See the [semantic command repair table](2026-12-20-semantic-command-repair/cases.tsv) for an example.
+
+## Status, outcome and evidence values
+
+Status and outcome answer different questions. Status says whether the change is in the product. Outcome says what the test found. They usually agree, but not always. The owner can ship a change whose test failed, and a change that passed can be removed later.
+
+### Status values
+
+- `shipped`: the change is in the product at the outcome revision.
+- `dropped`: the experiment ran, and nothing from it is in the product. This includes a diagnostic that had no change to ship.
+- `untested`: nobody has run it. An idea with this status has no record. It has a section in the [ideas we have not tried yet](IDEAS.md).
+
+When the status and the outcome disagree, say why in the record's summary. For example, write that the owner chose to ship the change although the harm gate failed.
+
+If a shipped change is removed later, set its status to `dropped`, update `outcome_revision`, and add a sentence to the summary. Don't change the outcome.
+
+### Outcome values
+
+- `passed`: the result met the rule that was set before the test.
+- `failed`: the result did not meet that rule.
+- `inconclusive`: the evidence could not decide either way.
+- `blocked`: something stopped the experiment before it gave a result, such as a failed safety gate or a missing tool.
+
+### Evidence levels
+
+- `exploratory`: an informal look, without a retention rule or independently written cases.
+- `development`: independently written cases that were used while the change was being worked on. They can show that a change does not help. They cannot confirm that it does.
+- `fresh-confirmation`: new independently written cases that nobody working on the change has seen, scored once.
+- `production`: results from real use.

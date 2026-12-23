@@ -16,7 +16,7 @@ The [scoped rule](../../rules/recording-experiments.md) applies to experiment re
 ### Before proposing an experiment
 
 1. Search the [index](../../../docs/experiments/README.md#index) and the [ideas dropped before the log](../../../docs/experiments/README.md#ideas-dropped-before-this-log). Then read the summary of each relevant record, and the full record if the idea is close to yours.
-2. Check the [ideas not tried yet](../../../docs/experiments/README.md#ideas-we-have-not-tried-yet). If yours is there, start from its evidence and first step.
+2. Check the [ideas not tried yet](../../../docs/experiments/IDEAS.md). If yours is there, start from its evidence and first step.
 3. Identify what would change and link earlier attempts.
 4. Do not repeat an unchanged mechanism whose outcome is `failed` unless a recorded revisit condition is satisfied.
 
@@ -31,14 +31,14 @@ Note the test environment on the day of the run: the exact tested model, the ope
 ### When recording
 
 1. Give the experiment its own directory, `docs/experiments/YYYY-MM-DD-short-hypothesis/`, and copy [the template](../../../docs/experiments/TEMPLATE/README.md) into it as `README.md`. Use the experiment date and create one directory for each attempt at a hypothesis. Keep every committed file for the experiment in that directory. Replace every prompt with evidence without deleting metadata keys or headings. For a reattempt, create a new record and link earlier attempts.
-2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/README.md#when-you-fill-in-the-frontmatter). Name the provider, model, operating system, and hardware that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level, one status and one outcome. Status says whether the change is in the product: `shipped` or `dropped`. Outcome says what the test found: `passed`, `failed`, `inconclusive`, or `blocked`. Don't use one to stand for the other. See [the values](../../../docs/experiments/README.md#status-outcome-and-evidence-values).
+2. Fill every metadata key as described in [how to fill in the frontmatter](../../../docs/experiments/RECORDING.md#when-you-fill-in-the-frontmatter). Name the provider, model, operating system, and hardware that were tested separately from the agent, model, and provider that recorded the experiment. Include experiment and documentation dates, and baseline, candidate, and outcome revisions. Set the evidence level, one status and one outcome. Status says whether the change is in the product: `shipped` or `dropped`. Outcome says what the test found: `passed`, `failed`, `inconclusive`, or `blocked`. Don't use one to stand for the other. See [the values](../../../docs/experiments/RECORDING.md#status-outcome-and-evidence-values).
 3. Record sample sizes, baseline-versus-variant results, fixes, regressions, ordinary and harmful outcomes, newly harmful outcomes, retries, operational costs, what worked and did not, limitations, concrete revisit conditions, reproduction, and provenance.
 4. Explain why the result came out as it did. Break the baseline's wrong answers down by kind and say which of them the change could have reached. Show at least one real case with its request, reference command, and answers. If you read answers with the baseline labels in view to do this, say so in the record.
 5. Judge the results with the [evaluate-experiment skill](../evaluate-experiment/SKILL.md). Give the owner a recommendation and ask them to decide before you set the status.
 6. Write the summary last. It gives what was tried, the result with its main numbers, the recommendation, the decision, and when to try again.
 7. Give each number once. Put results in a table and don't repeat them in the text around it or in other documents. Link to the record instead.
 8. Link exact revisions and durable evaluation instructions or evidence. Use literal `unknown` instead of guessing. Keep generated outputs, private mappings, grades, and telemetry out of git unless explicitly approved for publication. The one exception is the per-case results table in the next step.
-9. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/README.md#when-you-save-per-case-results). Never put request text or commands in it.
+9. After grading is finished, commit a per-case results table as `cases.tsv` in the experiment's directory and link it from Results. See [how to save per-case results](../../../docs/experiments/RECORDING.md#when-you-save-per-case-results). Never put request text or commands in it.
 10. Follow the [writing rule](../../rules/writing-docs.md). A record is read by people first.
 
 ### When evaluation rules change
