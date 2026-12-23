@@ -11,7 +11,7 @@ tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)
 tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: c3059804b846038a9218f00abdd6452f84886f51
-candidate: 2effe51943d6b06e9e2d1873dbca3c13644f6a42
+candidate: 243a34c89670c54a09231ddfc53f4af063f39554
 outcome_revision: db493f0bccc7adc9860454af4ee9c58d76835145
 agent: OpenCode
 agent_url: https://opencode.ai/
@@ -37,7 +37,7 @@ The [original stronger-model experiment](../2026-12-22-stronger-model/README.md)
 
 ## What we changed
 
-The [candidate evaluation code](https://github.com/meant-sh/meant/compare/db493f0bccc7adc9860454af4ee9c58d76835145...2effe51943d6b06e9e2d1873dbca3c13644f6a42) added four evaluation tools:
+The [candidate evaluation code](https://github.com/meant-sh/meant/compare/db493f0bccc7adc9860454af4ee9c58d76835145...243a34c89670c54a09231ddfc53f4af063f39554) added four evaluation tools:
 
 - [`provider_checks.pl`](provider_checks.pl) checked request text and simple command forms.
 - [`prepare_candidate.py`](prepare_candidate.py) injected those checks into a copied helper and refused a final targeted violation.
@@ -102,7 +102,7 @@ Start a new dated attempt only after all of these are true:
 
 ## Reproduce it
 
-The frozen candidate is commit [`2effe51`](https://github.com/meant-sh/meant/commit/2effe51943d6b06e9e2d1873dbca3c13644f6a42). Its exact file hashes, environment, preregistration, request hashes, server log, and partial private outputs are under ignored `docs/superpowers/evaluation/stronger-model-confirmation/` in the experiment worktree. They are not committed or present in a fresh clone.
+The frozen candidate is rebased commit [`243a34c`](https://github.com/meant-sh/meant/commit/243a34c89670c54a09231ddfc53f4af063f39554). Its original pre-rebase hash was `2effe51943d6b06e9e2d1873dbca3c13644f6a42`. The candidate code and evaluation files are byte-identical between those revisions. Its exact file hashes, environment, preregistration, request hashes, server log, and partial private outputs are under ignored `docs/superpowers/evaluation/stronger-model-confirmation/` in the experiment worktree. They are not committed or present in a fresh clone.
 
 Do not grade the partial outputs as this attempt's result. Do not reuse its request sets for fresh confirmation of a changed candidate. The tests for the frozen tools can be run at that commit with:
 

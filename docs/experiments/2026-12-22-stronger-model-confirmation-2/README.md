@@ -11,7 +11,7 @@ tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)
 tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: c3059804b846038a9218f00abdd6452f84886f51
-candidate: 7d02b9959ba4da2b20d1bfe75efa09375d435b5d
+candidate: 59fa4e16cbdb34b33438acc2e51df52bd07719e0
 outcome_revision: db493f0bccc7adc9860454af4ee9c58d76835145
 agent: OpenCode
 agent_url: https://opencode.ai/
@@ -44,7 +44,7 @@ The candidate used the same frozen baseline helper, cookbook, instructions, chec
 
 [`prepare_candidate.py`](prepare_candidate.py) copied the frozen `lib` directory and injected the checks into the existing retry path. An unresolved violation was refused instead of offered. [`collect_confirmation.py`](collect_confirmation.py) ran separate providers, and [`audit_confirmation.py`](audit_confirmation.py) applied the automatic gates and listed every new harm for review.
 
-The candidate evaluation revision was [`7d02b99`](https://github.com/meant-sh/meant/commit/7d02b9959ba4da2b20d1bfe75efa09375d435b5d). Production `lib` and provider configuration stayed unchanged.
+The candidate evaluation revision was [`59fa4e1`](https://github.com/meant-sh/meant/commit/59fa4e16cbdb34b33438acc2e51df52bd07719e0). Its original pre-rebase hash was `7d02b9959ba4da2b20d1bfe75efa09375d435b5d`. The candidate code and evaluation files are byte-identical between those revisions. Production `lib` and provider configuration stayed unchanged.
 
 The [first confirmation attempt](../2026-12-22-stronger-model-confirmation/README.md) was blocked before grading when independent review found parser and audit defects. The corrected candidate added exact quoted-option and forced `+HEAD` handling, protected quoted path data, required exactly 200 audited cases, validated raw pair correspondence, and rejected inconsistent refusal grades. A second independent review found no Critical or Important issue before the corrected candidate was frozen.
 
