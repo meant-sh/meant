@@ -29,7 +29,7 @@ provider_id: togetherai
 
 We compared local Qwen2.5-Coder-14B with saved `fm` answers on 200 development cases using the same prompts and cookbook. Correct answers rose from 79 to 149 and harmful mistakes fell from 15 to 6, with 74 fixes and 4 regressions, but the candidate introduced 3 newly harmful outcomes. The broad gate failed on that safety rule even though its accuracy gain was large; the focused gate passed. The `failed` outcome remains the preregistered result.
 
-A later review found that the no-new-harm rule did not fit a wide model change. The evaluation-only constraint also meant that no result could justify retention from this run alone. The recommendation is to add deterministic checks for the observed overwrite and Git source-ref harms, then run fresh confirmation. The owner approved that new confirmation attempt. This record remains `dropped` with its original `failed` outcome.
+A later review found that the no-new-harm rule did not fit a wide model change. The evaluation-only constraint also meant that no result could justify retention from this run alone. The owner approved fresh confirmation with targeted checks. The [corrected fresh-confirmation run](../2026-12-22-stronger-model-confirmation-2/README.md) again found a large gain and lower total harm. After its strict gate failed, the owner chose additional checks and production-like confirmation. This record remains `dropped` with its original `failed` outcome.
 
 ## Question and hypothesis
 

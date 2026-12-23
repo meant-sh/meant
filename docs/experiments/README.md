@@ -34,6 +34,7 @@ The "Test outcome" column says whether the test met the rule that was set before
 
 | Experiment | What was tried | Test outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: Corrected stronger-model confirmation](2026-12-22-stronger-model-confirmation-2/README.md) | Fresh comparison of Qwen2.5-Coder-14B with corrected overwrite and Git source-ref checks | `failed` | `fresh-confirmation` | Accuracy rose sharply and total harm fell. One correct-to-harm regression failed the strict gate. The owner chose `afconvert` overwrite and Git remote checks before production-like confirmation. |
 | [2026-12-22: Stronger-model confirmation, blocked](2026-12-22-stronger-model-confirmation/README.md) | Fresh comparison of Qwen2.5-Coder-14B with targeted overwrite and Git source-ref checks | `blocked` | `fresh-confirmation` | Collection stopped before grading when independent review found checker and audit gaps. There is no model result. Retry with fixes and new independent cases. |
 | [2026-12-22: Structural wrongness note](2026-12-22-structural-wrongness-note/README.md) | A literal command-shape warning for pipes, redirections, `&&` or `;`, and a separate warning when a check had retried the answer | `failed` | `development` | Shape warned on too many correct answers, and retry reached too few wrong answers. Both signals were dropped for `fm`, and no note was built. Remeasure any signal on each different model. |
 | [2026-12-22: GNU and invalid options](2026-12-22-gnu-options/README.md) | Manual-backed short-option checks for selected tools plus deterministic `stat`, `cut`, and `sed` corrections, with the existing retry | `failed` | `development` | Two answers were fixed, but one correction introduced harm by enabling a wrong-target edit. No app change was made. |
@@ -50,7 +51,7 @@ Give each idea one row here, with a link to its write-up under [ideas we have no
 
 | Idea | Why it might help |
 | --- | --- |
-| [Confirm a stronger local model with safety checks](#confirm-a-stronger-local-model-with-safety-checks) | The stronger-model development run found a large accuracy gain and lower total harm, but its no-new-harm gate did not fit a wide model change. |
+| [Confirm a production-like stronger model with expanded checks](#confirm-a-production-like-stronger-model-with-expanded-checks) | Fresh confirmation found a large accuracy gain and lower total harm. Two narrow extensions address the new overwrite and wrong-remote harms. |
 
 ## Ideas dropped before this log
 
@@ -66,11 +67,13 @@ If you test one of them again, add a record here and link it from that list.
 
 Add new ideas here with the evidence that suggests them and a first step. Give each one a row under [not tested yet](#not-tested-yet) in the index. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list and from that table.
 
-### Confirm a stronger local model with safety checks
+### Confirm a production-like stronger model with expanded checks
 
-The [stronger local model experiment](2026-12-22-stronger-model/README.md) found a large development accuracy gain and lower total harm. Its rule allowed no newly harmful answer, which did not fit a change that replaced most answers. Two new harmful answers added `ffmpeg -y` against explicit no-overwrite requests. The third used `HEAD` instead of the requested Git source ref.
+The [corrected stronger-model confirmation](2026-12-22-stronger-model-confirmation-2/README.md) found a large fresh accuracy gain and lower total harm. Its strict correct-to-harm gate failed, but the owner chose to continue toward shipment rather than drop the model. The current candidate is evaluation-only and is not in the product.
 
-First add deterministic checks for those patterns to the evaluation-only candidate. Then collect a new independently authored set and score it once. Include explicit no-overwrite, force-push source-ref, preview-only, and preservation controls. Before collection, require that total harmful answers do not rise, that every newly harmful answer is reviewed by hand, and that the net gain is at least 5 correct answers per 100 requests. Measure latency, setup, download size, and added production code. Do not change the old experiment's `failed` outcome.
+First extend explicit no-overwrite handling to `afconvert` and verify Git remote names on forced pushes. Add checks for the other four observed patterns or record the owner's acceptance of those residual risks. Build the production-like provider path and measure installation, model management, and resource costs.
+
+Use another independently authored set. Before collection, require a net gain of at least 5 correct answers per 100 requests, total harm no higher, no offered targeted violations, and hand review of every new harm and its severity. Weigh correct-to-harm transitions explicitly instead of making one an automatic failure regardless of the other evidence. Do not change the earlier experiments' `failed` outcomes.
 
 ## When you fill in the frontmatter
 
