@@ -52,7 +52,7 @@ When meant.sh suggests a command:
 
 If the model suggests a command detected as destructive, such as `git reset --hard`, it's blocked. For a simple `rm`, meant.sh offers to move the files to the Trash instead. If a fixed typo is, you have to type `y` to run it. You can [change both](docs/CONFIGURATION.md#changing-what-happens-to-destructive-commands).
 
-If a suggestion fails, press Enter to ask for another one.
+If a suggestion fails, press Enter to ask for another one. The model is told what the failed command printed as an error. See [Trying again after a suggestion fails](docs/CONFIGURATION.md#trying-again-after-a-suggestion-fails).
 
 To change how meant.sh works, run `meant settings`.
 

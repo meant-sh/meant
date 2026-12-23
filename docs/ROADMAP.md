@@ -180,7 +180,7 @@ Never send anything else. That includes [project facts](TRD.md#project-facts), t
 
 Every provider gets the same masked text, so trying a second one never reveals more.
 
-Asking again also sends the command that was wrong, with hidden values still masked, and either its exit status or the name of the option that does not exist.
+Asking again also sends the command that was wrong, with hidden values still masked, and either its exit status or the name of the option that does not exist. It never sends the error output that a local provider gets, because that output is not masked.
 
 Keep API keys in the block list for every supported provider.
 

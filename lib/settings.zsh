@@ -12,6 +12,7 @@ typeset -ga _meant_rows
 _meant_rows=(
   'meant automatic' 'meant prefix' 'meant project_context'
   'fm destructive' 'meant destructive' 'fm timeout'
+  'meant error_output'
   'meant highlight'
   'action corrections'
 )
@@ -22,6 +23,7 @@ _meant_row_headings=(
   'meant automatic'   'When to help'
   'fm destructive'    'When a command is detected as destructive'
   'fm timeout'        'Model'
+  'meant error_output' 'When a suggestion fails'
   'meant highlight'   'While you type'
   'action corrections' 'Personal corrections'
 )
@@ -34,6 +36,7 @@ _meant_row_labels=(
   'fm destructive'        'If the model wrote it'
   'meant destructive'     "If it's a fixed typo"
   'fm timeout'            'Wait for an answer'
+  'meant error_output'    'Use its error output'
   'meant highlight'       'Color requests'
   'action corrections'    'Personal corrections'
 )
@@ -46,6 +49,7 @@ _meant_row_defaults=(
   'fm destructive'        block
   'meant destructive'     confirm
   'fm timeout'            10
+  'meant error_output'    on
   'meant highlight'       on
   'action corrections'    open
 )
@@ -67,7 +71,7 @@ _meant_current_value() {
   fi
   _meant_setting ${=row}    # = splits the name into its section and key
   case $row in
-    ('meant automatic'|'meant project_context'|'meant highlight') [[ $REPLY == off ]] || REPLY=on ;;
+    ('meant automatic'|'meant project_context'|'meant highlight'|'meant error_output') [[ $REPLY == off ]] || REPLY=on ;;
     ('meant prefix') _meant_is_valid_prefix "$REPLY" || REPLY='' ;;
     (*' destructive') [[ $REPLY == (block|confirm|allow) ]] || REPLY=$_meant_row_defaults[$row] ;;
     # One to four digits that don't start with 0, the same as lib/suggest.pl.
@@ -80,7 +84,7 @@ _meant_current_value() {
 _meant_row_choices() {
   emulate -L zsh
   case $1 in
-    ('meant automatic'|'meant project_context'|'meant highlight') reply=(on off) ;;
+    ('meant automatic'|'meant project_context'|'meant highlight'|'meant error_output') reply=(on off) ;;
     (*' destructive') reply=(block confirm allow) ;;
     ('fm timeout') reply=(5 10 20 30 60 $2); reply=(${(nu)reply}) ;;    # n sorts by number, u drops repeats
     (*) reply=() ;;
@@ -120,6 +124,8 @@ _meant_value_help() {
     ('fm destructive=confirm') REPLY='Only y runs a command detected as destructive. Other commands from the model run with Enter.' ;;
     (*' destructive=allow') REPLY='Enter runs every command, even one detected as destructive. Those still show a warning.' ;;
     ('fm timeout='*) REPLY='How long to wait for the model before giving up. You can always press Ctrl-C to stop waiting.' ;;
+    ('meant error_output=on') REPLY='If you ask for another command, the model is told what the failed one printed. Error output of suggestions passes through meant.sh, so a few tools show it without color.' ;;
+    ('meant error_output=off') REPLY='If you ask for another command, the model is only told the exit status of the failed one.' ;;
     ('meant highlight=on') REPLY='A line that Enter will send to the model turns cyan while you type it.' ;;
     ('meant highlight=off') REPLY='Lines keep the colors of your syntax highlighter, which may mark the first word of a request as a mistake.' ;;
     ('action corrections=open') REPLY='Open ~/.local/share/meant/corrections.jsonl in ${EDITOR:-vi}. Unsaved settings stay here and are not saved.' ;;

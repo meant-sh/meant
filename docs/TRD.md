@@ -27,7 +27,7 @@ If Perl is missing, don't ask the model. Valid commands and typo fixes must keep
 
 ### Keeping text private
 
-Never put the user's line or restored values in process arguments, where `ps` shows them. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file. Don't write the user's line or restored values to disk, except when the user explicitly saves a correction as described in [Using personal cookbook examples](#using-personal-cookbook-examples).
+Never put the user's line or restored values in process arguments, where `ps` shows them. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file. Don't write the user's line or restored values to disk, except when the user explicitly saves a correction as described in [Using personal cookbook examples](#using-personal-cookbook-examples). The error output of a suggested command is kept in a temporary file for a short time. See [Keeping error output for a retry](#keeping-error-output-for-a-retry).
 
 ### Working with the user's zsh setup
 
@@ -260,6 +260,28 @@ The model sometimes copies a name from an example instead of using the one in th
 Skip numbers that are times or sizes, because "24 hours" can be written as one day.
 
 On 160 requests used during development, this flagged none of the right answers and about one in nine of the others.
+
+## Keeping error output for a retry
+
+When a suggestion fails and the user asks for another command, tell a local model what the failed command printed as an error. An exit status alone rarely changes the answer.
+
+Collect it like this:
+
+- In `preexec`, only for a suggestion from the model, point the shell's standard error at `lib/error_tail.pl`. The script writes everything through to the terminal at once and keeps the last 4000 bytes in a file made by `mktemp`, which only the user can read.
+- Before the next prompt, put standard error back, wait up to 0.3 seconds for the script to finish, read the file if the command failed, and delete it.
+- Don't capture standard output. Programs decide on colors, pagers and full-screen modes by checking whether it is a terminal.
+- Skip the capture if standard error is not a terminal already, or if the command contains `exec`, `exit` or `logout`, because the shell would never get to put it back.
+- The script ignores Ctrl-C, Ctrl-\ and Ctrl-Z, so a command that carries on after them keeps its error output. Never stop the script from the plugin. A job that is suspended or still running in the background needs it.
+- `error_output = off` turns all of this off.
+
+`lib/suggest.pl` removes color codes and control characters from the text, keeps the last 8 lines of at most 300 characters each, and adds them to the retry text. It goes on standard input, never in process arguments. Never give it to a remote provider, because it is not masked.
+
+Two checks apply only to a retry:
+
+- A name from the request is not required again if the failed command used it and the error output mentions it. For "brew info about the meant.sh package", Homebrew answers `No available formula with the name "meant.sh". Did you mean meant?`. Requiring `meant.sh` again would bring the failed command back. See [Checking names](#checking-names).
+- A retry must not add `sudo` that the failed command did not have, unless the request mentions `sudo`, root, superuser or an admin. Errors such as "permission denied" tempt the model to add it. Ask once more, and if `sudo` is still there, offer nothing.
+
+Two experiments tested this on failed first answers from blind sets. See [error output on retry](experiments/2026-12-22-error-output-on-retry/README.md) and [the repeat with a sudo check](experiments/2026-12-22-error-output-on-retry-sudo-check/README.md). In the second, correct retries rose and harmful ones rose by one, from retries that added `brew install`. The owner chose to ship it with that known. A check for retries that do more than the request asked is still missing.
 
 ## Supporting fm
 

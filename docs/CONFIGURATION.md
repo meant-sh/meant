@@ -38,6 +38,7 @@ Changes take effect the next time you press Enter.
 automatic = on
 project_context = on
 destructive = confirm
+error_output = on
 highlight = on
 ; prefix: not set
 
@@ -52,6 +53,7 @@ destructive = block
 | `prefix` in `[meant]` | Your own word to use in place of `meant`. See [Using your own prefix](#using-your-own-prefix). |
 | `project_context` in `[meant]` | Whether the model is told about the current project. See [Telling the model about your project](#telling-the-model-about-your-project). |
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
+| `error_output` in `[meant]` | Whether the model is told what a failed suggestion printed. See [Trying again after a suggestion fails](#trying-again-after-a-suggestion-fails). |
 | `highlight` in `[meant]` | Whether a request turns cyan while you type it. See [Seeing what Enter will do](#seeing-what-enter-will-do). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
@@ -134,6 +136,28 @@ The model only gets short facts and names, such as "The package manager here is 
 ```ini
 [meant]
 project_context = off
+```
+
+## Trying again after a suggestion fails
+
+If a command from the model fails, press Enter at the next prompt to ask for another one. The model is told which command failed, its exit status, and the last lines of error output it printed. An error such as `No available formula with the name "meant.sh". Did you mean meant?` often says what the right command is.
+
+To collect that output, meant.sh passes the error output of each suggested command through a small script while it runs. You still see it as usual. Two things change for that one command:
+
+- Its error output is a pipe, not the terminal. A few tools leave out colors or progress bars when they notice.
+- The last 4000 bytes are kept in a temporary file that only you can read. meant.sh deletes it before the next prompt.
+
+Commands you type yourself are never affected. The error output only goes to a model that runs on your Mac.
+
+A retry never adds `sudo` by itself. If the model answers with `sudo` that the failed command did not have, and your request did not ask for it, meant.sh offers nothing and says so.
+
+Read a retry as carefully as a first suggestion. It is more often right with the error output than without, but it is still wrong more often than not. See the [test results](experiments/2026-12-22-error-output-on-retry-sudo-check/README.md).
+
+To pass only the exit status, set **Use its error output** to `off` in `meant settings`, or set `error_output` in the config file:
+
+```ini
+[meant]
+error_output = off
 ```
 
 ## Saving corrected commands

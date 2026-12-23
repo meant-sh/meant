@@ -83,11 +83,87 @@ _meant_reset() {
 # The last suggestion the user ran, and what they had typed to get it.
 typeset -g _meant_ran='' _meant_ran_for=''
 typeset -gi _meant_ran_status=0
+typeset -g _meant_ran_errors=''       # the last error output of that suggestion, if it failed
+
+# ---- Keeping error output -----------------------------------------------------
+
+# While a suggestion from the model runs, its error output passes through
+# lib/error_tail.pl, which shows it as usual and keeps the last part in a file.
+# If the command fails, the next try tells the model what it printed. An error
+# such as "No available formula with the name X. Did you mean Y?" often says
+# what the right command is, and an exit status alone does not.
+#
+# This costs something. For that one command standard error is a pipe, not the
+# terminal, so a few tools leave out colors or progress bars there. The
+# error_output setting turns it off.
+typeset -gi _meant_keep_errors=0      # 1 when the command about to run is a suggestion
+typeset -g _meant_errors_file=''      # where its error output is kept. Empty when none is.
+typeset -gi _meant_terminal_errors=-1 # a copy of the terminal's standard error, to put back
+typeset -gi _meant_errors_reader=0    # the process id of lib/error_tail.pl
+
+# Run from preexec. Point standard error at lib/error_tail.pl for a suggestion.
+_meant_start_keeping_errors() {
+  emulate -L zsh
+  (( _meant_keep_errors )) || return 0
+  _meant_keep_errors=0
+  _meant_setting meant error_output
+  [[ $REPLY != off && -x /usr/bin/perl ]] || return 0
+  # Leave standard error alone if it already goes somewhere other than the terminal.
+  [[ -t 2 ]] || return 0
+  # `exec zsh` and `exit` never come back to a prompt, so standard error would
+  # never be put back. (z) splits the command into shell words, and (r) finds
+  # the first word that matches.
+  [[ -z ${${(z)1}[(r)(exec|exit|logout)]} ]] || return 0
+
+  local file
+  # mktemp makes a file that only the user can read.
+  file=$(/usr/bin/mktemp "${TMPDIR:-/tmp}/meant-errors.XXXXXX" 2>/dev/null) || return 0
+  # {name}>&2 opens a new file descriptor that is a copy of 2 and puts its
+  # number in the variable.
+  exec {_meant_terminal_errors}>&2
+  # >(...) runs the script with a pipe as its standard input. Its own output
+  # goes to the terminal, through the copy made above.
+  exec 2> >(exec /usr/bin/perl "$_meant_dir/lib/error_tail.pl" "$file" >&$_meant_terminal_errors 2>/dev/null)
+  _meant_errors_reader=$sysparams[procsubstpid]
+  _meant_errors_file=$file
+}
+
+# Run before each prompt. Put standard error back, and set REPLY to the error
+# output that was kept. Pass 1 if the command failed. Otherwise REPLY is empty.
+_meant_stop_keeping_errors() {
+  emulate -L zsh
+  local -i failed=$1
+  REPLY=''
+  _meant_keep_errors=0
+  [[ -n $_meant_errors_file ]] || return 0
+  exec 2>&$_meant_terminal_errors
+  exec {_meant_terminal_errors}>&-
+  _meant_terminal_errors=-1
+
+  # The script ends when the command has closed its side of the pipe. Wait up to
+  # 0.3 seconds for that, so the last error text appears above the new prompt
+  # and is in the file. A job that is still running in the background keeps the
+  # pipe open, and then the script must stay too.
+  local -i waited=0
+  while (( waited++ < 30 )) && kill -0 $_meant_errors_reader 2>/dev/null; do
+    zselect -t 1    # sleeps for a hundredth of a second
+  done
+
+  # $(<file) reads the file without starting another process.
+  (( failed )) && REPLY=$(<$_meant_errors_file) 2>/dev/null
+  /bin/rm -f -- $_meant_errors_file
+  _meant_errors_file='' _meant_errors_reader=0
+}
 
 # Runs before each prompt. $? is the exit status of the command that just
 # finished, so read it before anything else changes it.
 _meant_precmd() {
   local -i exit_status=$?
+  # Before anything here prints, because standard error may still be a pipe.
+  local -i failed=0
+  [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status && failed=1
+  _meant_stop_keeping_errors $failed
+  local errors=$REPLY
   _meant_clear_correction
   (( exit_status == 0 )) || _meant_pending_request='' _meant_pending_command=''
   # Ctrl-C at a suggestion starts a new prompt without going through our keys.
@@ -96,10 +172,10 @@ _meant_precmd() {
   _meant_restore_history_expansion
   _meant_take_back_name
   _meant_warn_about_taken_prefix
-  if [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status; then
-    _meant_ran_status=$exit_status
+  if (( failed )); then
+    _meant_ran_status=$exit_status _meant_ran_errors=$errors
   else
-    _meant_ran='' _meant_ran_for=''
+    _meant_ran='' _meant_ran_for='' _meant_ran_errors=''
   fi
 }
 
@@ -642,7 +718,8 @@ _meant_wait_for_key() {
 # ---- Asking the provider ------------------------------------------------------
 
 # Ask fm for a command, with a spinner after the line until it answers. After a
-# suggestion failed, pass that command and its exit status.
+# suggestion failed, pass that command, its exit status and the error output
+# that was kept for it.
 _meant_ask() {
   emulate -L zsh
   setopt local_traps
@@ -651,7 +728,8 @@ _meant_ask() {
   local request=$_meant_line
   _meant_without_prefix "$_meant_line" && request=$REPLY
   # Say what went wrong if this is another try.
-  [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"
+  # The error output comes last, because it can have several lines.
+  [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"$'\n'"${3:-}"
 
   _meant_setting meant project_context
   local project_context=$REPLY
@@ -821,12 +899,12 @@ _meant_decide() {
     case $_meant_state in
       (retry)
         if [[ -z $BUFFER ]]; then
-          local command=$_meant_ran exit_status=$_meant_ran_status
+          local command=$_meant_ran exit_status=$_meant_ran_status errors=$_meant_ran_errors
           _meant_reset
-          _meant_line=$_meant_ran_for _meant_ran='' _meant_ran_status=0
+          _meant_line=$_meant_ran_for _meant_ran='' _meant_ran_status=0 _meant_ran_errors=''
           BUFFER=$_meant_line CURSOR=$#_meant_line
           _meant_retry_offer=1
-          _meant_ask "$command" $exit_status
+          _meant_ask "$command" $exit_status "$errors"
           return
         fi ;;
       (failed) if [[ $BUFFER == $_meant_line ]]; then _meant_accept=1; return; fi ;;
@@ -875,7 +953,10 @@ _meant_decide() {
 # it was in case it fails.
 _meant_prepare_run() {
   _meant_stop_history_expansion
-  if [[ $_meant_source == fm ]]; then _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line; fi
+  if [[ $_meant_source == fm ]]; then
+    _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line _meant_ran_errors=''
+    _meant_keep_errors=1
+  fi
 }
 
 _meant_discard_correction() {
@@ -959,5 +1040,7 @@ add-zle-hook-widget line-init _meant_line_init
 # Finalize a correction only when zsh is about to run the complete command.
 # ${preexec_functions[@]-} also works with nounset when no other hooks exist.
 preexec_functions=(_meant_finish_correction ${preexec_functions[@]-})
+# Last, so that the other hooks still write their errors to the terminal.
+preexec_functions+=(_meant_start_keeping_errors)
 # First, because other hooks would change the exit status it needs.
 precmd_functions=(_meant_precmd $precmd_functions)

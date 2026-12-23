@@ -3,7 +3,8 @@
 #
 # Reads the line on standard input, so it never appears in the process list. To
 # try again after a suggestion failed, put the failed command on a second line
-# and its exit status on a third.
+# and its exit status on a third. Everything after that is the error output the
+# command printed, which may be empty.
 #
 # Prints one result:
 #
@@ -412,11 +413,32 @@ sub exact_names {
 }
 
 # Say which names from the request a command leaves out. The model sometimes
-# copies a name from an example instead.
+# copies a name from an example instead. Names in @doubted are not required.
 sub check_names {
-    my ($text, $command) = @_;
+    my ($text, $command, @doubted) = @_;
     $command =~ tr/\\//d;    # sed and grep patterns write example.com as example\.com
-    return map { "the command must use $_" } grep { index($command, $_) < 0 } sort(exact_names($text));
+    my %doubted = map { $_ => 1 } @doubted;
+    return map { "the command must use $_" }
+        grep { !$doubted{$_} && index($command, $_) < 0 } sort(exact_names($text));
+}
+
+# True if a command runs something with sudo. It must be a word of its own at
+# the start, or after a space or one of ; & | ( and the backquote.
+sub uses_sudo {
+    my ($command) = @_;
+    return $command =~ /(?:\A|[\s;&|(`])sudo(?:\s|\z)/;
+}
+
+# Say if a retry adds sudo that the failed command did not have. An error such
+# as "permission denied" or "command not found" tempts the model to add it, and
+# running the wrong command as root does more damage. Nothing is said if the
+# request itself asks for it.
+sub check_added_sudo {
+    my ($text, $failed, $command) = @_;
+    return () unless defined $failed && $failed ne '';
+    return () unless uses_sudo($command) && !uses_sudo($failed);
+    return () if $text =~ /\b(?:sudo|root|superuser|admin\w*)\b/i;
+    return ('the command must not use sudo');
 }
 
 # ---- Asking fm --------------------------------------------------------------
@@ -483,10 +505,11 @@ sub clean {
     return $answer;
 }
 
-# Turn a line into a result. $failed and $status describe an earlier suggestion
-# for the same line that did not work, if there was one.
+# Turn a line into a result. $failed, $status and $errors describe an earlier
+# suggestion for the same line that did not work, if there was one. $errors is
+# the error output it printed.
 sub suggest {
-    my ($line, $failed, $status, $skip_personal) = @_;
+    my ($line, $failed, $status, $errors, $skip_personal) = @_;
     my $remote = is_remote($PROVIDER);
     # $values holds what was hidden, so it stays empty for a local provider.
     my ($text, $values) = $remote ? mask($line) : ($line, {});
@@ -516,10 +539,22 @@ sub suggest {
 
     my $request = $text;
     my $retry;
+    # Names from the request that the retry may leave out. See below.
+    my @doubted;
     if (defined $failed && $failed ne '') {
         $failed = hide_values($failed, $values);
+        # Error output can hold anything, such as a path or a token, and it was
+        # never masked. Only a local model gets it.
+        $errors = $remote ? '' : error_lines($errors);
+        # A name that the failed command used, and that its error output
+        # mentions, may be the mistake. "No available formula with the name X"
+        # is an example. Asking for that name again would only bring the failed
+        # command back.
+        @doubted = grep { index($failed, $_) >= 0 && index($errors, $_) >= 0 } exact_names($text);
         my (undef, @problems) = check_options($failed);
-        $retry = retry_details($failed, @problems ? @problems : "it failed with exit status $status");
+        @problems = ("it failed with exit status $status") unless @problems;
+        $problems[-1] .= " and printed:\n$errors" if $errors ne '';
+        $retry = retry_details($failed, @problems);
         $request = "$text\n\n$retry";
     }
     $request = private_prompt($text, \@examples, $context, $retry) if $personal_path;
@@ -531,7 +566,8 @@ sub suggest {
     return "fail\t$reason" unless defined $command;
 
     ($command, my @problems) = check_options($command);
-    push @problems, check_names($text, $command), check_project_names($command, $rules);
+    push @problems, check_names($text, $command, @doubted), check_project_names($command, $rules);
+    push @problems, check_added_sudo($text, $failed, $command);
     push @problems, personal_short_option_problems($command, \@examples) if $personal_path;
     if (@problems) {
         my $second_retry = retry_details($command, @problems);
@@ -541,15 +577,18 @@ sub suggest {
         my ($second) = ask_for_command($second_request, $instructions);
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
-            push @remaining, check_names($text, $second), check_project_names($second, $rules);
+            push @remaining, check_names($text, $second, @doubted), check_project_names($second, $rules);
+            push @remaining, check_added_sudo($text, $failed, $second);
             push @remaining, personal_short_option_problems($second, \@examples) if $personal_path;
             ($command, @problems) = ($second, @remaining) if @remaining < @problems;
         }
     }
     # Discard an invalid personal adaptation in favor of the known built-in-only
     # pipeline. The skip flag prevents the fallback from repeating itself.
-    return suggest($line, $failed, $status, 1) if $personal_path && @problems;
+    return suggest($line, $failed, $status, $errors, 1) if $personal_path && @problems;
     return "fail\tfm suggested the same command again" if defined $failed && $command eq $failed;
+    # Unlike a missing name, this is never offered with only a warning.
+    return "fail\tfm added sudo, which the request did not ask for" if check_added_sudo($text, $failed, $command);
 
     $command = restore($command, $values) if %$values;
     return "fail\tfm used a hidden value in an unsafe place" unless defined $command;
@@ -567,6 +606,23 @@ sub read_intent {
     my ($answer) = @process ? finish_fm(@process, 2) : ();
     return 'unknown' unless ($answer // '') =~ /\A\s*(YES|NO)\b/i;
     return uc $1 eq 'YES' ? 'deletes' : 'keeps';
+}
+
+# The last part of a failed command's error output, as plain text for the model.
+# Long output would crowd out the request, and the lines that explain a failure
+# are usually the last ones.
+sub error_lines {
+    my ($errors) = @_;
+    return '' unless defined $errors;
+    # Remove terminal color and cursor codes: ESC, [, numbers and semicolons,
+    # then one letter. Example: ESC[1;31m starts bold red.
+    $errors =~ s/\e\[[0-9;?]*[A-Za-z]//g;
+    # A carriage return redraws a progress line, so each redraw is its own line.
+    $errors =~ tr/\r/\n/;
+    $errors =~ s/[^\n\P{Cc}]//g;    # drop every control character except the newline
+    my @lines = grep { /\S/ } split /\n/, $errors;
+    @lines = @lines[-8 .. -1] if @lines > 8;
+    return join "\n", map { length > 300 ? substr($_, 0, 300) : $_ } @lines;
 }
 
 # Fixed text that says what was wrong with the last answer.
@@ -626,8 +682,9 @@ sub main {
     }
     else {
         my $input = do { local $/; <STDIN> } // '';
-        my ($line, $failed, $status) = split /\n/, decode('UTF-8', $input, FB_CROAK);
-        print encode('UTF-8', suggest($line // '', $failed, $status)), "\n";
+        # The limit of 4 keeps the error output in one piece, newlines included.
+        my ($line, $failed, $status, $errors) = split /\n/, decode('UTF-8', $input, FB_CROAK), 4;
+        print encode('UTF-8', suggest($line // '', $failed, $status, $errors)), "\n";
     }
     return;
 }
