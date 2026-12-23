@@ -6,6 +6,8 @@ experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [validation, warning, fm]
 related: [2026-12-20-semantic-command-repair, 2026-12-22-sampled-answers]
+thread: wrongness-warnings
+follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)

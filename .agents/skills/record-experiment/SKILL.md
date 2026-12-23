@@ -51,20 +51,20 @@ Use a reassessment only to reinterpret the same saved evidence. New cases, new g
 4. Identify the reused cases, answers, and grades. Link the per-case results and include evidence hashes where available. Recompute from those artifacts without changing them.
 5. Set the reassessment outcome to `passed`, `failed`, or `inconclusive`. Use `inconclusive` when the saved evidence cannot answer part of the revised rule.
 6. Give a separate recommendation and record the owner's decision. Keep product `status` separate from both outcomes.
-7. Update the index's latest-reassessment column with the date, outcome, and a link to the dated subsection. Reassess comparable experiments when practical, including shipped changes.
+7. Update the record's "Test" cell in the index with the date, outcome, and a link to the dated subsection. Reassess comparable experiments when practical, including shipped changes.
 
 Follow the [evaluate-experiment skill](../evaluate-experiment/SKILL.md#when-evaluation-rules-change) to judge the revised rule.
 
 ### Before finishing
 
-Add the new record at the top of the index table for its status, so each table stays newest first. If the idea was in the list of ideas not tried yet, remove it from that list. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
+Add the new record to its thread in the index, and rewrite the thread's opening paragraph so it says where the thread stands now. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index). Set `follow_up` in any earlier record that this one continues. If the idea was in the list of ideas not tried yet, remove it from that list and from its thread. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
 
 ## Common mistakes
 
 | Mistake | Correction |
 | --- | --- |
 | Searching the repository or history before the log | Start with the index and relevant full records. |
-| Replacing a prior record for a reattempt | Add a dated record and link the attempt chain. |
+| Replacing a prior record for a reattempt | Add a dated record and link the attempt chain. Set `follow_up` in the earlier record. |
 | Finishing with only a chat summary | Save the record and update the index before completion. |
 | Treating development evidence as confirmation or a general result | Label the evidence level and scope the claim. |
 | Guessing missing provenance | Enter `unknown`. |
@@ -72,5 +72,5 @@ Add the new record at the top of the index table for its status, so each table s
 | Using the outcome to say whether a change shipped | Set `status` for that. A change can ship with a `failed` outcome if the owner decides so, and the summary says why. |
 | Treating a `failed` outcome as the decision to drop a change | Use the [evaluate-experiment skill](../evaluate-experiment/SKILL.md) to make a separate recommendation, and ask the owner. |
 | Reporting that a change failed without saying why | Break down the wrong answers and say which ones the change could have reached. |
-| Replacing an original outcome when evaluation rules change | Append a dated reassessment and update the index's latest-reassessment column. |
+| Replacing an original outcome when evaluation rules change | Append a dated reassessment and update the record's "Test" cell in the index. |
 | Regrading or collecting new data as a reassessment | Create a new experiment record when the evidence changes. |

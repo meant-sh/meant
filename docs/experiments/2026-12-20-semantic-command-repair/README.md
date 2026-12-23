@@ -6,6 +6,8 @@ experiment_date: 2026-12-20
 documented_date: 2026-12-22
 tags: [validation, retry, fm]
 related: none
+thread: request-checks
+follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)

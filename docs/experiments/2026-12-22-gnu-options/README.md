@@ -6,6 +6,8 @@ experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [validation, options, retry, macos, fm]
 related: [2026-12-20-semantic-command-repair, 2026-12-22-error-output-on-retry]
+thread: request-checks
+follow_up: none
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)

@@ -6,6 +6,8 @@ experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [retry, validation, fm, stderr]
 related: [2026-12-20-semantic-command-repair]
+thread: retry
+follow_up: [2026-12-22-error-output-on-retry-sudo-check]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)

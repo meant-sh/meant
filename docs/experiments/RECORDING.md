@@ -12,7 +12,18 @@ For a new experiment, copy the [template directory](TEMPLATE/README.md):
 cp -R docs/experiments/TEMPLATE docs/experiments/YYYY-MM-DD-short-hypothesis
 ```
 
-For a reattempt, add another dated directory and link earlier attempts. Add a new record at the top of the [index](README.md#index) table for its status, so each table stays newest first. If a record's status changes later, move its row to the other table.
+For a reattempt, add another dated directory and link earlier attempts. Set `follow_up` in the earlier record to the new directory.
+
+## When you update the index
+
+The [index](README.md#index) is grouped by thread. After you add a record:
+
+1. Add its row at the bottom of its thread's table, so each table stays oldest first.
+2. Rewrite the paragraph at the top of the thread, so it says where the thread stands now.
+3. If the record came from an idea listed under the thread, remove that idea from the thread and from the [ideas we have not tried yet](IDEAS.md).
+4. If the change shipped, add the record to the list of [what is in the product](README.md#in-the-product).
+
+If a record's status changes later, update its row, the thread's paragraph and that list. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
 
 ## When you fill in the frontmatter
 
@@ -27,6 +38,8 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `documented_date` | The day the record was written. |
 | `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
 | `related` | Directory names of earlier records for the same hypothesis, or `none`. |
+| `thread` | The thread the experiment belongs to. A thread is a line of work on one question, and the [index](README.md#index) has a section for each. Use one of the [thread names](#thread-names). |
+| `follow_up` | Where this work continued: directory names of the later records that built on this one, or the `IDEAS.md#...` anchor of an untested idea. Write `none` when nothing continues it. A `dropped` record with `none` here is a dead end for now. One with a follow-up is still being pursued. |
 | `tested_provider` | The provider whose answers were measured, such as `fm`. |
 | `tested_model` | The exact model behind that provider. For `fm`, use the name that `fm models` prints beside `system`, such as `AFM 3 Core Advanced`. For a remote provider, use the model ID. |
 | `tested_os` | The operating system the tested provider ran on, with its build, such as `macOS 27.3 (26C62)`. `sw_vers` prints both. Write `none` for a remote provider. |
@@ -52,6 +65,19 @@ provider_id: togetherai
 ```
 
 For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
+
+### Thread names
+
+| `thread` | Section of the index |
+| --- | --- |
+| `retry` | [Retrying after a command fails](README.md#retrying-after-a-command-fails) |
+| `stronger-model` | [A stronger local model](README.md#a-stronger-local-model) |
+| `request-checks` | [Checking a command against the request](README.md#checking-a-command-against-the-request) |
+| `wrongness-warnings` | [Warning about answers that are likely wrong](README.md#warning-about-answers-that-are-likely-wrong) |
+| `cookbook` | [Cookbook examples](README.md#cookbook-examples) |
+| `real-use` | [Evidence from real use](README.md#evidence-from-real-use) |
+
+If no thread fits, add a row here and a section to the index.
 
 ## When you save per-case results
 

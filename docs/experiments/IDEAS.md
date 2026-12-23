@@ -14,9 +14,9 @@ Check this page before you propose an experiment, because your idea may already 
 
 ## When you add or run an idea
 
-Add a new idea as a section below, with the evidence that suggests it and a first step. Give it a row in the table above, in the place where you would run it.
+Add a new idea as a section below, with the evidence that suggests it and a first step. Give it a row in the table above, in the place where you would run it. List it under its thread in the [index](README.md#index) too.
 
-When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and add its record to the [index](README.md#index). Then remove the idea's section and its row from this page.
+When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and add its record to the [index](README.md#index). Then remove the idea's section and its row from this page, and its line from the index.
 
 ## Confirm a production-like stronger model with expanded checks
 

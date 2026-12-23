@@ -6,6 +6,8 @@ experiment_date: unknown
 documented_date: unknown
 tags: unknown
 related: unknown
+thread: unknown
+follow_up: unknown
 tested_provider: unknown
 tested_model: unknown
 tested_os: unknown

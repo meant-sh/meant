@@ -6,6 +6,8 @@ experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [providers, local-models, llama.cpp, qwen, validation]
 related: [2026-12-22-stronger-model, 2026-12-20-semantic-command-repair]
+thread: stronger-model
+follow_up: [2026-12-22-stronger-model-confirmation-2]
 tested_provider: llama.cpp Chat Completions
 tested_model: Qwen2.5-Coder-14B-Instruct-Q4_K_M
 tested_os: macOS 27.3 (26C62)

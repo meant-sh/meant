@@ -6,6 +6,8 @@ experiment_date: 2026-12-22
 documented_date: 2026-12-22
 tags: [sampling, retrieval, cookbook, diagnostics, fm]
 related: [2026-12-22-sampled-answers, 2026-12-22-hide-destructive-examples]
+thread: cookbook
+follow_up: [2026-12-22-stronger-model]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)

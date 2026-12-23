@@ -78,7 +78,7 @@ The outcome says what the rule found. The recommendation is a separate statement
 | A small gain that costs nothing to keep, such as a cookbook entry | Ship it if there is no new harm. |
 | A gain no larger than the difference between graders | Drop it, or run a larger test if the idea still looks promising. |
 
-A large gain must not end as only a "Revisit when" entry in a dropped record. Add its next step to the [ideas we have not tried yet](../../../docs/experiments/IDEAS.md), so that someone picks it up.
+A large gain must not end as only a "Revisit when" entry in a dropped record. Add its next step to the [ideas we have not tried yet](../../../docs/experiments/IDEAS.md), so that someone picks it up. Then set the record's `follow_up` key to that idea.
 
 Never recommend shipping a change with newly harmful answers without showing the owner each one.
 
@@ -98,7 +98,7 @@ Reassess saved results without rewriting the original outcome. A reassessment an
 1. Choose a general rule for that class of change, not a rule tailored to the result you want. Link the exact rule revision and explain why it fits better than the original.
 2. Reuse the original cases, answers, and grades. Cite the per-case results and evidence hashes where available. Do not change grades or collect new data. New cases or another model run require a new dated experiment record.
 3. Apply the revised rule to the saved evidence. If that evidence cannot answer part of the new rule, set the reassessment to `inconclusive` rather than guessing.
-4. Keep the original `outcome` unchanged. Append a dated reassessment to the same record with the reviewer, exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Update the index's latest-reassessment column.
+4. Keep the original `outcome` unchanged. Append a dated reassessment to the same record with the reviewer, exact rule revision, evidence, new outcome, rationale, separate recommendation, and owner decision. Put the reassessment in the record's "Test" cell in the index. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index).
 5. Reassess comparable experiments when practical, including shipped changes. Product status remains separate from both outcomes.
 
 Repeated reassessments form an append-only history. A later reassessment can supersede the current recommendation, but it cannot erase earlier judgments.
