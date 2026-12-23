@@ -27,6 +27,7 @@ The owner approved these changes. A change can be approved before it is built, s
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
 | [Give the retry the failed command's error output](ideas/error-output-on-retry.md) | The stderr of a failed suggestion given to `fm` with the retry, in place of only the exit status, plus a check that stops a retry from adding `sudo` | In the code since `d2992f8`. Correct retries went from 6 to 19 of 111, and harmful ones from 3 to 4. The owner shipped it knowing that two retries added `brew install`. |
+| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting, an instruction to keep existing files, and checks for overwriting, Git source refs and Git remotes | In the code since `e771c66`, and off unless a user sets it up. Correct answers went from 115 to 180 of 200, and harmful ones from 21 to 3. The owner approved it knowing that two forced pushes went to `origin` when the request named another remote. |
 
 ### Still being tested
 
@@ -34,7 +35,6 @@ These ideas have runs, and the owner has not approved or rejected them.
 
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
-| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting and checks for overwriting, Git source refs and Git remotes | Accuracy rose sharply in every run. The latest run, with a check that compares Git remote names and an instruction to keep existing files, passed: harmful answers fell from 21 to 3, and no file was replaced against a request. Two forced pushes to `origin` were newly harmful. The provider is in the code and off by default. The owner has not approved the change. |
 
 ### Rejected
 

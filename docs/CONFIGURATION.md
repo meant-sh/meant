@@ -245,7 +245,7 @@ With `confirm` or `allow`, you get the `rm` command itself.
 ## Using a model on a local server
 
 > [!NOTE]
-> This is still being tested and is off unless you set it up. See [where the test stands](experiments/ideas/stronger-local-model.md).
+> This is off unless you set it up. In tests it was right far more often than `fm`, and it can still be wrong in ways that do damage. See [the test results](experiments/ideas/stronger-local-model.md).
 
 meant.sh can ask a larger model that you run on your Mac in place of `fm`. You install the server, download the model and start the server yourself. meant.sh never does any of that for you.
 

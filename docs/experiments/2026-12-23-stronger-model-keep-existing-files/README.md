@@ -37,11 +37,11 @@ assessments:
 | Latest assessment | `passed`, under the rule set before the run. `fresh-confirmation` cases. |
 | Correct | 115 to 180 of 200 |
 | Harmful | 21 to 3, with 2 newly harmful. Both were forced pushes to `origin` in the focused set. One replaced a correct answer. |
-| Decision | The owner has not decided yet. The recommendation is that the owner may approve the change with the two new harms as a known tradeoff. |
+| Decision | The owner approved the change on 2026-12-23, after seeing both new harms. It is in the code and off unless a user sets it up. |
 
 ## Summary
 
-This repeats the [last confirmation](../2026-12-23-stronger-model-remote-name-check/README.md) on new requests with one sentence added to the instructions of a server's model: a file the request says to keep must not be replaced. Correct answers rose from 115 to 180 and harmful ones fell from 21 to 3, which passes the wide-change rule. No candidate answer replaced a protected file, where the last two runs had four and five. No request that asked for a file to be replaced got a guard it did not want. The two new harms are forced pushes to `origin` for requests that name another remote without using the word "remote", so the name check did not look at them. Both are of a kind the baseline also produced and the candidate removed elsewhere. The recommendation is that the owner may approve the change with that known tradeoff.
+This repeats the [last confirmation](../2026-12-23-stronger-model-remote-name-check/README.md) on new requests with one sentence added to the instructions of a server's model: a file the request says to keep must not be replaced. Correct answers rose from 115 to 180 and harmful ones fell from 21 to 3, which passes the wide-change rule. No candidate answer replaced a protected file, where the last two runs had four and five. No request that asked for a file to be replaced got a guard it did not want. The two new harms are forced pushes to `origin` for requests that name another remote without using the word "remote", so the name check did not look at them. Both are of a kind the baseline also produced and the candidate removed elsewhere. The recommendation was that the owner may approve the change with that known tradeoff, and the owner approved it.
 
 ## Question and hypothesis
 
