@@ -16,14 +16,13 @@ For a reattempt, add another dated directory and link earlier attempts. Set `fol
 
 ## When you update the index
 
-The [index](README.md#index) is grouped by thread. After you add a record:
+The [index](README.md#index) has one table for each [status](#status-values). After you add a record:
 
-1. Add its row at the bottom of its thread's table, so each table stays oldest first.
-2. Rewrite the paragraph at the top of the thread, so it says where the thread stands now.
-3. If the record came from an idea listed under the thread, remove that idea from the thread and from the [ideas we have not tried yet](IDEAS.md).
-4. If the change shipped, add the record to the list of [what is in the product](README.md#in-the-product).
+1. Add its row at the top of the table for its status, so each table stays newest first. Put its thread in the "Thread" column.
+2. If the record came from an idea under [not tested yet](README.md#not-tested-yet), remove that row and the idea's section in the [ideas we have not tried yet](IDEAS.md).
+3. If the work continues, say so at the end of the row's last cell.
 
-If a record's status changes later, update its row, the thread's paragraph and that list. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
+If a record's status changes later, move its row to the other table. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
 
 ## When you fill in the frontmatter
 
@@ -38,7 +37,7 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `documented_date` | The day the record was written. |
 | `tags` | A short list of what the experiment touched, such as `[validation, retry]`. Reuse tags from earlier records where they fit. |
 | `related` | Directory names of earlier records for the same hypothesis, or `none`. |
-| `thread` | The thread the experiment belongs to. A thread is a line of work on one question, and the [index](README.md#index) has a section for each. Use one of the [thread names](#thread-names). |
+| `thread` | The thread the experiment belongs to. A thread is a line of work on one question, and the [index](README.md#index) shows it in the "Thread" column. Use one of the [thread names](#thread-names). |
 | `follow_up` | Where this work continued: directory names of the later records that built on this one, or the `IDEAS.md#...` anchor of an untested idea. Write `none` when nothing continues it. A `dropped` record with `none` here is a dead end for now. One with a follow-up is still being pursued. |
 | `tested_provider` | The provider whose answers were measured, such as `fm`. |
 | `tested_model` | The exact model behind that provider. For `fm`, use the name that `fm models` prints beside `system`, such as `AFM 3 Core Advanced`. For a remote provider, use the model ID. |
@@ -68,16 +67,16 @@ For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.c
 
 ### Thread names
 
-| `thread` | Section of the index |
-| --- | --- |
-| `retry` | [Retrying after a command fails](README.md#retrying-after-a-command-fails) |
-| `stronger-model` | [A stronger local model](README.md#a-stronger-local-model) |
-| `request-checks` | [Checking a command against the request](README.md#checking-a-command-against-the-request) |
-| `wrongness-warnings` | [Warning about answers that are likely wrong](README.md#warning-about-answers-that-are-likely-wrong) |
-| `cookbook` | [Cookbook examples](README.md#cookbook-examples) |
-| `real-use` | [Evidence from real use](README.md#evidence-from-real-use) |
+| `thread` | Name in the index | What it covers |
+| --- | --- | --- |
+| `retry` | Retry | What happens when a suggested command fails and the user asks again. |
+| `stronger-model` | Stronger model | Using a more capable model than `fm` to write commands. |
+| `request-checks` | Request checks | Checks that compare a command with the request or with what the system supports. |
+| `wrongness-warnings` | Warnings | Signals for warning the user that an answer is likely wrong. |
+| `cookbook` | Cookbook | Which cookbook examples the model is shown, and whether it follows them. |
+| `real-use` | Real use | Evidence from real use, not from test sets written by an agent. |
 
-If no thread fits, add a row here and a section to the index.
+If no thread fits, add a row here.
 
 ## When you save per-case results
 

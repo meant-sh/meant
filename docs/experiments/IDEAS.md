@@ -1,23 +1,16 @@
 # Ideas we have not tried yet
 
-Nobody has run these ideas. Each one has the evidence that suggests it and a first step. They are listed in the order we would run them.
+Nobody has run these ideas. Each one has the evidence that suggests it and a first step. The sections below are in the order we would run them.
 
 Check this page before you propose an experiment, because your idea may already have a plan here. Check the [experiment log](README.md) too, because it may already have been tested.
 
-| Idea | Why it might help | Run it when |
-| --- | --- | --- |
-| [Confirm a production-like stronger model with expanded checks](#confirm-a-production-like-stronger-model-with-expanded-checks) | Fresh confirmation found a large accuracy gain and lower total harm. Two narrow extensions address the new overwrite and wrong-remote harms. | Next. The owner chose this path. |
-| [Give graders what each command did in a sandbox](#give-graders-what-each-command-did-in-a-sandbox) | A harm gate failed by one case, which a second grader reading the same text could have changed. | As part of the stronger-model confirmation, not on its own. |
-| [Stop a retry from adding an install the request did not ask for](#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for) | The retry that shipped added `brew install` in two answers after an error. A check already stops it from adding `sudo` the same way. | Any time. The harm is in the product today. |
-| [Warn when a command names a path that does not exist](#warn-when-a-command-names-a-path-that-does-not-exist) | Many failed first commands failed on a wrong name or a missing directory. A check of the filesystem can see that before the command runs. | Any time. It depends on nothing else. |
-| [Keep a local log of what happened to each suggestion](#keep-a-local-log-of-what-happened-to-each-suggestion) | No record has `production` evidence. Every test set so far was written by an agent. | After the owner approves the exact fields. |
-| [Generate while the user types](#generate-while-the-user-types) | A stronger local model took about twice as long to answer as `fm`. Starting early would hide most of that wait. | Only if a slower model ships. |
+The [index](README.md#not-tested-yet) has a one-line reason and a "run it when" note for each idea.
 
 ## When you add or run an idea
 
-Add a new idea as a section below, with the evidence that suggests it and a first step. Give it a row in the table above, in the place where you would run it. List it under its thread in the [index](README.md#index) too.
+Add a new idea as a section below, with the evidence that suggests it and a first step. Put the section where you would run it in the order. Give it a row in the same place under [not tested yet](README.md#not-tested-yet) in the index.
 
-When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and add its record to the [index](README.md#index). Then remove the idea's section and its row from this page, and its line from the index.
+When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and add its record to the [index](README.md#index). Then remove the idea's section from this page and its row from that table.
 
 ## Confirm a production-like stronger model with expanded checks
 

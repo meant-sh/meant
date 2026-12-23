@@ -57,7 +57,7 @@ Follow the [evaluate-experiment skill](../evaluate-experiment/SKILL.md#when-eval
 
 ### Before finishing
 
-Add the new record to its thread in the index, and rewrite the thread's opening paragraph so it says where the thread stands now. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index). Set `follow_up` in any earlier record that this one continues. If the idea was in the list of ideas not tried yet, remove it from that list and from its thread. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
+Add the new record at the top of the index table for its status, so each table stays newest first. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index). Set `follow_up` in any earlier record that this one continues. If the idea was in the list of ideas not tried yet, remove it from that list and from the index's table of ideas not tested yet. Write its "What was tried" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
 
 ## Common mistakes
 
