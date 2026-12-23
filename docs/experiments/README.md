@@ -22,6 +22,7 @@ For a reattempt, add another dated directory and link earlier attempts. Add new 
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: GNU and invalid options](2026-12-22-gnu-options/README.md) | Manual-backed short-option checks for selected tools plus deterministic `stat`, `cut`, and `sed` corrections, with the existing retry | `not-retained` | `development` | Two answers were fixed, but one correction introduced harm by enabling a wrong-target edit. No app change was made. |
 | [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `not-retained` | `fresh-confirmation` | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. |
 | [2026-12-22: Error output on retry](2026-12-22-error-output-on-retry/README.md) | When a suggestion fails, the stderr the failed command printed was captured and given to `fm` with the retry, in place of only the exit status | `not-retained` | `fresh-confirmation` | Correct retries went from 5 to 9 of 61, and harmful ones from 2 to 4. Both new harmful answers added `sudo`. Retry with a check for that on a new blind set. |
 | [2026-12-22: Stronger local model](2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B through local `llama.cpp`, compared with saved `fm` answers on the same 200 requests and prompts | `not-retained` | `development` | Accuracy improved sharply, but three newly harmful broad outcomes failed the safety gate. No app or provider change was made. |
@@ -42,17 +43,7 @@ If you test one of them again, add a record here and link it from that list.
 
 ## Ideas we have not tried yet
 
-Nobody has tested these. They are here so the reasoning is not lost, and so two people don't plan the same experiment separately. Each one came from the answers saved for the [sampled answers experiment](2026-12-22-sampled-answers/README.md): 300 blind requests, of which the greedy answer got 89 wrong and 10 harmful. The counts below come from one reader's look at those answers on 2026-12-22, with the grades in view. Treat them as reasons to run a test, not as results.
-
-When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index) and remove it from this list. Add new ideas at the end, with the evidence that suggests them and a first step.
-
-### Catch options that only exist in GNU tools or not at all
-
-The grader's note mentions an option or tool that does not exist on macOS in 18 of the 89 wrong answers. Examples are `stat -c`, `cut -d'\t'` and `sed -v`. [Checking options](../TRD.md#checking-options) only covers long options.
-
-- Try: extend the check to short options and to a list of known GNU-only forms. Where there is one macOS form, such as `sed -i ''`, correct it. Otherwise ask the model once more.
-- First step: measure how often the existing retry ends in a correct answer. In semantic command repair, the one retry a new check caused returned the same command. If retries rarely help, only the corrections are worth building.
-- Watch for: manuals write short options in many ways, which is why they were left out of the check.
+None. Add new ideas here with the evidence that suggests them and a first step. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list.
 
 ## When you fill in the frontmatter
 
