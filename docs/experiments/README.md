@@ -40,6 +40,10 @@ In the product. When a suggestion fails, the retry gives `fm` the error output o
 | [2026-12-22: Error output on retry](2026-12-22-error-output-on-retry/README.md) | When a suggestion fails, the stderr the failed command printed was captured and given to `fm` with the retry, in place of only the exit status | `failed`, `fresh-confirmation`. [Reassessed 2026-12-23: `failed`](2026-12-22-error-output-on-retry/README.md#2026-12-23-bounded-harm-tradeoff) | Correct retries went from 5 to 9 of 61, and harmful ones from 2 to 4. Both new harmful answers added `sudo`. Dropped, then repeated with a sudo check in the next row. |
 | [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `failed`, `fresh-confirmation`. [Reassessed 2026-12-23: `passed`](2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known, in `d2992f8`. |
 
+Not tested yet:
+
+- [Stop a retry from adding an install the request did not ask for](IDEAS.md#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for).
+
 ### A stronger local model
 
 Not in the product, and still being pursued. Qwen2.5-Coder-14B returned many more correct answers than `fm` and fewer harmful ones, on development cases and again on fresh ones. The owner chose to add two more checks and run a production-like confirmation before deciding to ship.

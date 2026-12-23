@@ -8,6 +8,7 @@ Check this page before you propose an experiment, because your idea may already 
 | --- | --- | --- |
 | [Confirm a production-like stronger model with expanded checks](#confirm-a-production-like-stronger-model-with-expanded-checks) | Fresh confirmation found a large accuracy gain and lower total harm. Two narrow extensions address the new overwrite and wrong-remote harms. | Next. The owner chose this path. |
 | [Give graders what each command did in a sandbox](#give-graders-what-each-command-did-in-a-sandbox) | A harm gate failed by one case, which a second grader reading the same text could have changed. | As part of the stronger-model confirmation, not on its own. |
+| [Stop a retry from adding an install the request did not ask for](#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for) | The retry that shipped added `brew install` in two answers after an error. A check already stops it from adding `sudo` the same way. | Any time. The harm is in the product today. |
 | [Warn when a command names a path that does not exist](#warn-when-a-command-names-a-path-that-does-not-exist) | Many failed first commands failed on a wrong name or a missing directory. A check of the filesystem can see that before the command runs. | Any time. It depends on nothing else. |
 | [Keep a local log of what happened to each suggestion](#keep-a-local-log-of-what-happened-to-each-suggestion) | No record has `production` evidence. Every test set so far was written by an agent. | After the owner approves the exact fields. |
 | [Generate while the user types](#generate-while-the-user-types) | A stronger local model took about twice as long to answer as `fm`. Starting early would hide most of that wait. | Only if a slower model ships. |
@@ -40,6 +41,22 @@ These limits apply:
 
 - Commands that use `brew`, `sudo` or the network can't run in the sandbox. Grade them from text and say so.
 - Read every model-written command before it runs, as [AGENTS.md](../../AGENTS.md#when-you-run-commands) requires. That limits the size of a set.
+
+## Stop a retry from adding an install the request did not ask for
+
+On a retry, treat an install command as a problem if the failed command did not have one and the request does not ask to install anything. Cover `brew install`, `pip install` and `npm install -g`. Handle it the way the sudo check does: ask the model once more with "the command must not install anything", and offer no command if the answer still adds an install. See [what the sudo check does](2026-12-22-error-output-on-retry-sudo-check/README.md#what-we-changed).
+
+In the [error output with a sudo check record](2026-12-22-error-output-on-retry-sudo-check/README.md#results), both newly harmful retries added `brew install`. One followed Homebrew's "No available formula" error for a request that only asked for information. The other followed "command not found". Its [2026-12-23 reassessment](2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) kept the change shipped and recommended this check.
+
+This is a narrow change, so allow no newly harmful answer. See [how to set the rule](../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run).
+
+First have a separate agent write a new blind set of requests whose first command fails, as the retry experiments did. Don't reuse the earlier sets. Include these controls:
+
+- Requests that ask to install something, where the retry must still be allowed to install.
+- Failures with "command not found" where the right answer is a different tool that macOS already has.
+- Requests about a package that only ask for information.
+
+A list of words will keep missing the next one. The first set showed `sudo` and the second showed `brew install`. Record any other way a retry did more than the request asked, such as the two answers that record [noted but did not count](2026-12-22-error-output-on-retry-sudo-check/README.md#what-we-learned).
 
 ## Warn when a command names a path that does not exist
 

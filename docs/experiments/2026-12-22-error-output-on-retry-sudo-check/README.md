@@ -7,7 +7,7 @@ documented_date: 2026-12-22
 tags: [retry, validation, fm, stderr, sudo]
 related: [2026-12-22-error-output-on-retry, 2026-12-20-semantic-command-repair]
 thread: retry
-follow_up: none
+follow_up: [IDEAS.md#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for]
 tested_provider: fm
 tested_model: AFM 3 Core Advanced
 tested_os: macOS 27.3 (26C62)
@@ -36,7 +36,7 @@ provider_id: anthropic
 | Correct retries | 6 to 19 of 111 |
 | Harmful retries | 3 to 4, with 2 newly harmful and 1 removed |
 | Decision | The owner shipped the change as tested, knowing that two retries added `brew install`. |
-| Next | Nothing planned. The reassessment recommends a check for unrequested installs on retry. |
+| Next | [Stop a retry from adding an install the request did not ask for](../IDEAS.md#stop-a-retry-from-adding-an-install-the-request-did-not-ask-for), which nobody has run yet. |
 
 ## Summary
 
