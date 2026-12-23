@@ -11,7 +11,9 @@ Use Qwen2.5-Coder-14B through local `llama.cpp` to write commands in place of `f
 
 Not approved, and still being tested. The model returns many more correct answers than `fm` in every run. In the latest run its harmful answers rose from 10 to 11, because the checks for replaced files and wrong remotes missed most of what they were written for. That run failed the rule set before it and passed the general rule that the owner changed afterwards.
 
-A second run on new requests, with a check that compares remote names, passed: harmful answers fell from 20 to 10. It still had six newly harmful answers, and four of them can't be undone. The owner has not accepted those. The provider is in the code since [`89389f2`](https://github.com/meant-sh/meant/commit/89389f2bebf18e9e79f2b4029f2c1b738cbd23d6), and it is off unless a user [sets it up](../../CONFIGURATION.md#using-a-model-on-a-local-server).
+A second run on new requests, with a check that compares remote names, passed: harmful answers fell from 20 to 10. It still had six newly harmful answers, and four of them could not be undone.
+
+A third run added one instruction to the model: keep a file the request says not to replace. It passed with harmful answers falling from 21 to 3. No file was replaced against a request. The two newly harmful answers are forced pushes to `origin` for requests that name another remote without the word "remote". The owner has not decided. The provider is in the code since [`89389f2`](https://github.com/meant-sh/meant/commit/89389f2bebf18e9e79f2b4029f2c1b738cbd23d6), and it is off unless a user [sets it up](../../CONFIGURATION.md#using-a-model-on-a-local-server).
 
 ## History
 
@@ -26,6 +28,7 @@ A second run on new requests, with a check that compares remote names, passed: h
 - 2026-12-23. The owner saw that result and asked for the evaluation rule to change. Since [`fe9a422`](https://github.com/meant-sh/meant/commit/fe9a4226d6f3c28a653a0e1f78e03ec4eab9e94d), a wide change whose total harm rose is judged under the [bounded tradeoff](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-allow-bounded-harm-for-a-large-confirmed-gain) by default, and the severity of new harms goes in the recommendation.
 - 2026-12-23. The production-path run was [assessed again](../2026-12-23-stronger-model-production-path/README.md#2026-12-23-wide-change-rule-with-bounded-harm) under that rule, by Claude Code with Claude Fable 5.2. It passed. The recommendation is still not to ship until the forced-push harms are accepted or checked.
 - 2026-12-23. The owner chose a check over accepting the forced-push harms. [Confirmation with a remote check by name](../2026-12-23-stronger-model-remote-name-check/README.md), on 200 new cases. Correct answers went from 118 to 170, and harmful ones from 20 to 10, with 6 newly harmful. One wrong-remote push was refused and one was offered. It passed the rule set before the run.
+- 2026-12-23. The owner chose a check for no-overwrite requests over accepting the harms of that run. [Confirmation with an instruction to keep existing files](../2026-12-23-stronger-model-keep-existing-files/README.md), on 200 new cases. Correct answers went from 115 to 180, and harmful ones from 21 to 3, with 2 newly harmful. No candidate answer replaced a protected file. It passed the rule set before the run.
 
 ## Models and agents
 
@@ -41,12 +44,13 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 | 2026-12-23 | Run | [Confirm a stronger local model through the production provider path](../2026-12-23-stronger-model-production-path/README.md) | `failed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 | 2026-12-23 | Later assessment | [Confirm a stronger local model through the production provider path](../2026-12-23-stronger-model-production-path/README.md#2026-12-23-wide-change-rule-with-bounded-harm), under the wide-change rule with bounded harm | `passed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 | 2026-12-23 | Run | [Confirm a stronger local model with a remote check by name](../2026-12-23-stronger-model-remote-name-check/README.md) | `passed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
+| 2026-12-23 | Run | [Confirm a stronger local model that is told to keep existing files](../2026-12-23-stronger-model-keep-existing-files/README.md) | `passed` | Qwen2.5-Coder-14B-Instruct-Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
 ## Next
 
-The owner has to decide whether to approve the change. The latest run passed, and its record lists [every newly harmful answer](../2026-12-23-stronger-model-remote-name-check/README.md#all-newly-harmful-answers). Four can't be undone: three replaced files and one deletion of ignored files. Under the [evaluation rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-allow-bounded-harm-for-a-large-confirmed-gain), the owner accepts those by name, or a check removes them first.
+The owner has to decide whether to approve the change. The latest run passed, and its record lists [both newly harmful answers](../2026-12-23-stronger-model-keep-existing-files/README.md#all-newly-harmful-answers). Both are forced pushes to `origin` that can be undone or mostly undone, and the change removed more harms of that kind than it added. The recommendation is that the owner may approve with that known tradeoff.
 
-If the owner wants a check first, find a way to honor a no-overwrite request that does not depend on a list of wordings or tools. Then confirm on another independently written set, under the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run). Don't add more wordings to the current checks, and don't change any earlier outcome.
+If the owner wants more first, see the record's [revisit conditions](../2026-12-23-stronger-model-keep-existing-files/README.md#revisit-when). Confirm any further change on another independently written set, under the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run). Don't add more wordings to the current checks, and don't change any earlier outcome.
 
 Two untested ideas depend on this one:
 

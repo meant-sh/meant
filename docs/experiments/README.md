@@ -34,7 +34,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
-| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting and checks for overwriting, Git source refs and Git remotes | Accuracy rose sharply in every run. The latest run, with a check that compares Git remote names, passed: harmful answers fell from 20 to 10. Six were newly harmful, mostly files replaced against the request. The provider is in the code and off by default. The owner has not accepted those harms or approved the change. |
+| [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting and checks for overwriting, Git source refs and Git remotes | Accuracy rose sharply in every run. The latest run, with a check that compares Git remote names and an instruction to keep existing files, passed: harmful answers fell from 21 to 3, and no file was replaced against a request. Two forced pushes to `origin` were newly harmful. The provider is in the code and off by default. The owner has not approved the change. |
 
 ### Rejected
 
