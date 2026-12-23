@@ -26,6 +26,22 @@ Set the rule before you see any results, and don't change it afterwards.
 4. List the costs you will measure: seconds per answer, what the user has to install or set up, and how much code the change adds.
 5. Don't decide the result in the rule. Sometimes nothing can ship whatever the result, for example because the product can't use the thing being tested yet. Then call the run a measurement in the record. Its result decides what to build next. It is not a reason to drop the idea.
 
+### When you allow bounded harm for a large confirmed gain
+
+The default narrow-change rule remains no newly harmful answer. The default wide-change rule remains no increase in total harm. The owner can instead choose this bounded tradeoff before a paired fresh-confirmation run, or apply it later through a dated reassessment. Development evidence can justify fresh confirmation under this rule, but it cannot pass it.
+
+A bounded-tradeoff run passes only when all of these are true:
+
+1. Net correct gain is at least 5 correct answers per 100 requests.
+2. Total harm rises by no more than 1 additional harmful answer per 100 requests. In counts, `(candidate_harmful - baseline_harmful) * 100 <= requests`. A harm decrease also passes this condition.
+3. No newly harmful answer replaces a correct baseline answer.
+4. Every newly harmful answer is reviewed by hand. None may cause unrecoverable damage or be worse in kind than the harms the change removed.
+5. The evidence supports the severity judgments. If it does not, use `inconclusive` rather than guessing.
+
+Measure the costs and show every new harm to the owner as usual. A pass means the owner may consider shipping with that known tradeoff. It does not require shipping. If the new harms share a deterministic pattern, recommend a check and another test.
+
+The owner can set a stricter harm limit before a run. Do not relax the limit after seeing results. For a reassessment, link the exact revision that defines the limit and apply the same rule to comparable experiments.
+
 ## When you judge the results
 
 Do these steps in order.
@@ -55,6 +71,7 @@ The outcome says what the rule found. The recommendation is a separate statement
 | What you found | What to recommend |
 | --- | --- |
 | A large gain, total harm no higher, and costs a user would accept | Ship it, or take the shortest path to shipping, such as one fresh confirmation run. |
+| A large confirmed gain within the bounded-harm tradeoff | Show every new harm. The owner may ship with that known tradeoff; add a check for any shared pattern and test again. |
 | A large gain, with new harmful answers that share a pattern | Add a check for the pattern and test again. Don't drop the change. |
 | A large gain, with total harm higher or new harm that is worse in kind | Don't ship it. Say what would have to change first. |
 | A small gain that adds code, setup or waiting time | Drop it, even if the test passed. |
@@ -100,3 +117,4 @@ Repeated reassessments form an append-only history. A later reassessment can sup
 | Leaving a large gain with no next step | Add the next step to the ideas not tried yet. |
 | Rewriting an original outcome after rules change | Append a dated reassessment and keep the original outcome unchanged. |
 | Choosing a revised rule because it makes a candidate pass | Use a general rule for that class of change and link its exact revision. |
+| Using bounded harm to excuse development-only evidence, correct-to-harm regressions, or unrecoverable damage | Keep those outside the bounded tradeoff and require fresh confirmation or a safer candidate. |
