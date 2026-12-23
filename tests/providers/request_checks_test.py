@@ -173,6 +173,8 @@ CASES = [
     ("force push sync-v2 to the remote 'my-fork', replacing it", "git push -f origin sync-v2", ["git-remote-not-in-request"]),
     ("force push sync-v2 to the remote 'my-fork', replacing it", "git push -f my-fork sync-v2", []),
     ("push to gitlab and to the remote called backup, forcing both", "git push -f gitlab main && git push -f origin main", ["git-remote-not-in-request"]),
+    ("overwrite the staging remote's deploy branch with my local build-fixes branch", "git push origin build-fixes:deploy --force", ["git-remote-not-in-request"]),
+    ("overwrite the staging remote's deploy branch with my local build-fixes branch", "git push --force staging build-fixes:deploy", []),
     # "Remote" with no name beside it names nothing.
     ("overwrite the remote branch feature-x with my local one", "git push --force origin feature-x", []),
     ("force push main to the remote", "git push --force origin main", []),

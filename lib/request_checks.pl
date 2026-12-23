@@ -482,7 +482,8 @@ sub request_names_a_remote {
     my $ends_clause = sub { $raw[ $_[0] ] =~ /[.,;:!?)]["'`]?\z/ };
 
     for my $at (0 .. $#words) {
-        next unless $words[$at] =~ /\Aremotes?\z/;
+        # "Remote's" counts too: the staging remote's deploy branch.
+        next unless $words[$at] =~ /\Aremotes?(?:'s)?\z/;
         # In "the stale remote branch", "remote" describes the branch, and
         # "stale" is not a name.
         my $described = $ends_clause->($at) ? '' : $words[ $at + 1 ] // '';
