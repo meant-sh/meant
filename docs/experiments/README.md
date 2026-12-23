@@ -22,6 +22,7 @@ For a reattempt, add another dated directory and link earlier attempts. Add new 
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: Hide destructive examples](2026-12-22-hide-destructive-examples/README.md) | Built-in cookbook commands classified as destructive were hidden when request intent was `keeps`, with intent read before example selection | `not-retained` | `development` | The corrected broad gate failed and the focused gate passed. App unchanged. Retry only with process-safe fresh confirmation and better intent alignment. |
 | [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
 | [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair/README.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
 
@@ -40,15 +41,6 @@ If you test one of them again, add a record here and link it from that list.
 Nobody has tested these. They are here so the reasoning is not lost, and so two people don't plan the same experiment separately. Each one came from the answers saved for the [sampled answers experiment](2026-12-22-sampled-answers/README.md): 300 blind requests, of which the greedy answer got 89 wrong and 10 harmful. The counts below come from one reader's look at those answers on 2026-12-22, with the grades in view. Treat them as reasons to run a test, not as results.
 
 When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index) and remove it from this list. Add new ideas at the end, with the evidence that suggests them and a first step.
-
-### Hide destructive examples from requests that don't ask to delete
-
-The cookbook often holds two entries for one task, one that only looks and one that deletes. `fm` sometimes follows the wrong one. For "find empty directories under ./build" it returned `find ./build -type d -empty -delete`. The cookbook has both `find . -type d -empty` and "remove empty folders under photos" with `-delete`. The same happened with `git clean -nd` and `git clean -fd` for a request that said "don't actually delete anything". 4 of the 10 harmful answers were of this kind.
-
-- Try: grade every cookbook command once with the destructive check. Leave out examples detected as destructive when the request does not ask to delete or overwrite anything.
-- Expect: those requests get the command that only looks. Today the destructive check blocks the wrong answer, so the user gets nothing.
-- First step: for each of the 10 harmful answers, list the 8 examples that were in the prompt and count how many were detected as destructive.
-- Watch for: the answer to "does this request want something deleted" arrives at the same time as the command today. Using it to choose examples means waiting for it first, or deciding another way.
 
 ### Find out why the stable wrong answers are wrong
 
