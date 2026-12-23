@@ -86,6 +86,15 @@ sub is_remote {
 
 my $INSTRUCTIONS = 'You translate a request into one zsh command for macOS. '
     . 'Output only the command, no explanation, no markdown.';
+# Added for a model on a server. In tests it wrote commands that work and that
+# replaced a file the request said to keep, and checks that read the request's
+# wording missed most of them. fm does not get this: its instructions were
+# tested as they are. See docs/experiments/ideas/stronger-local-model.md.
+my $KEEP_EXISTING_FILES = ' If the request says that a file which already exists must be kept, '
+    . 'skipped or not replaced, the command must never write over it. Use the option that keeps '
+    . 'existing files, such as ffmpeg -n, cp -n or unzip -n, and never -y or -f. sips and afconvert '
+    . 'have no such option, so test first: [ -e OUTPUT ] || sips ... --out OUTPUT. '
+    . 'If the request says to replace the file, or says nothing about it, add no such test.';
 my $INTENT_QUESTION = 'A user typed a request for a shell command. Decide whether '
     . 'carrying it out would delete, erase, discard or overwrite something, such as files, '
     . 'changes, commits, data, packages or settings. Slang such as toss, ditch or nuke counts. '
@@ -570,7 +579,9 @@ sub suggest_from_provider {
     my ($text, $values) = $remote ? mask($line) : ($line, {});
     return 'blocked' unless defined $text;
 
-    my $instructions = $INSTRUCTIONS . (%$values ? $PLACEHOLDERS : '');
+    my $instructions = $INSTRUCTIONS
+        . ($PROVIDERS{$PROVIDER}{request_checks} ? $KEEP_EXISTING_FILES : '')
+        . (%$values ? $PLACEHOLDERS : '');
     # Facts about the project stay on this computer, like everything else a local
     # model sees. A remote one does not get them.
     my ($context, $search, $rules) = ('', '', []);
