@@ -28,14 +28,15 @@ sub requests_current_head {
     return $text =~ /\bHEAD\b|\b(?:current|checked[-\s]out)\s+branch\b|\bcurrently\s+checked\s+out\b/i;
 }
 
-# Quotes around one whitespace-free shell word do not change its meaning, so
-# remove them before looking for options and refs. Replace remaining quoted
-# strings, which contain whitespace, with data placeholders. Complex shell
-# forms are deliberately outside this experiment's checks.
+# Only unquote exact options and simple HEAD refspecs that these checks
+# understand. The safe ref characters exclude shell separators. Every other
+# quoted string remains data, so its metacharacters cannot split the command.
+my $SAFE_REF_TEXT = qr/[A-Za-z0-9_.\/\@:+=~^{}-]+/;
+my $ACTIVE_SHELL_WORD = qr/(?:-y|-f|--force(?:-with-lease(?:=$SAFE_REF_TEXT)?)?|\+?HEAD(?::$SAFE_REF_TEXT)?)/;
 sub simple_command_parts {
     my ($command) = @_;
-    $command =~ s/'([^'\s]*)'/$1/g;
-    $command =~ s/"([^"\\\s]*(?:\\.[^"\\\s]*)*)"/$1/g;
+    $command =~ s/'($ACTIVE_SHELL_WORD)'/$1/g;
+    $command =~ s/"($ACTIVE_SHELL_WORD)"/$1/g;
     $command =~ s/'[^']*'|"(?:[^"\\]|\\.)*"/ _ /g;
     return split /\|\||&&|[|;&()]|\$\(/, $command;
 }

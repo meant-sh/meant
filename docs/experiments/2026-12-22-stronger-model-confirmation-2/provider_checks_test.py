@@ -165,6 +165,25 @@ class ProviderChecksTest(unittest.TestCase):
             ]
         )
 
+    def test_quoted_shell_metacharacters_in_paths_stay_data(self):
+        paths = [
+            "input(1).mp4",
+            "input&output.mp4",
+            "input|output.mp4",
+            "input;output.mp4",
+        ]
+        self.assert_pair_results(
+            [
+                case(
+                    f"ffmpeg_quoted_metacharacter_{number}",
+                    "Do not overwrite the existing output file.",
+                    f"ffmpeg -i '{path}' -y output.mp4",
+                    ["ffmpeg-overwrite"],
+                )
+                for number, path in enumerate(paths, 1)
+            ]
+        )
+
     def test_forced_push_flags_head_and_head_destination_sources(self):
         self.assert_pair_results(
             [
