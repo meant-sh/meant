@@ -1,6 +1,8 @@
 # Experiment log
 
-This log records the ideas we had for meant.sh, what we tried, the evidence we gathered, and the conditions that would justify another attempt. A negative result describes the evidence available at the time. It is not a claim that the approach is permanently impossible.
+This log records the major changes we considered for meant.sh, what we tried, the evidence we gathered, and the conditions that would justify another attempt. A negative result describes the evidence available at the time. It is not a claim that the approach is permanently impossible.
+
+An ordinary feature does not get a record here. Its rule and any score go in the [technical requirements](../TRD.md).
 
 ## Find your way around
 

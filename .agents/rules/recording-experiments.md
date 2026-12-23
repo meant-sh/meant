@@ -1,5 +1,5 @@
 ---
-description: Use when proposing, planning, repeating, running, reviewing, or recording experiments and explorations, or editing docs/experiments Markdown idea pages, run records and the experiment index
+description: Use when proposing, planning, repeating, running, reviewing, or recording experiments and explorations with major changes, or editing docs/experiments Markdown idea pages, run records and the experiment index. Not for building an ordinary feature
 globs: 'docs/experiments/**/*.md'
 alwaysApply: false
 paths:
@@ -7,6 +7,10 @@ paths:
 ---
 
 # Recording experiments
+
+The experiment log is for experiments with major changes, such as a different model or a new way to check or retry answers. Don't add an idea page or a run record for an ordinary feature the owner asked for, such as a new way to type a request. Put that feature's rule and any score in the [technical requirements](../../docs/TRD.md).
+
+For an experiment with a major change:
 
 - Before proposing or repeating an experiment, use the [record-experiment skill](../skills/record-experiment/SKILL.md) and check [prior ideas and their records](../../docs/experiments/README.md#index).
 - Before completing an experiment or exploration, add a dated record in its own directory, copied from [the template](../../docs/experiments/TEMPLATE/README.md), add a dated line for it to the History of its idea's page in `docs/experiments/ideas/`, and update [the index](../../docs/experiments/README.md#index) if the idea's status changed. Include agent, model, and provider provenance and concrete revisit conditions. Name the provider and model that were tested separately from the ones that recorded the experiment.
