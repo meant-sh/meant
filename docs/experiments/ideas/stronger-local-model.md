@@ -20,6 +20,18 @@ Not approved, and still being tested. The model returned many more correct answe
 - 2026-12-22. That run was [assessed again](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule) under the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run), by OpenCode with Kimi K3.1 Pro. It passed.
 - 2026-12-22. The owner chose to continue toward shipping, with `afconvert` overwrite and Git remote checks added before a production-like confirmation.
 
+## Models and agents
+
+Each row is one run or one later assessment. The tested model wrote the commands that were measured. The agent ran the work and judged the results.
+
+| Date | Step | Model tested | Agent, model and provider | Outcome |
+| --- | --- | --- | --- | --- |
+| 2026-12-22 | [Why stable wrong answers are wrong](../2026-12-22-stable-wrong-answers/README.md) | AFM 3 Core Advanced, through `fm` | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `passed` |
+| 2026-12-22 | [Run a stronger local model on the same requests](../2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
+| 2026-12-22 | [Confirm a stronger local model with targeted safety checks](../2026-12-22-stronger-model-confirmation/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `blocked` |
+| 2026-12-22 | [Confirm a stronger local model with corrected safety checks](../2026-12-22-stronger-model-confirmation-2/README.md) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Ran and assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `failed` |
+| 2026-12-22 | [Confirm a stronger local model with corrected safety checks, assessed again under the wide-change evaluation rule](../2026-12-22-stronger-model-confirmation-2/README.md#2026-12-22-wide-change-evaluation-rule) | Qwen2.5-Coder-14B-Instruct-Q4_K_M, through llama.cpp Chat Completions | Assessed by OpenCode with Kimi K3.1 Pro, hosted by Together AI | `passed` |
+
 ## Next
 
 Confirm a production-like stronger model with expanded checks. Nobody has run this yet.

@@ -57,7 +57,7 @@ Follow the [evaluate-experiment skill](../evaluate-experiment/SKILL.md#when-eval
 
 ### Before finishing
 
-Add a dated line for the run to the History of the idea's page, and update its "Where it stands" and "Next" sections. See [when you add a run](../../../docs/experiments/RECORDING.md#when-you-add-a-run). If the idea's status changed, move its row in the index to the table for the new status. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index). Write the row's "What it is" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
+Add a dated line for the run to the History of the idea's page and a row to its "Models and agents" table, and update its "Where it stands" and "Next" sections. See [when you add a run](../../../docs/experiments/RECORDING.md#when-you-add-a-run). If the idea's status changed, move its row in the index to the table for the new status. See [when you update the index](../../../docs/experiments/RECORDING.md#when-you-update-the-index). Write the row's "What it is" cell with the words someone proposing the same idea would search for. Check exact values and links. Distinguish development, fresh-confirmation, and production evidence. State what the current evidence does and does not establish. Do not make unsupported general or permanent impossibility claims.
 
 ## Common mistakes
 

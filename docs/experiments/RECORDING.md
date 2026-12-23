@@ -29,7 +29,8 @@ Each run has its own directory. The record is the `README.md` inside it, so GitH
 
 2. Set `idea` in the frontmatter to the idea's page. If the idea has no page yet, [add one](#when-you-add-an-idea).
 3. Add a line for the run to the History of the idea's page, with a link to the record, the main counts and whether the run met its rule.
-4. Update the idea's "Where it stands" and "Next" sections.
+4. Add a row for the run to the "Models and agents" table on the idea's page. Copy the tested model, and the agent, model and provider, from the record's frontmatter.
+5. Update the idea's "Where it stands" and "Next" sections.
 
 For a reattempt, add another dated directory for the same idea. Don't replace the earlier record.
 
@@ -126,7 +127,7 @@ assessments:
 
 Keep the reasoning for a later assessment in its dated subsection of the record: the evidence, the rationale, the recommendation and the owner's decision. Don't repeat the agent, model or provider there.
 
-Add a line for the assessment to the History of the idea's page, with the rule, the outcome, and the agent and model that made it.
+Add a line for the assessment to the History of the idea's page, with the rule, the outcome, and the agent and model that made it. Add a row for it to the page's "Models and agents" table too.
 
 ## When you save per-case results
 
