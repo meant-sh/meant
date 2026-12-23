@@ -1,0 +1,110 @@
+{"command": "tree -L 2", "missing": ["tree"], "kind": "plain", "why": "first word missing"}
+{"command": "git status", "missing": [], "kind": "plain", "why": "git is installed"}
+{"command": "wget https://example.com/a.tgz", "missing": ["wget"], "kind": "plain", "why": "first word missing"}
+{"command": "which tree", "missing": [], "kind": "plain", "why": "tree is an argument of builtin which"}
+{"command": "brew install jq", "missing": ["brew"], "kind": "plain", "why": "brew missing, jq is an argument"}
+{"command": "command -v wget", "missing": [], "kind": "plain", "why": "command -v only looks up, wget is an argument"}
+{"command": "node -v", "missing": ["node"], "kind": "plain", "why": "first word missing"}
+{"command": "man pandoc", "missing": [], "kind": "plain", "why": "pandoc is an argument of man"}
+{"command": "rg -n TODO src", "missing": ["rg"], "kind": "plain", "why": "first word missing"}
+{"command": "echo tree", "missing": [], "kind": "plain", "why": "argument of builtin echo"}
+{"command": "fd -e ts . src", "missing": ["fd"], "kind": "plain", "why": "first word missing"}
+{"command": "grep -r ffmpeg .", "missing": [], "kind": "plain", "why": "ffmpeg is a search pattern"}
+{"command": "bat README.md", "missing": ["bat"], "kind": "plain", "why": "first word missing"}
+{"command": "type rg fd", "missing": [], "kind": "plain", "why": "arguments of builtin type"}
+{"command": "pandoc notes.md -o notes.pdf", "missing": ["pandoc"], "kind": "plain", "why": "first word missing"}
+{"command": "git log --grep fd", "missing": [], "kind": "plain", "why": "fd is an option value"}
+{"command": "ffmpeg -i in.mov -vcodec h264 out.mp4", "missing": ["ffmpeg"], "kind": "plain", "why": "first word missing"}
+{"command": "open -a Firefox https://example.com", "missing": [], "kind": "plain", "why": "Firefox is an app name argument"}
+{"command": "gh pr list --state open", "missing": ["gh"], "kind": "plain", "why": "gh missing, open is an argument"}
+{"command": "echo \"run wget now\"", "missing": [], "kind": "plain", "why": "quoted text, not run"}
+{"command": "docker ps -a", "missing": ["docker"], "kind": "plain", "why": "first word missing"}
+{"command": "git commit -m 'use pandoc for docs'", "missing": [], "kind": "plain", "why": "commit message text"}
+{"command": "python manage.py migrate", "missing": ["python"], "kind": "plain", "why": "only python3 exists on macOS"}
+{"command": "awk '{print $1}' access.log | sort | uniq -c", "missing": [], "kind": "plain", "why": "all installed, awk program is quoted"}
+{"command": "pip install requests", "missing": ["pip"], "kind": "plain", "why": "only pip3 exists"}
+{"command": "sed 's/tree/bush/' notes.txt", "missing": [], "kind": "plain", "why": "tree is inside a sed script"}
+{"command": "code .", "missing": ["code"], "kind": "plain", "why": "VS Code launcher not on PATH"}
+{"command": "./run.sh --fast", "missing": [], "kind": "plain", "why": "command given as a path"}
+{"command": "cat access.log | tac", "missing": ["tac"], "kind": "plain", "why": "missing after a pipe"}
+{"command": "/opt/homebrew/bin/brew update", "missing": [], "kind": "plain", "why": "absolute path, not looked up"}
+{"command": "ls | shuf -n 1", "missing": ["shuf"], "kind": "plain", "why": "missing after a pipe"}
+{"command": "./node_modules/.bin/eslint .", "missing": [], "kind": "plain", "why": "relative path to a tool"}
+{"command": "git diff | delta", "missing": ["delta"], "kind": "plain", "why": "missing pager after a pipe"}
+{"command": "$EDITOR notes.md", "missing": [], "kind": "plain", "why": "command name from a variable"}
+{"command": "tree -L 2 | bat", "missing": ["tree", "bat"], "kind": "plain", "why": "both sides of the pipe missing"}
+{"command": "./*.sh", "missing": [], "kind": "plain", "why": "command name from a glob"}
+{"command": "kubectl get pods | rg Running", "missing": ["kubectl", "rg"], "kind": "plain", "why": "two missing across a pipe"}
+{"command": "ssh web1 htop", "missing": [], "kind": "hard", "why": "htop runs on the remote host"}
+{"command": "cd app && yarn install && yarn build", "missing": ["yarn"], "kind": "plain", "why": "yarn twice, reported once"}
+{"command": "ssh deploy@web1 'cd /srv && docker-compose pull'", "missing": [], "kind": "hard", "why": "quoted remote command"}
+{"command": "npm run build && npx tsc --noEmit", "missing": ["npm", "npx"], "kind": "plain", "why": "tsc is an argument of npx"}
+{"command": "ls > tree", "missing": [], "kind": "plain", "why": "tree is a redirection target"}
+{"command": "mvn -q test || gradle test", "missing": ["mvn", "gradle"], "kind": "plain", "why": "two missing around ||"}
+{"command": "make test > pytest.log 2>&1", "missing": [], "kind": "plain", "why": "file name after redirection"}
+{"command": "uname -a; sw_vers; nproc", "missing": ["nproc"], "kind": "plain", "why": "Linux-only tool after ;"}
+{"command": "wc -l < yarn", "missing": [], "kind": "plain", "why": "yarn is an input file name"}
+{"command": "git -C repo status && gh pr status", "missing": ["gh"], "kind": "plain", "why": "missing after &&"}
+{"command": "for tool in rg fd bat; do which $tool; done", "missing": [], "kind": "hard", "why": "missing names are only loop list words"}
+{"command": "tar -cf - . | pv | gzip > out.tgz", "missing": ["pv"], "kind": "plain", "why": "missing in the middle of a pipeline"}
+{"command": "for i in 1 2 3; do curl -s localhost:800$i; done", "missing": [], "kind": "plain", "why": "loop body uses installed curl"}
+{"command": "wget -qO- https://example.com/x.tgz | tar xz", "missing": ["wget"], "kind": "plain", "why": "wget missing, tar present"}
+{"command": "if [[ -d node_modules ]]; then echo yarn; fi", "missing": [], "kind": "plain", "why": "yarn is only echoed"}
+{"command": "sudo nmap -sS 10.0.0.1", "missing": ["nmap"], "kind": "hard", "why": "missing after sudo"}
+{"command": "EDITOR=nvim git commit", "missing": [], "kind": "hard", "why": "nvim is an assignment value"}
+{"command": "env NODE_ENV=production node server.js", "missing": ["node"], "kind": "hard", "why": "missing after env VAR=value"}
+{"command": "export EDITOR=nvim", "missing": [], "kind": "plain", "why": "assignment only"}
+{"command": "nohup node server.js > out.log 2>&1 &", "missing": ["node"], "kind": "hard", "why": "missing after nohup"}
+{"command": "alias ll='eza -l'", "missing": [], "kind": "hard", "why": "defines an alias, runs nothing"}
+{"command": "timeout 5 wget -q https://example.com", "missing": ["wget"], "kind": "hard", "why": "missing after timeout and its duration"}
+{"command": "echo '$(tac notes.txt)'", "missing": [], "kind": "hard", "why": "single quotes stop the substitution"}
+{"command": "nice -n 5 ffmpeg -i a.mkv b.mp4", "missing": ["ffmpeg"], "kind": "hard", "why": "missing after nice -n 5"}
+{"command": "bash -c \"echo tree\"", "missing": [], "kind": "plain", "why": "inner command is builtin echo"}
+{"command": "time cargo build --release", "missing": ["cargo"], "kind": "hard", "why": "missing after reserved word time"}
+{"command": "python3 -m pytest -q", "missing": [], "kind": "plain", "why": "pytest is a module argument"}
+{"command": "command tree -a", "missing": ["tree"], "kind": "hard", "why": "command without -v runs tree"}
+{"command": "pip3 install black", "missing": [], "kind": "plain", "why": "pip3 exists, black is an argument"}
+{"command": "RUST_BACKTRACE=1 cargo test", "missing": ["cargo"], "kind": "hard", "why": "missing after VAR=value prefix"}
+{"command": "kill $(pgrep node)", "missing": [], "kind": "hard", "why": "substitution runs pgrep, node is its argument"}
+{"command": "git ls-files '*.ts' | xargs prettier --write", "missing": ["prettier"], "kind": "hard", "why": "missing after xargs"}
+{"command": "curl -s https://api.example.com/v1 | jq .", "missing": [], "kind": "plain", "why": "jq ships with this macOS"}
+{"command": "find . -name '*.sh' -exec shellcheck {} +", "missing": ["shellcheck"], "kind": "hard", "why": "missing after find -exec"}
+{"command": "ps aux | grep nginx", "missing": [], "kind": "plain", "why": "nginx is a pattern"}
+{"command": "sh -c 'cd /srv/app && docker-compose up -d'", "missing": ["docker-compose"], "kind": "hard", "why": "missing inside sh -c string"}
+{"command": "timeout 10 curl -sI https://example.com", "missing": [], "kind": "plain", "why": "timeout and curl both exist"}
+{"command": "make -j$(nproc)", "missing": ["nproc"], "kind": "hard", "why": "missing inside $( ) in an argument"}
+{"command": "nice -n 5 make -j8", "missing": [], "kind": "plain", "why": "wrapper and command installed"}
+{"command": "export PATH=\"$(brew --prefix)/bin:$PATH\"", "missing": ["brew"], "kind": "hard", "why": "substitution runs inside double quotes"}
+{"command": "time make test", "missing": [], "kind": "plain", "why": "time is reserved, make exists"}
+{"command": "echo \"$(tac notes.txt)\"", "missing": ["tac"], "kind": "hard", "why": "$( ) in double quotes still runs"}
+{"command": "command git status", "missing": [], "kind": "plain", "why": "git exists"}
+{"command": "echo `gsed --version`", "missing": ["gsed"], "kind": "hard", "why": "missing inside backquotes"}
+{"command": "sudo lsof -i :3000", "missing": [], "kind": "plain", "why": "lsof exists"}
+{"command": "diff <(jq -S . a.json) <(yq -o json b.yaml)", "missing": ["yq"], "kind": "hard", "why": "second process substitution, jq exists"}
+{"command": "env LANG=C sort names.txt", "missing": [], "kind": "plain", "why": "sort exists"}
+{"command": "(cd infra && terraform init)", "missing": ["terraform"], "kind": "hard", "why": "missing inside a subshell"}
+{"command": "nohup python3 -m http.server 8000 &", "missing": [], "kind": "plain", "why": "python3 exists"}
+{"command": "for f in *.md; do pandoc \"$f\" -o \"${f%.md}.html\"; done", "missing": ["pandoc"], "kind": "hard", "why": "missing in for loop body"}
+{"command": "CC=clang make", "missing": [], "kind": "plain", "why": "assignment prefix then installed make"}
+{"command": "while sleep 2; do kubectl get pods; done", "missing": ["kubectl"], "kind": "hard", "why": "missing in while loop body"}
+{"command": "find . -type f -name '*.orig' -exec ls -l {} \\;", "missing": [], "kind": "plain", "why": "-exec runs installed ls"}
+{"command": "if [[ -f Cargo.toml ]]; then cargo test; fi", "missing": ["cargo"], "kind": "hard", "why": "missing in if body"}
+{"command": "find . -name node_modules -prune -o -name '*.js' -print", "missing": [], "kind": "plain", "why": "node_modules is a file name pattern"}
+{"command": "command -v fzf >/dev/null || brew install fzf", "missing": ["brew"], "kind": "hard", "why": "fzf only looked up, brew run after ||"}
+{"command": "git ls-files | xargs wc -l", "missing": [], "kind": "plain", "why": "xargs runs installed wc"}
+{"command": "ssh web1 uptime || telnet web1 22", "missing": ["telnet"], "kind": "hard", "why": "|| ends the ssh command, telnet is local"}
+{"command": "diff <(sort a.txt) <(sort b.txt)", "missing": [], "kind": "plain", "why": "process substitutions use installed sort"}
+{"command": "hyperfine 'grep -r foo .' 'rg foo'", "missing": ["hyperfine"], "kind": "plain", "why": "quoted rg is an argument, not run by zsh"}
+{"command": "(cd docs && make html)", "missing": [], "kind": "plain", "why": "subshell with installed tools"}
+{"command": "$(brew --prefix)/bin/tree -L 1", "missing": ["brew"], "kind": "hard", "why": "brew runs in $( ), outer command is a path"}
+{"command": "which node || echo \"install node first\"", "missing": [], "kind": "plain", "why": "node is an argument and quoted text"}
+{"command": "watch -n 2 kubectl get pods", "missing": ["watch"], "kind": "hard", "why": "watch missing, so kubectl is never looked up"}
+{"command": "print -l node npm yarn", "missing": [], "kind": "plain", "why": "arguments of builtin print"}
+{"command": "[ -f package.json ] && npm ci", "missing": ["npm"], "kind": "plain", "why": "missing after && following a builtin test"}
+{"command": "osascript -e 'tell application \"Docker\" to quit'", "missing": [], "kind": "plain", "why": "Docker is AppleScript text"}
+{"command": "ruff check . 2> black.log", "missing": ["ruff"], "kind": "plain", "why": "ruff missing, black.log is a file"}
+{"command": "sha256sum release.tgz | cut -d' ' -f1", "missing": [], "kind": "plain", "why": "sha256sum exists on this macOS"}
+{"command": "$(which python3) script.py", "missing": [], "kind": "hard", "why": "command name from substitution, which is builtin"}
+{"command": "grep -rn \"docker run\" docs/ | head", "missing": [], "kind": "plain", "why": "docker is in a quoted pattern"}
+{"command": "noglob curl https://example.com/api?q=rg", "missing": [], "kind": "plain", "why": "noglob modifier then installed curl"}
+{"command": "scp build.tgz web1:/usr/local/bin/tree", "missing": [], "kind": "plain", "why": "tree is part of a remote path"}

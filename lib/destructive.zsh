@@ -4,11 +4,21 @@
 # the result as a guarantee. See "Checking for destructive commands" in
 # docs/TRD.md.
 #
-# _meant_check_command sets two variables:
-#   _meant_level   readonly, unsure, or destructive
-#   _meant_reason  a few words for the note, such as "deletes files"
+# _meant_check_command sets three variables:
+#   _meant_level    readonly, unsure, or destructive
+#   _meant_reason   a few words for the note, such as "deletes files"
+#   _meant_missing  the commands in it that are not installed, such as tree
 
 typeset -g _meant_level _meant_reason
+typeset -ga _meant_missing
+
+# 0 once the text holds something this file can't follow. Words found in such
+# text may not be commands, so none of them is named as missing.
+typeset -gi _meant_can_name_missing=1
+
+# 1 while checking a command that runs somewhere else, such as the one given to
+# ssh. What is installed here says nothing about that computer.
+typeset -gi _meant_runs_elsewhere=0
 
 # How many commands inside commands to follow before giving up.
 typeset -gi _meant_max_depth=6
@@ -51,9 +61,38 @@ typeset -g _meant_deleting_code='*(unlink|rmtree|rmdir|rmSync|remove|delete|trun
 _meant_check_command() {
   emulate -L zsh
   _meant_level=readonly _meant_reason=''
+  _meant_missing=() _meant_can_name_missing=1 _meant_runs_elsewhere=0
   # Aliases already expanded, so that `alias ls="ls -G"` does not loop.
   local -a expanded_aliases
   _meant_check_text "$1" 0
+  (( _meant_can_name_missing )) || _meant_missing=()
+}
+
+# Say that the text can't be followed.
+_meant_too_complex() {
+  emulate -L zsh
+  _meant_raise unsure 'is too complex to check'
+  _meant_can_name_missing=0
+}
+
+# Remember a command name that zsh would not find, for the note. This only
+# looks things up in zsh's own tables, so it starts no process.
+_meant_note_missing() {
+  emulate -L zsh
+  local name=$1 folder
+  (( _meant_runs_elsewhere )) && return
+  # A path such as ./run.sh is not looked up. Whether that file exists is a
+  # different question from whether a tool is installed.
+  [[ -z $name || $name == */* ]] && return
+  (( $+commands[$name] || $+builtins[$name] || $+functions[$name] || $+aliases[$name] )) && return
+  # (Ie) gives the position of an exact match in the list, or 0.
+  (( ${reswords[(Ie)$name]} )) && return
+  # zsh's table of commands can be out of date right after an install, so look
+  # in the folders of PATH before calling a command missing.
+  for folder in $path; do
+    [[ -x $folder/$name && ! -d $folder/$name ]] && return
+  done
+  (( ${_meant_missing[(Ie)$name]} )) || _meant_missing+=("$name")
 }
 
 # Record a finding. Only a more serious level replaces the current one.
@@ -72,11 +111,11 @@ _meant_check_text() {
   local text=$1 token
   local -i depth=$2 i
   if (( depth > _meant_max_depth )); then
-    _meant_raise unsure 'is too complex to check'
+    _meant_too_complex
     return
   fi
 
-  _meant_inner_commands "$text" || _meant_raise unsure 'is too complex to check'
+  _meant_inner_commands "$text" || _meant_too_complex
   local inner
   for inner in "${reply[@]}"; do _meant_check_text "$inner" $(( depth + 1 )); done
 
@@ -84,13 +123,17 @@ _meant_check_text() {
   local -a tokens=("${(@z)text}") words=()
   for (( i = 1; i <= $#tokens; i++ )); do
     token=$tokens[i]
+    # A function definition or an array assignment holds words that are not
+    # commands, such as the b in files=(a b). (z) gives "()" and "files=(" as
+    # single words.
+    [[ $token == ('()'|*'=(') ]] && _meant_can_name_missing=0
     # Redirects can appear anywhere in a command.
     case $token in
       ([0-9]#'>&'|[0-9]#'<&') (( i++ )); continue ;;
       ([0-9]#'>'|[0-9]#'>|'|'>!'|'&>'|'&>|') (( i++ )); _meant_check_overwrite "$tokens[i]"; continue ;;
       ([0-9]#'>>'|'>>|'|'&>>') (( i++ )); _meant_raise unsure 'writes to a file'; continue ;;
       ([0-9]#'<'|'<<<') (( i++ )); continue ;;
-      ('<<'|'<<-') _meant_raise unsure 'is too complex to check'; return ;;
+      ('<<'|'<<-') _meant_too_complex; return ;;
     esac
     # These end one command and start another.
     if [[ $token == (';'|';;'|'&'|'&&'|'||'|'|'|'|&'|'&!'|'&|'|'('|')') ]]; then
@@ -103,7 +146,7 @@ _meant_check_text() {
         (if|then|elif|else|fi|while|until|do|done|'{'|'}'|'!'|time) continue ;;
         (for|select) while (( i < $#tokens )) && [[ $tokens[i+1] != (do|'{') ]]; do (( i++ )); done; continue ;;
         ('[[') while (( i <= $#tokens )) && [[ $tokens[i] != ']]' ]]; do (( i++ )); done; continue ;;
-        (case|function|repeat|foreach|coproc) _meant_raise unsure 'is too complex to check' ;;
+        (case|function|repeat|foreach|coproc) _meant_too_complex ;;
       esac
     fi
     words+=("$token")
@@ -147,7 +190,7 @@ _meant_inner_commands() {
           inner=$text[start,i-2]; (( i-- ))
           # $((1 + 2)) is arithmetic, not a command, but may hold one.
           if [[ $inner == '('*')' && $char == \$ ]]; then
-            [[ $inner == *[\$\`]* ]] && _meant_raise unsure 'is too complex to check'
+            [[ $inner == *[\$\`]* ]] && _meant_too_complex
           else
             reply+=("$inner")
           fi
@@ -179,7 +222,7 @@ _meant_check_simple() {
   shift
   while [[ $1 == [[:alpha:]_][[:alnum:]_]#=* ]]; do shift; done    # VAR=value before the command
   (( $# )) || return
-  if (( depth > _meant_max_depth )); then _meant_raise unsure 'is too complex to check'; return; fi
+  if (( depth > _meant_max_depth )); then _meant_too_complex; return; fi
 
   local raw=$1 name=${(Q)1}
   if [[ $raw == *[\$\`\*\?\(]* ]]; then
@@ -196,6 +239,7 @@ _meant_check_simple() {
     _meant_raise unsure 'runs a shell function'
     return
   fi
+  _meant_note_missing "$name"
   name=${name:t}
   shift
 
@@ -221,7 +265,9 @@ _meant_check_simple() {
     (env) _meant_check_wrapped '-u|-C|-S' "${raw_args[@]}" ;;
     (xargs) _meant_check_wrapped '-n|-P|-I|-L|-s|-E|-J|-R|-d|-a' "${raw_args[@]}" ;;
     (nice) _meant_check_wrapped '-n' "${raw_args[@]}" ;;
-    (nohup|command|builtin|exec|noglob|nocorrect|stdbuf|setsid) _meant_check_wrapped '' "${raw_args[@]}" ;;
+    (nohup|builtin|exec|noglob|nocorrect|stdbuf|setsid) _meant_check_wrapped '' "${raw_args[@]}" ;;
+    # command -v and command -V only say what a name stands for. They run nothing.
+    (command) [[ $args[1] == -[vV]* ]] || _meant_check_wrapped '' "${raw_args[@]}" ;;
     (timeout|gtimeout) _meant_check_wrapped '-s|-k' "${raw_args[@]}" duration ;;
     (sh|bash|zsh|dash|ksh) _meant_check_shell ;;
     (eval) _meant_raise unsure 'runs text as a command'; _meant_check_text "${(j: :)args}" $(( depth + 1 )) ;;
@@ -363,6 +409,7 @@ _meant_check_shell() {
 # Check the command given to ssh, after its options and the host name.
 _meant_check_remote() {
   emulate -L zsh
+  local -i _meant_runs_elsewhere=1    # also seen by the functions this calls
   local -a rest=("${args[@]}")
   while [[ $rest[1] == -* ]]; do
     [[ $rest[1] == -[bcDEeFIiJLlmOopQRSWw] ]] && shift rest
@@ -481,6 +528,7 @@ _meant_check_docker() {
 # Check the command in `docker exec [options] container command`.
 _meant_check_docker_exec() {
   emulate -L zsh
+  local -i _meant_runs_elsewhere=1    # also seen by the functions this calls
   local -a rest=("${raw_args[@]:1}")
   while [[ $rest[1] == -* ]]; do
     [[ $rest[1] == (-u|-w|-e|--user|--workdir|--env) ]] && shift rest

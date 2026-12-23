@@ -280,6 +280,31 @@ Skip numbers that are times or sizes, because "24 hours" can be written as one d
 
 On 160 requests used during development, this flagged none of the right answers and about one in nine of the others.
 
+## Naming a command that is not installed
+
+The model often answers with a tool that the user does not have, such as `tree` or `pandoc`. Without a note, the user finds out from "command not found" after pressing Enter.
+
+`_meant_check_command` in `lib/destructive.zsh` already walks every command in a suggestion to check for destructive ones. On the way it collects each command name that zsh would not find. `_meant_offer` in `meant.plugin.zsh` puts them at the start of the note:
+
+```text
+$ pandoc -t plain letter.docx
+  pandoc is not installed. Enter to run, Esc to cancel
+```
+
+- Only add the sentence. Never change the suggestion, block it or ask the model again. The user may be about to install the tool, and asking again would change answers, which needs [an experiment](experiments/README.md).
+- A name counts as found if it is a command on the `PATH`, a builtin, a function, an alias or a reserved word. Look these up in zsh's own tables, so that no process starts. zsh's table of commands can be out of date right after an install, so also look in the folders of `PATH` before calling a name missing.
+- Check a name only where a command starts. In `which tree`, `tree` is an argument and is not checked.
+- Don't check a command given as a path, such as `./run.sh`. Whether a file exists is a separate question. See the [missing path idea](experiments/ideas/missing-path-warning.md).
+- Don't check the command given to `ssh` or `docker exec`. It runs somewhere else.
+- Name nothing if the text has a part this file can't follow, such as a `case` statement, a function definition or an array assignment. Words in those are not always commands.
+- Don't show the [settings tip](#showing-the-settings-tip-once) on a note that names a missing command.
+
+`tests/plugin/missing.jsonl` holds command lines with the names that should be reported. A separate agent wrote them without seeing the code. `tests/plugin/score.py` prints the score.
+
+On those 110 lines the first version was right on 108. Both misses were `command -v`, which looks a name up and runs nothing. That is fixed, so the set has now been seen. Write a new one before you report a score for changed rules.
+
+The check was also replayed over 159 first commands that `fm` wrote for the [retry install check run](experiments/2026-12-23-retry-install-check/README.md), with only the folders macOS starts with on the `PATH`. Of the 43 that failed with "command not found", it named the command in 42. The other one was a missing tool inside a script that the command ran. It named no command that was installed.
+
 ## Keeping error output for a retry
 
 When a suggestion fails and the user asks for another command, tell a local model what the failed command printed as an error. An exit status alone rarely changes the answer.

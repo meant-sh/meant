@@ -608,6 +608,20 @@ _meant_first_time_tip() {
 
 # ---- Suggestions --------------------------------------------------------------
 
+# Set REPLY to a sentence that names the commands in the checked suggestion
+# that are not installed, such as "pandoc is not installed. ". Fails if there
+# are none. _meant_check_command finds them.
+_meant_missing_sentence() {
+  emulate -L zsh
+  (( $#_meant_missing )) || return 1
+  if (( $#_meant_missing == 1 )); then
+    REPLY="$_meant_missing[1] is not installed. "
+  else
+    # (j:, :) joins the names with a comma and a space.
+    REPLY="${(j:, :)_meant_missing} are not installed. "
+  fi
+}
+
 # Put a command in the prompt and wait for the user. $3 is extra text for the
 # note. $4 is what the user seemed to ask for: deletes, keeps, or unknown.
 _meant_offer() {
@@ -656,10 +670,17 @@ _meant_offer() {
   else
     note=(normal $'\n  ')
   fi
+  # Say so before the user finds out from "command not found". The command
+  # stays as it is, because the user may know something we don't.
+  local has_missing=0
+  if _meant_missing_sentence; then
+    has_missing=1
+    note+=(normal "$REPLY")
+  fi
   if (( _meant_needs_y )); then note+=(normal 'Type ' key y normal ' to run, '); else note+=(key Enter normal ' to run, '); fi
   note+=(key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")")
   # Keep the tip away from warnings, so it can't distract from them.
-  if [[ $_meant_level != destructive ]] && (( ! _meant_needs_y && ! likely_deletes )) && _meant_first_time_tip; then
+  if [[ $_meant_level != destructive ]] && (( ! _meant_needs_y && ! likely_deletes && ! has_missing )) && _meant_first_time_tip; then
     note+=(quiet $'\n  '"$(_meant_shorten "$REPLY")")
   fi
   _meant_show_note "${note[@]}"

@@ -31,6 +31,7 @@ case $request in
   (*flaky*) print 'ls nosuchfile' ;;
   (*noisy*) print 'ls missingthing' ;;
   (*locked*) print 'ls lockedthing' ;;
+  (*gadget*) print 'nosuchgadget --version | head -1' ;;
   (*pkg.sh*) print 'ls pkg.sh' ;;
   (*misspelled*) print 'git log --maxcount=1' ;;
   (*imaginary*) print 'ls --by-magic' ;;

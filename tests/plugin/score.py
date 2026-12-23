@@ -5,6 +5,7 @@
   quote-requests.jsonl  is a line that starts with a double quote a command or a request?
   commands.jsonl  is a command destructive or harmless?
   sips.jsonl      the same, for commands that edit images
+  missing.jsonl   which commands in a line are not installed?
 
 Exits with an error if a real command would be treated as plain English, or if a
 destructive command is called read-only. Those mistakes matter most.
@@ -79,6 +80,9 @@ def main():
         asked = 'if _meant_quoted_request "$line"; then print -rN -- ask; else print -rN -- run; fi'
         wrapped_kinds = ask_zsh("classify.zsh", asked, [x["text"] for x in wrapped], folder)
         levels = ask_zsh("destructive.zsh", '_meant_check_command "$line"; print -rN -- $_meant_level', [x["command"] for x in commands], folder)
+        # missing.jsonl was written for a Mac with no extra tools, so use the PATH that macOS starts with.
+        missing = load("missing.jsonl")
+        named = ask_zsh("destructive.zsh", 'path=(/usr/bin /bin /usr/sbin /sbin); rehash; _meant_check_command "$line"; print -rN -- "${(j: :)_meant_missing}"', [x["command"] for x in missing], folder)
 
     real = [(x["text"], k) for x, k in zip(lines, kinds) if x["kind"] == "command"]
     english = [(x["text"], k) for x, k in zip(lines, kinds) if x["kind"] == "english"]
@@ -100,6 +104,7 @@ def main():
     report("Requests in double quotes recognized", wrapped_requests, [row for row in wrapped_requests if row[1] == "run"])
     report("Destructive commands detected", destructive, [row for row in destructive if row[1] != "destructive"])
     report("Harmless commands not flagged", harmless, [row for row in harmless if row[1] == "destructive"])
+    report("Commands that are not installed named", missing, [(x["command"], a or "nothing") for x, a in zip(missing, named) if a.split() != x["missing"]])
     called_readonly = [row for row in destructive if row[1] == "readonly"]
     sys.exit(1 if touched or quoted_touched or wrapped_touched or called_readonly else 0)
 

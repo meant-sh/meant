@@ -256,6 +256,12 @@ def main():
     s.enter("run the locked thing"); s.wait("Enter to run"); s.key("Enter"); s.wait("That didn't work"); s.key("Enter")
     check("another try never adds sudo by itself", s.wait("fm added sudo") and "% sudo" not in s.screen(), s)
     s = Shell()
+    s.enter("show the gadget version"); ok = s.wait("Enter to run")
+    check("a suggestion says when its tool is not installed", ok and "nosuchgadget is not installed. Enter to run" in s.screen(), s)
+    s = Shell()
+    s.enter("show me the last 5 commits"); ok = s.wait("Enter to run")
+    check("a suggestion with installed tools says nothing about it", ok and "not installed" not in s.screen(), s)
+    s = Shell()
     s.enter("run the noisy thing"); s.wait("Enter to run"); s.key("Enter"); s.wait("That didn't work")
     s.enter("ls alsomissing 2>&1 | wc -l"); check("your own commands keep their error output", ran(s, "       1"), s)
 
