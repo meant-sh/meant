@@ -152,6 +152,22 @@ python3 tests/sampling/score.py --help
 
 For an output named `NAME.jsonl`, `sample.py` writes `NAME-grading.jsonl` beside it. Give the grader only the grading file. Keep request sets, results and grades under `docs/superpowers/evaluation/`, which git ignores.
 
+## Structural warning harness
+
+The [structural wrongness note experiment](../docs/experiments/2026-12-22-structural-wrongness-note/README.md) scored literal command markers and saved retry counts on the sampling results. Both signals failed and were dropped for `fm`.
+
+- `shape/score_shape.py` reuses the sampling grade join and reports pooled and original-subset precision, recall, and harmful-answer coverage. It can write a sanitized per-case table without requests or commands.
+- `shape/score_shape_test.py`, `shape/cli_test.py`, and `shape/repeated_sets_test.py` test the detector, scoring output, and repeated set labels with fixed text-only fixtures. No model runs.
+
+```sh
+python3 tests/shape/score_shape_test.py
+python3 tests/shape/cli_test.py
+python3 tests/shape/repeated_sets_test.py
+python3 tests/shape/score_shape.py --help
+```
+
+The experiment record has the exact scoring command and artifact-retention rules. Do not tune the failed signals on the same saved answers.
+
 ## Word list
 
 `lib/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
