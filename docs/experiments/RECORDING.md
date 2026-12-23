@@ -46,9 +46,10 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `baseline` | The full commit hash the change was compared against. |
 | `candidate` | The full commit hash of the change that was tested, or `none`. |
 | `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. |
-| `agent`, `agent_url` | The coding agent that ran and recorded the experiment. |
+| `agent`, `agent_url` | The coding agent that ran and recorded the original experiment. A later reassessment names its own agent under `reassessments`. |
 | `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
 | `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
+| `reassessments` | A list with one entry for each reassessment, oldest first, or `none`. See [when you record a reassessment](#when-you-record-a-reassessment). |
 
 Use bare URLs of stable official pages for `agent_url`, `model_url` and `provider_url`. GitHub auto-links bare URLs in frontmatter. Keep exact names and IDs plain. Use one `model_url` for the model name and model ID. Set a URL key to `unknown` when no stable official page is available. Don't add a second Markdown section for metadata or links.
 
@@ -64,6 +65,42 @@ provider_id: togetherai
 ```
 
 For an Anthropic model such as Opus 4.6, use `model_url: https://www.anthropic.com/claude/opus`.
+
+### When you record a reassessment
+
+A reassessment can be made by a different coding agent, model and provider than the original experiment. Add one entry to the `reassessments` list for each reassessment. Put new entries at the end, and never change or remove an earlier entry. The last entry is the latest reassessment.
+
+The keys at the top level of the frontmatter always describe the original experiment. The same key names inside an entry describe that reassessment.
+
+| Key in an entry | What to write |
+| --- | --- |
+| `date` | The day of the reassessment, as `YYYY-MM-DD`. Use the same date in the heading of its subsection under "Reassessments". |
+| `outcome` | The reassessment's outcome: `passed`, `failed` or `inconclusive`. The top-level `outcome` stays as it was. |
+| `rule` | A short name for the general rule that was applied, such as `bounded-harm tradeoff`. |
+| `rule_revision` | The full commit hash of the revision that defines that rule. |
+| `agent`, `agent_url` | The coding agent that made the reassessment. |
+| `model`, `model_id`, `model_url` | The model that agent used. |
+| `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
+
+An entry has no `tested_` keys. A reassessment reuses the saved answers and grades, so the tested provider, model, operating system and hardware are the ones at the top level. A new model run needs a new record.
+
+```yaml
+reassessments:
+  - date: 2026-12-23
+    outcome: passed
+    rule: bounded-harm tradeoff
+    rule_revision: a223db32c6a3e495b078f4a7e285e70ad8ec68f2
+    agent: OpenCode
+    agent_url: https://opencode.ai/
+    model: Kimi K3.1 Pro
+    model_id: moonshotai/Kimi-K3.1-Pro
+    model_url: https://www.together.ai/models/kimi-k3-1-pro
+    provider: Together AI
+    provider_url: https://www.together.ai/
+    provider_id: togetherai
+```
+
+Keep the reasoning in the dated subsection of the record: the evidence, the rationale, the recommendation and the owner's decision. Don't repeat the agent, model or provider there.
 
 ### Thread names
 

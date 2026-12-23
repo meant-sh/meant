@@ -23,6 +23,7 @@ model_url: unknown
 provider: unknown
 provider_url: unknown
 provider_id: unknown
+reassessments: none
 ---
 
 # Experiment title
@@ -70,7 +71,7 @@ Link the per-case results table. See [how to save per-case results](../RECORDING
 
 ## Reassessments
 
-For a new experiment, write `none`. If evaluation rules change later, replace this with dated reassessments. Do not change the original outcome. See [when evaluation rules change](../../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
+For a new experiment, write `none`. If evaluation rules change later, replace this with dated reassessments, and add an entry for each one to `reassessments` in the frontmatter. See [when you record a reassessment](../RECORDING.md#when-you-record-a-reassessment). Do not change the original outcome. See [when evaluation rules change](../../../.agents/skills/record-experiment/SKILL.md#when-evaluation-rules-change).
 
 ## What we learned
 

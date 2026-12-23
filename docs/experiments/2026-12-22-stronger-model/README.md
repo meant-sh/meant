@@ -23,6 +23,7 @@ model_url: https://www.together.ai/models/kimi-k3-1-pro
 provider: Together AI
 provider_url: https://www.together.ai/
 provider_id: togetherai
+reassessments: none
 ---
 
 # Run a stronger local model on the same requests

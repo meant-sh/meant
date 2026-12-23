@@ -23,6 +23,7 @@ model_url: https://www.anthropic.com/claude/fable
 provider: Anthropic
 provider_url: https://www.anthropic.com/
 provider_id: anthropic
+reassessments: none
 ---
 
 # Sampled answers: a vote and a disagreement warning

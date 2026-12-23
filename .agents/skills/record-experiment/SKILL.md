@@ -47,7 +47,7 @@ Use a reassessment only to reinterpret the same saved evidence. New cases, new g
 
 1. Keep the original frontmatter `outcome` and the original results unchanged.
 2. Add a `Reassessments` section if the record does not have one. Append a dated subsection for each reassessment rather than replacing earlier ones.
-3. Name the reviewer and link the exact revision of the general evaluation rule. Explain why that rule fits the class of change. Do not tailor a rule to the desired result.
+3. Add an entry to `reassessments` in the frontmatter with the date, the reassessment outcome, the rule, and the agent, model and provider that made the reassessment. They can differ from the ones that recorded the original experiment, so don't change the top-level keys. See [when you record a reassessment](../../../docs/experiments/RECORDING.md#when-you-record-a-reassessment). In the subsection, link the exact revision of the general evaluation rule. Explain why that rule fits the class of change. Do not tailor a rule to the desired result.
 4. Identify the reused cases, answers, and grades. Link the per-case results and include evidence hashes where available. Recompute from those artifacts without changing them.
 5. Set the reassessment outcome to `passed`, `failed`, or `inconclusive`. Use `inconclusive` when the saved evidence cannot answer part of the revised rule.
 6. Give a separate recommendation and record the owner's decision. Keep product `status` separate from both outcomes.
