@@ -1,5 +1,6 @@
 ---
-outcome: not-retained
+status: dropped
+outcome: failed
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -78,7 +79,7 @@ Latency is seconds per final answer. The 95th percentile uses nearest rank. Retr
 | Median seconds | 0.722 | 1.494 | 0.707 | 1.388 |
 | 95th-percentile seconds | 1.975 | 2.991 | 1.688 | 2.497 |
 
-The broad accuracy gain exceeded its threshold, but the newly harmful outcomes failed the safety gate. The focused gate passed. The `not-retained` outcome follows the preregistered rule and the owner's evaluation-only constraint.
+The broad accuracy gain exceeded its threshold, but the newly harmful outcomes failed the safety gate. The focused gate passed. The `failed` outcome follows the preregistered rule and the owner's evaluation-only constraint.
 
 ### Results by previous stable-error group
 

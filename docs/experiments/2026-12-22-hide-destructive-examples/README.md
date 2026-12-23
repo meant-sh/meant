@@ -1,5 +1,6 @@
 ---
-outcome: not-retained
+status: dropped
+outcome: failed
 evidence: development
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -81,7 +82,7 @@ This is development evidence overall. The focused subset was fresh confirmation,
 | Median seconds | 0.722 | 0.814 | 0.707 | 0.793 |
 | 95th-percentile seconds | 1.975 | 2.070 | 1.688 | 1.820 |
 
-Both broad paths failed. The harm decrease came with a loss of correct answers, so lower harm did not pass the rule. The focused path passed but could not pass the overall rule alone. The `not-retained` outcome matches both the evidence and the owner's evaluation-only constraint.
+Both broad paths failed. The harm decrease came with a loss of correct answers, so lower harm did not pass the rule. The focused path passed but could not pass the overall rule alone. The `failed` outcome matches both the evidence and the owner's evaluation-only constraint.
 
 The filtering and answer differences were:
 

@@ -1,5 +1,6 @@
 ---
-outcome: not-retained
+status: dropped
+outcome: failed
 evidence: development
 experiment_date: 2026-12-20
 documented_date: 2026-12-22

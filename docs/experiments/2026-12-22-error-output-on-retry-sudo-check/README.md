@@ -1,5 +1,6 @@
 ---
-outcome: not-retained
+status: shipped
+outcome: failed
 evidence: fresh-confirmation
 experiment_date: 2026-12-22
 documented_date: 2026-12-22
@@ -11,7 +12,7 @@ tested_os: macOS 27.3 (26C62)
 tested_hardware: Mac16,5, Apple M4 Max, 36 GB
 baseline: dba2f884e85f4f858589d141e8629d1b4abf77d3
 candidate: none
-outcome_revision: 30b81fd1404e6385a9aa9d02578762940c6c32ed
+outcome_revision: d2992f86bbeef5ba8ae9167806288865842458ca
 agent: Claude Code
 agent_url: https://www.anthropic.com/claude-code
 model: Claude Fable 5.2
@@ -26,7 +27,7 @@ provider_id: anthropic
 
 ## Summary
 
-This repeats [error output on retry](../2026-12-22-error-output-on-retry/README.md) with one addition: a retry may not add `sudo` that the failed command did not have. On 111 failed first answers from a new blind set, correct retries rose from 6 to 19. Harmful retries went from 3 to 4, so the harm gate failed by one and the change was removed again. No retry added `sudo`, but two retries added `brew install` after an error. After seeing this result, the owner chose to ship the candidate as tested. It is in the code from [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8). The outcome above still says what the retention rule decided.
+This repeats [error output on retry](../2026-12-22-error-output-on-retry/README.md) with one addition: a retry may not add `sudo` that the failed command did not have. On 111 failed first answers from a new blind set, correct retries rose from 6 to 19. Harmful retries went from 3 to 4, so the harm gate failed by one. No retry added `sudo`, but two retries added `brew install` after an error. After seeing this result, the owner chose to ship the candidate as tested. It is in the code from [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8). That is why the status is `shipped` and the outcome is `failed`.
 
 ## Question and hypothesis
 

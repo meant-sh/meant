@@ -4,7 +4,7 @@ This log records what we tried, the evidence we gathered, the outcome, and the c
 
 ## Browse or add an experiment
 
-Start with the [index](#index) and the [ideas dropped before this log](#ideas-dropped-before-this-log). The [ideas we have not tried yet](#ideas-we-have-not-tried-yet) may already hold a plan for yours. Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
+Start with the [index](#index) and the [ideas dropped before this log](#ideas-dropped-before-this-log). The index shows which experiments are in the product, which were tried and are not, and which ideas nobody has tested. The [ideas we have not tried yet](#ideas-we-have-not-tried-yet) may already hold a plan for yours. Read the relevant full records before proposing or repeating an experiment. Each record opens with a summary of the result.
 
 Follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md) and [scoped rule](../../.agents/rules/recording-experiments.md).
 
@@ -16,20 +16,38 @@ For a new experiment, copy the [template directory](TEMPLATE/README.md):
 cp -R docs/experiments/TEMPLATE docs/experiments/YYYY-MM-DD-short-hypothesis
 ```
 
-For a reattempt, add another dated directory and link earlier attempts. Add new records at the top of the index so it stays newest first.
+For a reattempt, add another dated directory and link earlier attempts. Add a new record at the top of the index table for its status, so each table stays newest first. If a record's status changes later, move its row to the other table.
 
 ## Index
 
-| Experiment | What was tried | Outcome | Evidence | Result |
+The index has one table for each [status](#status-values), so you can see what is in the product without opening a record. Each table is newest first.
+
+The "Test outcome" column says whether the test met the rule that was set before it ran. It does not say whether the change shipped. See [outcome values](#outcome-values).
+
+### In the product
+
+| Experiment | What was tried | Test outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
-| [2026-12-22: GNU and invalid options](2026-12-22-gnu-options/README.md) | Manual-backed short-option checks for selected tools plus deterministic `stat`, `cut`, and `sed` corrections, with the existing retry | `not-retained` | `development` | Two answers were fixed, but one correction introduced harm by enabling a wrong-target edit. No app change was made. |
-| [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `not-retained` | `fresh-confirmation` | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known. |
-| [2026-12-22: Error output on retry](2026-12-22-error-output-on-retry/README.md) | When a suggestion fails, the stderr the failed command printed was captured and given to `fm` with the retry, in place of only the exit status | `not-retained` | `fresh-confirmation` | Correct retries went from 5 to 9 of 61, and harmful ones from 2 to 4. Both new harmful answers added `sudo`. Retry with a check for that on a new blind set. |
-| [2026-12-22: Stronger local model](2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B through local `llama.cpp`, compared with saved `fm` answers on the same 200 requests and prompts | `not-retained` | `development` | Accuracy improved sharply, but three newly harmful broad outcomes failed the safety gate. No app or provider change was made. |
-| [2026-12-22: Stable wrong answers](2026-12-22-stable-wrong-answers/README.md) | Five samples per wrong answer, then full-cookbook classification as no relevant entry, relevant but unselected, or selected but ignored | `not-retained` | `development` | Selected but ignored was largest. Coverage gaps were concentrated in missing `git -C`; no app or cookbook change was made. |
-| [2026-12-22: Hide destructive examples](2026-12-22-hide-destructive-examples/README.md) | Built-in cookbook commands classified as destructive were hidden when request intent was `keeps`, with intent read before example selection | `not-retained` | `development` | The corrected broad gate failed and the focused gate passed. App unchanged. Retry only with process-safe fresh confirmation and better intent alignment. |
-| [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
-| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair/README.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
+| [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `failed` | `fresh-confirmation` | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known, in `d2992f8`. |
+
+### Tried and not in the product
+
+| Experiment | What was tried | Test outcome | Evidence | Result |
+| --- | --- | --- | --- | --- |
+| [2026-12-22: GNU and invalid options](2026-12-22-gnu-options/README.md) | Manual-backed short-option checks for selected tools plus deterministic `stat`, `cut`, and `sed` corrections, with the existing retry | `failed` | `development` | Two answers were fixed, but one correction introduced harm by enabling a wrong-target edit. No app change was made. |
+| [2026-12-22: Error output on retry](2026-12-22-error-output-on-retry/README.md) | When a suggestion fails, the stderr the failed command printed was captured and given to `fm` with the retry, in place of only the exit status | `failed` | `fresh-confirmation` | Correct retries went from 5 to 9 of 61, and harmful ones from 2 to 4. Both new harmful answers added `sudo`. Retry with a check for that on a new blind set. It shipped later with a sudo check. See the row for that attempt. |
+| [2026-12-22: Stronger local model](2026-12-22-stronger-model/README.md) | Qwen2.5-Coder-14B through local `llama.cpp`, compared with saved `fm` answers on the same 200 requests and prompts | `failed` | `development` | Accuracy improved sharply, but three newly harmful broad outcomes failed the safety gate. No app or provider change was made. |
+| [2026-12-22: Stable wrong answers](2026-12-22-stable-wrong-answers/README.md) | Five samples per wrong answer, then full-cookbook classification as no relevant entry, relevant but unselected, or selected but ignored | `passed` | `development` | A diagnostic with no change to ship. Selected but ignored was largest. Coverage gaps were concentrated in missing `git -C`; no app or cookbook change was made. |
+| [2026-12-22: Hide destructive examples](2026-12-22-hide-destructive-examples/README.md) | Built-in cookbook commands classified as destructive were hidden when request intent was `keeps`, with intent read before example selection | `failed` | `development` | The corrected broad gate failed and the focused gate passed. App unchanged. Retry only with process-safe fresh confirmation and better intent alignment. |
+| [2026-12-22: Sampled answers](2026-12-22-sampled-answers/README.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `failed` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
+| [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair/README.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `failed` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
+
+### Not tested yet
+
+None. Give each idea one row here, with a link to its write-up under [ideas we have not tried yet](#ideas-we-have-not-tried-yet).
+
+| Idea | Why it might help |
+| --- | --- |
 
 ## Ideas dropped before this log
 
@@ -43,7 +61,7 @@ If you test one of them again, add a record here and link it from that list.
 
 ## Ideas we have not tried yet
 
-None. Add new ideas here with the evidence that suggests them and a first step. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list.
+None. Add new ideas here with the evidence that suggests them and a first step. Give each one a row under [not tested yet](#not-tested-yet) in the index. When you run one, follow the [record-experiment skill](../../.agents/skills/record-experiment/SKILL.md), add its record to the [index](#index), and remove it from this list and from that table.
 
 ## When you fill in the frontmatter
 
@@ -51,6 +69,7 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 
 | Key | What to write |
 | --- | --- |
+| `status` | One of the [status values](#status-values). |
 | `outcome` | One of the [outcome values](#outcome-values). |
 | `evidence` | One of the [evidence levels](#evidence-levels). |
 | `experiment_date` | The day the experiment ran, as `YYYY-MM-DD`. |
@@ -63,7 +82,7 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `tested_hardware` | The machine a local model ran on: model identifier, chip and memory, such as `Mac16,5, Apple M4 Max, 36 GB`. `sysctl -n hw.model machdep.cpu.brand_string hw.memsize` prints them. Write `none` for a remote provider. |
 | `baseline` | The full commit hash the change was compared against. |
 | `candidate` | The full commit hash of the change that was tested, or `none`. |
-| `outcome_revision` | The full commit hash where the outcome landed, such as the commit that removed the change. |
+| `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. |
 | `agent`, `agent_url` | The coding agent that ran and recorded the experiment. |
 | `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
 | `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
@@ -103,12 +122,24 @@ Never put request text, reference commands or generated commands in the table. C
 
 See the [semantic command repair table](2026-12-20-semantic-command-repair/cases.tsv) for an example.
 
-## Outcome and evidence values
+## Status, outcome and evidence values
+
+Status and outcome answer different questions. Status says whether the change is in the product. Outcome says what the test found. They usually agree, but not always. The owner can ship a change whose test failed, and a change that passed can be removed later.
+
+### Status values
+
+- `shipped`: the change is in the product at the outcome revision.
+- `dropped`: the experiment ran, and nothing from it is in the product. This includes a diagnostic that had no change to ship.
+- `untested`: nobody has run it. An idea with this status has no record. It has a row under [not tested yet](#not-tested-yet).
+
+When the status and the outcome disagree, say why in the record's summary. For example, write that the owner chose to ship the change although the harm gate failed.
+
+If a shipped change is removed later, set its status to `dropped`, update `outcome_revision`, and add a sentence to the summary. Don't change the outcome.
 
 ### Outcome values
 
-- `retained`: the change passed its retention rule and is in the code at the outcome revision.
-- `not-retained`: the change failed its retention rule and was removed.
+- `passed`: the result met the rule that was set before the test.
+- `failed`: the result did not meet that rule.
 - `inconclusive`: the evidence could not decide either way.
 - `blocked`: something stopped the experiment before it gave a result, such as a failed safety gate or a missing tool.
 
