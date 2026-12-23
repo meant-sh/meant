@@ -16,13 +16,13 @@ For a reattempt, add another dated directory and link earlier attempts. Set `fol
 
 ## When you update the index
 
-The [index](README.md#index) has one table for each [status](#status-values). After you add a record:
+The [index](README.md#index) groups records by [status](#status-values). `approved` and `shipped` records go under "Approved for the product". `dropped` records go under "Tried and not approved". After you add a record:
 
-1. Add its row at the top of the table for its status, so each table stays newest first. Put its thread in the "Thread" column.
+1. Add its row at the top of the table for its status, so each table stays newest first. For an `approved` or `shipped` record, end the last cell with whether the change is in the code yet, and the commit if it is. Put its thread in the "Thread" column.
 2. If the record came from an idea under [not tested yet](README.md#not-tested-yet), remove that row and the idea's section in the [ideas we have not tried yet](IDEAS.md).
 3. If the work continues, say so at the end of the row's last cell.
 
-If a record's status changes later, move its row to the other table. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
+If a record's status changes later, move its row to the other table. When an `approved` change is built, update the end of its last cell. After a reassessment, put its date, outcome and a link to its dated subsection in the row's "Test" cell.
 
 ## When you fill in the frontmatter
 
@@ -45,7 +45,7 @@ Each record starts with YAML frontmatter. Fill every key. Write `unknown` instea
 | `tested_hardware` | The machine a local model ran on: model identifier, chip and memory, such as `Mac16,5, Apple M4 Max, 36 GB`. `sysctl -n hw.model machdep.cpu.brand_string hw.memsize` prints them. Write `none` for a remote provider. |
 | `baseline` | The full commit hash the change was compared against. |
 | `candidate` | The full commit hash of the change that was tested, or `none`. |
-| `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. |
+| `outcome_revision` | The full commit hash where the status landed, such as the commit that shipped the change or the one that removed it. For an `approved` change that is not built yet, use the commit that recorded the approval. |
 | `agent`, `agent_url` | The coding agent that ran and recorded the original experiment. A later reassessment names its own agent under `reassessments`. |
 | `model`, `model_id`, `model_url` | The model that agent used. This is not the model that was tested. |
 | `provider`, `provider_url`, `provider_id` | Where that agent's model was hosted. |
@@ -137,15 +137,18 @@ See the [semantic command repair table](2026-12-20-semantic-command-repair/cases
 
 ## Status, outcome and evidence values
 
-Status and outcome answer different questions. Status says whether the change is in the product. Outcome says what the test found. They usually agree, but not always. The owner can ship a change whose test failed, and a change that passed can be removed later.
+Status and outcome answer different questions. Status says whether the owner approved the change for the product, and whether it is built yet. Outcome says what the test found. They usually agree, but not always. The owner can approve a change whose test failed, and a change that passed can be removed later.
 
 ### Status values
 
-- `shipped`: the change is in the product at the outcome revision.
-- `dropped`: the experiment ran, and nothing from it is in the product. This includes a diagnostic that had no change to ship.
+- `approved`: the owner approved the change for the product, and it is not in the code yet. The experiment may have tested an evaluation-only candidate that still has to be built.
+- `shipped`: the owner approved the change, and it is in the code at the outcome revision.
+- `dropped`: the experiment ran, and the owner did not approve a change from it. This includes a diagnostic that had no change to approve. A dropped change can still be pursued. Its `follow_up` key says where.
 - `untested`: nobody has run it. An idea with this status has no record. It has a section in the [ideas we have not tried yet](IDEAS.md).
 
 When the status and the outcome disagree, say why in the record's summary. For example, write that the owner chose to ship the change although the harm gate failed.
+
+When an approved change is built, set its status to `shipped` and update `outcome_revision`. Set a status to `approved` or `shipped` only after the owner has said so. A decision to keep working toward shipping is not an approval.
 
 If a shipped change is removed later, set its status to `dropped`, update `outcome_revision`, and add a sentence to the summary. Don't change the outcome.
 

@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | No. This was a diagnostic with no change to ship. |
+| Approved | No. This was a diagnostic with no change to approve. |
 | Test | `passed`, on `development` cases |
 | Finding | 45 of 121 wrong answers came back the same in all five samples. Of those, 23 ignored a selected example, 15 had no relevant cookbook entry, and 7 had a relevant entry that was not selected. |
 | Decision | No app or cookbook change was kept. |

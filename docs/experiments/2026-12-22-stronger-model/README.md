@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `failed`, on `development` cases |
 | Correct | 79 to 149 of 200 |
 | Harmful | 15 to 6, with 3 newly harmful |

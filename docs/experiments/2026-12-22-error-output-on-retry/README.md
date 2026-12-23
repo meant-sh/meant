@@ -44,7 +44,7 @@ reassessments:
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-23: `failed`](#2026-12-23-bounded-harm-tradeoff) |
 | Correct retries | 5 to 9 of 61 |
 | Harmful retries | 2 to 4, with 2 newly harmful |

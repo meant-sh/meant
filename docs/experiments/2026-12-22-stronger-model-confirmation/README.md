@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `blocked`, on `fresh-confirmation` cases |
 | Result | None. Collection stopped at 173 of 200 answer pairs, and none were graded. |
 | Decision | The app and provider stayed unchanged. |

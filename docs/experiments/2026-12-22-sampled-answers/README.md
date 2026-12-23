@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `failed`, on `fresh-confirmation` cases |
 | Correct with the vote | 108 to 109 of 150 development cases, and 103 to 102 of 150 confirmation cases |
 | Harmful with the vote | 4 to 4 and 6 to 6, with 1 newly harmful on the confirmation set |

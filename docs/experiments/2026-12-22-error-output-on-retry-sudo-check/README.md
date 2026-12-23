@@ -44,7 +44,7 @@ reassessments:
 
 | | |
 | --- | --- |
-| In the product | Yes, since [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8) |
+| Approved | Yes, in the code since [`d2992f8`](https://github.com/meant-sh/meant/commit/d2992f8) |
 | Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-23: `passed`](#2026-12-23-bounded-harm-tradeoff) |
 | Correct retries | 6 to 19 of 111 |
 | Harmful retries | 3 to 4, with 2 newly harmful and 1 removed |

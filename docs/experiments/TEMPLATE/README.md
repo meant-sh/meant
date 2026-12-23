@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | `No`, or `Yes, since` and a link to the commit. |
+| Approved | `No`, `Yes, not built yet`, or `Yes, in the code since` and a link to the commit. |
 | Test | The outcome and the evidence level, such as `failed`, on `development` cases. Add the latest reassessment with a link to its subsection, if there is one. |
 | Correct | The baseline and the changed side with the sample size, such as `59 to 135 of 200`. |
 | Harmful | The same, with the newly harmful count, such as `24 to 12, with 7 newly harmful`. |

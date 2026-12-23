@@ -32,7 +32,7 @@ reassessments: none
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `failed`, on `development` cases |
 | Shape warning | 40 of 74 warnings landed on wrong answers, and it reached 40 of 89 wrong answers |
 | Retry warning | 11 of 15 warnings landed on wrong answers, and it reached 11 of 89 wrong answers |

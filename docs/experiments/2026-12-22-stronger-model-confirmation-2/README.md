@@ -44,7 +44,7 @@ reassessments:
 
 | | |
 | --- | --- |
-| In the product | No |
+| Approved | No |
 | Test | `failed`, on `fresh-confirmation` cases. [Reassessed 2026-12-22: `passed`](#2026-12-22-wide-change-evaluation-rule) |
 | Correct | 59 to 135 of 200 |
 | Harmful | 24 to 12, with 7 newly harmful. One of the 7 replaced a correct answer. |

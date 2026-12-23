@@ -17,8 +17,8 @@ To run or record an experiment, follow the [record-experiment skill](../../.agen
 
 The index has three parts, so you can see what was approved without opening a record:
 
-- [Approved for the product](#approved-for-the-product): changes the owner approved. A change can be approved before it is built, so the last column says whether it is in the code yet.
-- [Tried and not approved](#tried-and-not-approved): experiments that ran, where the owner did not approve the change.
+- [Approved for the product](#approved-for-the-product): changes the owner approved. A change can be approved before it is built, so the last column says whether it is in the code yet. These records have the [status](RECORDING.md#status-values) `approved` or `shipped`.
+- [Tried and not approved](#tried-and-not-approved): experiments that ran, where the owner did not approve the change. These records have the status `dropped`.
 - [Not tested yet](#not-tested-yet): ideas nobody has run.
 
 The first two tables are newest first. The "Thread" column names the line of work an experiment belongs to, such as `Stronger model`. Experiments in the same thread built on one another, so read them together.
@@ -33,7 +33,7 @@ The "Test" column gives three things:
 
 | Experiment | Thread | What was tried | Test | What happened |
 | --- | --- | --- | --- | --- |
-| [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | Retry | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `failed`, `fresh-confirmation`. [Reassessed 2026-12-23: `passed`](2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known, in `d2992f8`. |
+| [2026-12-22: Error output on retry, with a sudo check](2026-12-22-error-output-on-retry-sudo-check/README.md) | Retry | The stderr of a failed suggestion given to `fm` with the retry, plus a check that stops a retry from adding `sudo` | `failed`, `fresh-confirmation`. [Reassessed 2026-12-23: `passed`](2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff) | Correct retries went from 6 to 19 of 111. Harmful ones went from 3 to 4, which failed the harm gate by one. Both new harmful answers added `brew install`. The owner chose to ship it with that known. It is in the code since `d2992f8`. |
 
 ### Tried and not approved
 
