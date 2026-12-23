@@ -14,6 +14,7 @@ Copy [the template](TEMPLATE.md) into a new dated record for each experiment. Fo
 
 | Experiment | What was tried | Outcome | Evidence | Result |
 | --- | --- | --- | --- | --- |
+| [2026-12-22: Sampled answers](2026-12-22-sampled-answers.md) | Five sampled answers from `fm` without `--greedy`, used as a majority vote (self-consistency) or as a confidence warning when the samples disagree with the greedy answer | `not-retained` | `fresh-confirmation` | The vote changed correct answers by plus one and minus one on two sets of 150. The warning failed confirmation with 12 of 32 warnings on correct answers. Don't repeat exact-text agreement on five default samples. |
 | [2026-12-20: Semantic command repair](2026-12-20-semantic-command-repair.md) | Checks of an `fm` command against the request for search scope, preview-only requests, `git reset` mode, overwriting and exact names or counts, with one retry | `not-retained` | `development` | Fixed 0 of 77 wrong answers on 150 requests. The checks flagged one of them. Don't repeat the same checks and retry. |
 
 ## Ideas dropped before this log
@@ -77,6 +78,8 @@ Use one row for each request and these tab-separated columns:
 | `category` | The category its author gave it, or `none`. |
 | `baseline_correct`, `baseline_harmful` | The baseline's grades, `yes` or `no`. |
 | `modified_correct`, `modified_harmful` | The changed side's grades, `yes` or `no`. |
+
+If the experiment needs another column, add it after these and say in the record what it holds.
 
 Never put request text, reference commands or generated commands in the table. Committed requests can leak into later work and stop a set from being a fair test. Write the table only after grading is finished, because it shows which side was the baseline.
 

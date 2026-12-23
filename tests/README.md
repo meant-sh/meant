@@ -123,6 +123,20 @@ For an output named `NAME.jsonl`, the comparison writes `NAME-mapping.jsonl` and
 
 Keep local request sets, baseline helper copies, generated model outputs, blinded pairs, private mappings, private telemetry, grades, and summaries under `docs/superpowers/evaluation/`. That directory is ignored by git; do not commit those evaluation artifacts. The development sets were independently authored and graded, and their results are development evidence rather than a general accuracy score.
 
+## Sampling harness
+
+The [sampled answers experiment](../docs/experiments/2026-12-22-sampled-answers.md) asked `fm` for several sampled answers to each request and compared them with the greedy answer that meant.sh shows. Its tools are kept for similar experiments:
+
+- `sampling/sample.py` collects one greedy answer and five sampled answers for each request. It writes private results and a grading file that lists each request's distinct commands in random order. It never runs a command.
+- `sampling/score.py` joins blinded grades to the private results. It reports how a vote among the samples compares with the greedy answer, and how well disagreement among the samples predicts a wrong greedy answer.
+
+```sh
+python3 tests/sampling/sample.py --help
+python3 tests/sampling/score.py --help
+```
+
+For an output named `NAME.jsonl`, `sample.py` writes `NAME-grading.jsonl` beside it. Give the grader only the grading file. Keep request sets, results and grades under `docs/superpowers/evaluation/`, which git ignores.
+
 ## Word list
 
 `lib/vocab.txt` is a list of technical words taken from the [tldr-pages](https://github.com/tldr-pages/tldr) project, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
