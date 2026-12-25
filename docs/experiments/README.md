@@ -38,7 +38,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
 | [Stop a retry from adding an install the request did not ask for](ideas/retry-install-check.md) | A check on a retry for an added `brew install`, `pip install`, `npm install -g` or similar, with one more question to the model, like the sudo check | One run failed its rule. Correct retries went from 30 to 29 of 89 and harmful ones stayed at 10. The owner has not decided on a second version. |
-| [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | One fresh-confirmation run failed on one inaccurate warning. Coverage and correct-answer warning gates passed. The owner has not decided on a corrected confirmation. |
+| [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | Two fresh-confirmation runs failed only the inaccurate-warning gate. Coverage and correct-answer warning gates passed again with explicit `HOME` semantics. The owner has not decided on execution-backed warning grading. |
 
 ### Rejected
 
