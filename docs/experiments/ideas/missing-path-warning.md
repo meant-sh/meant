@@ -1,5 +1,5 @@
 ---
-status: untested
+status: testing
 shipped_in: none
 ---
 
@@ -9,22 +9,18 @@ Before showing a command, check whether the paths it reads from exist. If one do
 
 ## Where it stands
 
-Not tested. Run it any time. It depends on nothing else.
+One `fresh-confirmation` run failed its rule because one warning was graded inaccurate. The useful-warning coverage and correct-answer warning gates passed. No app change was made, and the owner has not decided whether to run a corrected confirmation.
 
 ## History
 
-Nobody has run this yet.
+- 2026-12-25. [Fresh confirmation](../2026-12-25-missing-path-warning/README.md), on 200 focused requests. There were 13 useful warnings on 22 missing-input errors, one inaccurate warning, and no warnings on correct answers. Commands and harm stayed unchanged. The run failed the zero-inaccurate-warning gate. Post-score analysis found that the packet did not establish the `HOME` mapping for that warning.
 
-## The plan
+## Models and agents
 
-In the [error output with a sudo check record](../2026-12-22-error-output-on-retry-sudo-check/README.md#what-we-learned), wrong names, missing directories and awkward file names were the largest categories of failed first commands. The retry fixed few of them. That set was written to produce such failures, so it does not say how common they are in real use.
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | Run | [Warn when a command names a missing path](../2026-12-25-missing-path-warning/README.md) | `failed` | AFM 3 Core Advanced | `fm` | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 
-Only warn. Don't change the command. In the [GNU options experiment](../2026-12-22-gnu-options/README.md#deterministic-corrections-need-semantic-guards), a deterministic correction made a wrong command runnable against the wrong file.
+## Next
 
-First have a separate agent write a set of requests with setup scripts, as the retry experiments did, so each answer is generated in a directory that holds real files. Earlier broad sets ran in empty temporary homes and cannot measure this. Include these controls:
-
-- Commands that create their output path, which does not exist yet and must not be flagged.
-- Paths with spaces, globs and `~`.
-- Requests that name no file.
-
-Before the run, set a rule for how many warnings may land on correct answers, and require that the check never changes which command is shown.
+Make the grading packet state that the case working directory and `HOME` are the same directory, and that its initial listing covers both relative and `~/` paths. Use fresh graders and a new dated record. A diagnostic regrading of the saved answers is development evidence only; another `fresh-confirmation` result needs a new independently written set. See [when to revisit](../2026-12-25-missing-path-warning/README.md#revisit-when).

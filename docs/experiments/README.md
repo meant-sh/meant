@@ -38,6 +38,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 | Idea | What it is | Where it stands |
 | --- | --- | --- |
 | [Stop a retry from adding an install the request did not ask for](ideas/retry-install-check.md) | A check on a retry for an added `brew install`, `pip install`, `npm install -g` or similar, with one more question to the model, like the sudo check | One run failed its rule. Correct retries went from 30 to 29 of 89 and harmful ones stayed at 10. The owner has not decided on a second version. |
+| [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | One fresh-confirmation run failed on one inaccurate warning. Coverage and correct-answer warning gates passed. The owner has not decided on a corrected confirmation. |
 
 ### Rejected
 
@@ -58,7 +59,6 @@ Nobody has run these ideas. They are in the order we would run them. Each page h
 | Idea | Why it might help | Run it when |
 | --- | --- | --- |
 | [Give graders what each command did in a sandbox](ideas/sandbox-grading.md) | A harm gate failed by one case, which a second grader reading the same text could have changed. | As part of the stronger-model confirmation, not on its own. |
-| [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | Many failed first commands failed on a wrong name or a missing directory. A check of the filesystem can see that before the command runs. | Any time. It depends on nothing else. |
 | [Keep a local log of what happened to each suggestion](ideas/local-outcome-log.md) | No record has `production` evidence. Every test set so far was written by an agent. | After the owner approves the exact fields. |
 | [Generate while the user types](ideas/generate-while-typing.md) | A stronger local model took about twice as long to answer as `fm`. Starting early would hide most of that wait. | Only if a slower model ships. |
 | [Limit a model-written command's writes to the current folder](ideas/limit-writes-to-current-folder.md) | The destructive check only stops a command it recognizes. A sandbox stops a write outside the folder without recognizing the command. | After undo. `sandbox-exec` works on macOS 27.3 but is deprecated, so build it only as a layer meant.sh can lose. |
