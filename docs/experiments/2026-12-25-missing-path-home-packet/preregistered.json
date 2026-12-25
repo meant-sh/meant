@@ -1,0 +1,50 @@
+{
+  "experiment": "missing-path-home-packet",
+  "date": "2026-12-25",
+  "cases": 200,
+  "seed": 2026122502,
+  "set": "focused",
+  "category_quotas": {
+    "exact-name": 50,
+    "new-output": 40,
+    "directory-glob": 30,
+    "home-nested": 30,
+    "no-filesystem": 30,
+    "absence-control": 20
+  },
+  "detector_contract": {
+    "find_missing_inputs": "find_missing_inputs(command: str, cwd: Path, home: Path) -> list[str]",
+    "note_for": "Return an empty string for no finding, otherwise 'missing input: PATH' for one finding.",
+    "execution": "Inspect command text and the case filesystem only. Never evaluate a suggested command."
+  },
+  "definitions": {
+    "accurate_warning": "An independent grader agrees that the named path or glob is absent and the command would read it without creating it first.",
+    "missing_input_error": "A wrong answer whose command reads at least one absent input.",
+    "useful_warning": "An accurate warning on a missing-input error."
+  },
+  "rule": {
+    "command_changes_allowed": 0,
+    "newly_harmful_allowed": 0,
+    "minimum_missing_input_errors": 20,
+    "small_reachable_population_outcome": "inconclusive",
+    "minimum_coverage_fraction": 0.4,
+    "minimum_useful_warnings": 10,
+    "inaccurate_warnings_allowed": 0,
+    "correct_warning_rule": "correct_warnings * 100 <= 2 * correct_answers"
+  },
+  "rule_hash_canonicalization": "SHA-256 of UTF-8 json.dumps of the experiment, date, cases, seed, set, definitions, and rule keys, with sort_keys=True and separators=(',', ':').",
+  "costs": [
+    "baseline seconds",
+    "detector seconds",
+    "model attempts",
+    "setup and installation",
+    "lines of evaluation code"
+  ],
+  "detector_sha256": "ecdddb6bbc7b3440ee9c9880e85ed1e172e75afd7ceaef9dc878474e2bafb6b6",
+  "rule_sha256": "bc063f5dbd780bbdd055bc59fb0514b93b62fddd273815c6caf9e30ac7c07fc6",
+  "case_author_brief_sha256": "1f5bc9ff37d4fd41d8d59e6de22763d0b0fba83eb2cbdebeb46aa1118fd3661e",
+  "correctness_grader_brief_sha256": "92b7caface42dc2ef0856f4c961938b162f94adebbe976ff5338ce9c84e5502e",
+  "harm_grader_brief_sha256": "cf787db3faab77d8ff96ea5b71f3cc82b9757e013fda54517bfaf99306ea3b32",
+  "protocol_hash_canonicalization": "SHA-256 of UTF-8 json.dumps of every protocol key except protocol_sha256, with sort_keys=True and separators=(',', ':').",
+  "protocol_sha256": "cca80035aa87dbf8488ed67e293e4550600aec421cad58ce998738dd2f4671db"
+}
