@@ -311,7 +311,7 @@ It was trained and tested on the tools that come with macOS. Nothing is known ab
 #### What your Mac needs
 
 - A Mac with Apple silicon and macOS 27 or later, as for meant.sh itself.
-- 16 GB of memory or more. The server holds about 3.4 GB for as long as it runs, whether or not you ask for a command.
+- 16 GB of memory or more. The server holds about 3.4 GB while you are asking for commands. With the start command below, it gives most of that back after five minutes without a request.
 - About 3 GB of free disk space for the model file and the server.
 
 A Mac with 8 GB of memory can load the model, but it leaves little room for other apps. That was not tested. If memory is short, stay with `fm`.
@@ -321,9 +321,12 @@ These numbers come from one Mac, an M4 Max with 36 GB of memory, on Dec 26, 2026
 | | The trained model | `fm` |
 | --- | --- | --- |
 | Memory while loaded | 3.4 GB | About 0.5 GB that could be measured |
+| Memory after five minutes without a request | About 0.2 GB | Not measured |
 | Disk space | 2.7 GB | None, it comes with macOS |
 | Processor use between requests | Under 1% | None of its own |
 | Kept running by | You, in a terminal | macOS |
+
+The first request after the server has unloaded the model took about 0.4 seconds longer than usual, because the model is loaded again. That was measured a few seconds after the unload. It can take longer after a long break, when macOS has to read the model file from disk again.
 
 Of the 3.4 GB, 2.6 GB is the model file. macOS can drop that part when memory runs short and read it from disk again, which makes the next answer slow. The `fm` number is the memory of Apple's own model service after one request. macOS shares that model with other features and loads it when it chooses, so the real number can be higher.
 
@@ -334,10 +337,13 @@ Of the 3.4 GB, 2.6 GB is the model file. macOS can drop that part when memory ru
 
    ```sh
    llama-server -hf tuxracer/meant-sh-qwen3.5-4b-gguf \
-     --host 127.0.0.1 --port 8766 --ctx-size 8192 --n-gpu-layers 999 --reasoning off
+     --host 127.0.0.1 --port 8766 --ctx-size 8192 --n-gpu-layers 999 --reasoning off \
+     --sleep-idle-seconds 300
    ```
 
    Keep `--reasoning off`. The model was trained and tested to answer at once. Without the option it thinks before it answers, which is slower and was not tested.
+
+   `--sleep-idle-seconds 300` unloads the model after five minutes without a request and loads it again for the next one. The server keeps running in between. Leave the option out to keep the model loaded all the time.
 
 3. Add the server to `~/.config/meant/config.ini`.
 
