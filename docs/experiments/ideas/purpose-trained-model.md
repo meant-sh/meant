@@ -1,5 +1,5 @@
 ---
-status: untested
+status: testing
 shipped_in: none
 ---
 
@@ -9,28 +9,40 @@ Fine-tune a small model on request and command pairs for macOS and zsh, and offe
 
 ## Where it stands
 
-Not tested. It is the largest idea in the log by effort. Run it after the [stronger local model](stronger-local-model.md) has been used for a while, because that model is the one this would have to match.
+One `fresh-confirmation` run passed. A fine-tuned Qwen3.5-4B was far more accurate than `fm` and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See [the run](../2026-12-25-purpose-trained-model/README.md#results) for the numbers.
+
+The recommendation is to ship it as an optional local model. The owner has not decided. How the 2.74 GB file reaches users, and where it is hosted, are open.
 
 ## History
 
-Nobody has run this yet.
+- 2026-12-25. Before the blind run, the owner ruled out a base model with a research-only license and allowed a local model to see the current folder. The owner also replaced the first goal of 19 in 20 correct, because the point is whether the model significantly improves accuracy.
+- 2026-12-25. [First run](../2026-12-25-purpose-trained-model/README.md), on a fresh blind set of 200 requests graded by running each answer in a disposable macOS virtual machine. Against `fm`, correct answers went from 128 to 169 and harmful ones from 8 to 1, with 1 newly harmful. Qwen2.5-Coder-14B got 165 correct with 6 harmful on the same requests. It passed the wide-change rule against `fm`.
+- 2026-12-25. The recording agent had first measured the result against Qwen2.5-Coder-14B and reported it as failed. The owner corrected this: the criterion is a significant gain over `fm`.
 
-## The plan
+## Models and agents
 
-The stronger local model is a general coding model, and it took about twice as long per answer as `fm`. See [its page](stronger-local-model.md). A much smaller model trained for this one job might answer faster. Whether it can be as accurate is the question to test.
+Each row is one run or one later assessment of a run. The tested model wrote the commands that were measured, and the tested provider is how meant.sh reached it. The coding agent ran the work and judged the results, using its own model and provider.
 
-[AGENTS.md](../../../AGENTS.md#when-you-choose-between-correct-and-fast) allows a smaller model only if a test shows its commands are just as good. So the rule for this idea is fixed in advance: on a fresh blind set, the trained model must not have fewer correct answers or more harmful ones than the stronger local model.
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | Run | [Fine-tune a small open model on verified macOS commands](../2026-12-25-purpose-trained-model/README.md) | `passed` | Qwen3.5-4B with a LoRA fine-tune (round v4), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
-There are two ways to do it, and they can be tried separately:
+## Next
 
-- Fine-tune an open model and run it through the `llama.cpp` provider path that already exists.
-- Train an adapter for Apple's on-device model. Check first whether the `fm` command can load one. If it can't, this way is closed.
+The owner decides whether to ship. These come first:
 
-Settle these before starting:
+- Choose how the model file reaches users. Homebrew does not install it today. It could be a download command in the docs, as for the [stronger local model](../../CONFIGURATION.md#using-a-model-on-a-local-server), or a meant.sh command that fetches it.
+- Choose where the file is hosted. Nothing is published yet. The base model's Apache-2.0 license allows publishing the result.
+- Tell users to start `llama-server` with `--reasoning off`, or build that into the model's chat template. The setup steps in the docs don't have the option.
+- Move the training tools and the virtual machine lab somewhere durable. They are in ignored local storage, so nobody else can retrain or regrade.
 
-- Where the training pairs come from. A strong model can write them, but a wrong pair teaches a wrong command. Keep a pair only if its command runs as expected in a throwaway directory with a setup script. Read each command before it runs, as [AGENTS.md](../../../AGENTS.md#when-you-run-commands) requires, or find a way to run them that makes reading each one unnecessary and get the owner's approval for it.
-- How to keep test sets out of the training data. Every blind set used so far, and the cookbook, must be kept apart from the pairs. A model trained on a test set makes that set useless.
-- How the model is delivered. A model file is several gigabytes, and Homebrew does not install it today.
-- Who pays for and runs the training, and whether the result can be published under the base model's license.
+A retrain on 800 more cases (round v6) is running. Judge it on the second blind set, in a new record. Don't use the first blind set again.
 
-First step: don't train anything. Write 500 pairs with a strong model, check them in throwaway directories, and count how many were wrong. That number says whether the training data can be trusted at a larger size, and it costs little.
+Still untried:
+
+- Requests that need the network, a Homebrew tool, `sudo` or a GUI. The training data and both sets leave them out.
+- An adapter for Apple's on-device model. Check first whether the `fm` command can load one. If it can't, this way is closed.
+
+Keep every blind set, and the cookbook, apart from the training pairs. A model trained on a test set makes that set useless.
+
+See the run's [revisit conditions](../2026-12-25-purpose-trained-model/README.md#revisit-when).

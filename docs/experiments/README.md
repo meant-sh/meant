@@ -39,6 +39,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 | --- | --- | --- |
 | [Stop a retry from adding an install the request did not ask for](ideas/retry-install-check.md) | A check on a retry for an added `brew install`, `pip install`, `npm install -g` or similar, with one more question to the model, like the sudo check | One run failed its rule. Correct retries went from 30 to 29 of 89 and harmful ones stayed at 10. The owner has not decided on a second version. |
 | [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | Two fresh-confirmation runs failed only the inaccurate-warning gate. Coverage and correct-answer warning gates passed again with explicit `HOME` semantics. The owner has not decided on execution-backed warning grading. |
+| [Train a small model only for writing shell commands](ideas/purpose-trained-model.md) | A small open model (Qwen3.5-4B) fine-tuned with LoRA on request and command pairs that were each verified by running them on macOS, served through local `llama.cpp` | One fresh-confirmation run passed against `fm`. Correct answers went from 128 to 169 of 200, and harmful ones from 8 to 1. It was level with Qwen2.5-Coder-14B from a 2.74 GB file. The owner has not decided how the file reaches users or whether to ship. |
 
 ### Rejected
 
@@ -65,7 +66,6 @@ Nobody has run these ideas. They are in the order we would run them. Each page h
 | [Undo the last model-written command](ideas/undo-last-suggestion.md) | A harmful answer such as `git reset --hard` could be taken back if the work tree was saved first. | Any time. Start with git state only. |
 | [Mark the parts of a command the model was unsure of](ideas/mark-uncertain-tokens.md) | Token probabilities are a confidence signal that the rejected warnings did not use, and a mark in the command costs less than a warning line when it is wrong. | Only for a provider that returns token probabilities. `fm` does not. |
 | [Check a command's options against zsh's completion functions](ideas/completion-option-check.md) | The option check skips short options. Completion functions list them for thousands of tools. | After reading the GNU options revisit conditions. Warn only. |
-| [Train a small model only for writing shell commands](ideas/purpose-trained-model.md) | A small model trained for this one job might answer faster than the stronger local model. | After the stronger local model has been used for a while. |
 
 ## Ideas dropped before this log
 
