@@ -13,6 +13,8 @@ Approved by the owner on 2026-12-26, and in the product since [`b4396e6`](https:
 
 Two `fresh-confirmation` runs passed, each on its own blind set. The model was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers, and the [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) for how far they can be trusted.
 
+The training tools, the cases, the virtual machine lab, both blind sets and every side's answers and grades are in [meant-sh/trained-model](https://github.com/meant-sh/trained-model). The LoRA adapter and its training settings are beside the model on Hugging Face.
+
 The owner approved it knowing that it still gives harmful answers. On the second blind set it wrote `rm -- *` for a file named `*`, and it changed a second port number when asked to change one.
 
 ## History
@@ -35,7 +37,6 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 
 ## Next
 
-- Move the training tools and the virtual machine lab somewhere durable. They are in ignored local storage, so nobody else can retrain or regrade.
 - Build `--reasoning off` into the model's chat template, so a user who leaves the option out still gets the tested behaviour.
 - Teach the lab to see damage to the file a request names. The [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#can-the-grades-be-trusted) found it misses about half the harmful answers.
 
