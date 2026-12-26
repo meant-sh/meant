@@ -116,8 +116,8 @@ _meant_value_help() {
     ('meant automatic=off') REPLY='Start a line with "meant" or your own prefix, or put it in double quotes, to get help. Everything else runs as typed, including typos.' ;;
     ('meant prefix=') REPLY='Type a short word, such as m, to use in place of "meant". Then start a line with it to ask for a command.' ;;
     ('meant prefix='*) REPLY="Start a line with it to ask for a command, such as \"$2 show me the last 5 commits\". \"meant\" keeps working too." ;;
-    ('meant project_context=on') REPLY='The model gets short facts, such as "uses pnpm" and the names of your scripts. It never gets the contents of your files.' ;;
-    ('meant project_context=off') REPLY='The model is told nothing about your project, so its commands may not fit the tools you use.' ;;
+    ('meant project_context=on') REPLY='The model gets short facts, such as "uses pnpm" and the names of your scripts. A model on a local server also gets the file names in the current folder, its git branch names, and the first line of files you name.' ;;
+    ('meant project_context=off') REPLY='The model is told nothing about your project or the current folder, so its commands may not fit the tools you use.' ;;
     ('fm destructive=block') REPLY='A simple rm becomes a move to the Trash. Anything else detected as destructive is blocked.' ;;
     ('meant destructive=block') REPLY='A fixed typo detected as destructive, such as "git reset --hard", is blocked. Other fixed typos, such as "git log", run with Enter.' ;;
     ('meant destructive=confirm') REPLY='Only y runs a fixed typo detected as destructive, such as "git reset --hard". Other fixed typos, such as "git log", run with Enter.' ;;

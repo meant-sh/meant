@@ -250,7 +250,7 @@ A rejected reply counts as unusable, so leave the line in the prompt. Run the de
 
 The right command often depends on the project. "Run the tests" is `pnpm run test` in one folder and `cargo test` in another. `lib/context.pl` has a list of detectors. Each one looks for a kind of project file and returns a few short facts. The comment at the top of the file explains how to add one.
 
-- Pass on names only, never the contents of a file. A project from someone else could hold text written to mislead the model. Drop any name that has spaces or unusual characters.
+- Pass on names only, never the contents of a file. A project from someone else could hold text written to mislead the model. Drop any name that has spaces or unusual characters. The one exception is the block in [Telling a local server about the current folder](#telling-a-local-server-about-the-current-folder).
 - Only look in the current folder and the ones above it, and stop at the top of the git repo or the home folder.
 - Read files directly. Starting `git` or a package manager takes too long.
 - Use facts only when the request seems to be about the project. The first version used them too often, and answered "push this branch" with `pnpm push`. On 200 ordinary requests, right answers fell from 142 to 129. With stricter patterns they stayed at 142.
@@ -260,6 +260,24 @@ The right command often depends on the project. "Run the tests" is `pnpm run tes
 On a blind set of 110 requests in 15 sample projects, project facts raised right answers from 9 to 29 of the 60 requests that needed them. The other 50 stayed at 32, and no right answer became wrong. `tests/context` has that set.
 
 The facts help least with tools the cookbook covers thinly, and with requests that only hint at a script's name.
+
+### Telling a local server about the current folder
+
+`folder_context()` in `lib/context.pl` writes a second block, about the current folder. [What a local server is told about the current folder](CONFIGURATION.md#what-a-local-server-is-told-about-the-current-folder) shows the block and lists what is in it.
+
+- Give it only to a server marked `location = local`. Never give it to a remote provider. Don't give it to `fm`: `fm` takes its instructions as an argument, which `ps` shows, and the block was only tested with a server's model.
+- Put it at the very end of the instructions, after the examples and the project facts.
+- Keep the text exactly as it is. A model was trained on it, so a change to the wording, the order or a limit means training again. `tests/context/folder_test.py` holds a copy of the code that wrote the training text and compares the two.
+- Unlike project facts, this block passes on one line of a file's contents, and names that are not plain. Replace control characters, Unicode line breaks and the characters that change the writing direction with `?`. A name or a line then can't add lines to the instructions or read as something it is not. The trained text allows no stricter filter.
+- Leave out the first line of a file that looks like it holds secrets. Check the name as the request spells it, and every part of the file's real path with links followed. Otherwise a link into `secrets`, or a request typed inside `~/.ssh`, gets past the check. Check the whole line for a credential or a labelled value before cutting it to length. Nothing else in the block can be masked, because the model has to copy names into the command.
+- Open a named file first and examine it through the open handle, and refuse to open a link. A file examined by name could be swapped for a link before it is opened.
+- Start `git` here, although project facts read git's files directly. The branch and remote names have to be the ones git gives. Don't start it when no folder above has a `.git`. Don't use `/usr/bin/git`, which opens an install window on a Mac without Apple's developer tools. If the folder may be a repository and no other `git` is found, leave the Git line out and keep the rest.
+- Keep it quick, because it runs before every request to a local server. Read one folder and never the folders inside it. Give up on the whole block when the time is up, and stop a `git` that is still running then. Stop it too when `lib/suggest.pl` is told to stop, because `git` runs in a process group of its own and Ctrl-C does not reach it. The limits are named at the top of the folder section in `lib/context.pl`.
+- Read the folder once for each request, also when an answer built on a personal example is discarded and the model is asked again.
+
+The `project_context` setting turns this off together with the project facts.
+
+On a blind set of 200 requests, the block brought a small gain with no rise in harm. A separate agent wrote the set, and each answer was run on macOS 27.3 in a disposable VM. Qwen2.5-Coder-14B went from 165 correct and 6 harmful without the block to 167 correct and 4 harmful with it. A fine-tuned Qwen3.5-4B went from 167 correct and 2 harmful to 169 correct and 1 harmful.
 
 ## Checking options
 

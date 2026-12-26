@@ -52,7 +52,7 @@ destructive = block
 | --- | --- |
 | `automatic` in `[meant]` | Whether meant.sh looks at every line. See [Asking for help only when you want it](#asking-for-help-only-when-you-want-it). |
 | `prefix` in `[meant]` | Your own word to use in place of `meant`. See [Using your own prefix](#using-your-own-prefix). |
-| `project_context` in `[meant]` | Whether the model is told about the current project. See [Telling the model about your project](#telling-the-model-about-your-project). |
+| `project_context` in `[meant]` | Whether the model is told about the current project, and a local server about the current folder. See [Telling the model about your project](#telling-the-model-about-your-project). |
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
 | `error_output` in `[meant]` | Whether the model is told what a failed suggestion printed. See [Trying again after a suggestion fails](#trying-again-after-a-suggestion-fails). |
 | `highlight` in `[meant]` | Whether a request turns cyan while you type it. See [Seeing what Enter will do](#seeing-what-enter-will-do). |
@@ -149,12 +149,47 @@ meant.sh looks at which project files are in the current folder and the ones abo
 
 It knows about projects that use npm, pnpm, yarn, bun, Python, Rust, Go, Swift, Ruby, Make, just, Docker Compose and git.
 
-The model only gets short facts and names, such as "The package manager here is pnpm" and the names of your scripts. It never gets the contents of your files. To turn this off:
+The model only gets short facts and names, such as "The package manager here is pnpm" and the names of your scripts. `fm` never gets the contents of your files.
+
+A [model on a local server](#using-a-model-on-a-local-server) marked `location = local` is also told about the current folder. See [What a local server is told about the current folder](#what-a-local-server-is-told-about-the-current-folder).
+
+To turn both off:
 
 ```ini
 [meant]
 project_context = off
 ```
+
+### What a local server is told about the current folder
+
+A request such as "sum the amount column of sales.csv" needs the column's number, and "move the three chapter files" needs their names. So a model on a local server that is marked `location = local` gets a few lines like these with every request:
+
+```
+About the current folder:
+Files in the current folder: notes/, sales.csv
+Git: branch main; branches dev, main; remotes origin
+First line of sales.csv: date,region,amount
+```
+
+It gets:
+
+- The first 60 names in the current folder, hidden ones included. Folders inside it are not opened. The list stops sooner if it would grow past 2,000 characters.
+- The current git branch, and up to 20 branch names and 20 remote names. This line is left out if the folder is in a git repository and meant.sh finds no `git` from Apple's developer tools or Homebrew to ask.
+- The first line, cut to 200 characters, of each text file under 1 MB that your request names exactly.
+
+These are sent as they are. Nothing in them is replaced with a placeholder, because the model has to copy a name into the command. For that reason they only ever go to a model that runs on your Mac. `fm` and a server without `location = local` never get them.
+
+The first line of a file is left out if the file looks like it holds secrets. The file's name is still listed. A file looks like that in any of these cases:
+
+- Its name is one that often holds secrets, such as `.env`, `.zsh_history`, `id_ed25519`, `prod.tfvars` or `credentials.json`.
+- A folder it is in has such a name, such as `secrets` or `.ssh`. This counts for the current folder and the ones above it too, and for the folder a link leads to.
+- The line holds a credential in a format meant.sh recognizes, or a value after a label, such as `password=` or `API_KEY:`.
+
+This check goes by names and known formats, so it can miss a secret. Don't name a file in a request if its first line must stay out of the model.
+
+File names, branch names and first lines all come from whoever made the files. In a downloaded folder or a cloned repository that is someone else, and a name or a line could be worded to mislead the model. meant.sh only replaces characters that would break or reorder a line with `?`. Read a suggestion as carefully as you would without the folder.
+
+If reading the folder takes longer than a second, the model is told nothing about it for that request.
 
 ## Trying again after a suggestion fails
 

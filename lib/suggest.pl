@@ -58,8 +58,14 @@ my $EXAMPLES = 8;
 #
 # "request_checks" says whether lib/request_checks.pl looks at the answers. It
 # is off for fm because those checks were only tested with a server's model.
+#
+# "folder_context" says whether a local model is told what is in the current
+# folder. See folder_context() in lib/context.pl. It is off for fm for two
+# reasons. fm takes its instructions as an argument, which `ps` shows to other
+# users of this computer, and the block holds file names and lines from files.
+# And it was only tested with a server's model.
 my %PROVIDERS = (
-    fm => { location => 'local', request_checks => 0, ask => \&ask_fm },
+    fm => { location => 'local', request_checks => 0, folder_context => 0, ask => \&ask_fm },
 );
 
 # The providers to try, in order, from the config file. See lib/providers.pl.
@@ -69,6 +75,7 @@ for my $server (values %$SERVERS) {
     $PROVIDERS{ $server->{name} } = {
         location       => $server->{location},
         request_checks => 1,
+        folder_context => 1,
         ask            => sub { ask_server($server, @_) },
     };
 }
@@ -471,8 +478,10 @@ sub check_added_sudo {
 # ---- Asking fm --------------------------------------------------------------
 
 # Copies of fm that are still running, so they can be stopped with this script.
+# A git that folder_context() started is stopped too. It runs in a process group
+# of its own, so Ctrl-C in the terminal does not reach it by itself.
 my %running;
-$SIG{$_} = sub { kill 'TERM', keys %running; POSIX::_exit(1) } for qw(TERM INT HUP PIPE);
+$SIG{$_} = sub { kill 'TERM', keys %running; stop_folder_git(); POSIX::_exit(1) } for qw(TERM INT HUP PIPE);
 
 # Start fm on some text. Returns its process id, output and error output.
 sub start_fm {
@@ -572,8 +581,13 @@ sub with_note {
 
 # Turn a line into a result with the provider in $PROVIDER. Also returns the
 # reason, if the provider could not answer at all.
+#
+# The last two arguments are only for the second pass, which this function
+# starts itself when an answer built on a personal example has to be discarded.
+# $skip_personal leaves the personal examples out. $known_folder is what the
+# first pass found out about the current folder, so it is not read again.
 sub suggest_from_provider {
-    my ($line, $failed, $status, $errors, $skip_personal) = @_;
+    my ($line, $failed, $status, $errors, $skip_personal, $known_folder) = @_;
     my $remote = is_remote($PROVIDER);
     # $values holds what was hidden, so it stays empty for a local provider.
     my ($text, $values) = $remote ? mask($line) : ($line, {});
@@ -585,7 +599,12 @@ sub suggest_from_provider {
     # Facts about the project stay on this computer, like everything else a local
     # model sees. A remote one does not get them.
     my ($context, $search, $rules) = ('', '', []);
-    ($context, $search, $rules) = project_context($line) if !$remote && ($ENV{MEANT_CONTEXT} // '') ne 'off';
+    my $tell_about_files = !$remote && ($ENV{MEANT_CONTEXT} // '') ne 'off';
+    ($context, $search, $rules) = project_context($line) if $tell_about_files;
+    # The names in the current folder, and the first line of files the request
+    # names. The same setting turns it off. Never for a remote provider.
+    my $folder = $known_folder
+        // ($tell_about_files && $PROVIDERS{$PROVIDER}{folder_context} ? folder_context($line) : '');
 
     my $personal_warning = '';
     my @examples = examples($line, $search, !$remote && !$skip_personal, \$personal_warning);
@@ -602,6 +621,10 @@ sub suggest_from_provider {
         # even one personal example is selected.
         $instructions .= $PRIVATE_INSTRUCTIONS;
     }
+    # This goes last, after everything else in the instructions, because that is
+    # where the trained model saw it. Only a server gets it, and a server gets its
+    # instructions in the body of a request, so `ps` cannot show them.
+    $instructions .= $folder;
 
     my $request = $text;
     my $retry;
@@ -662,7 +685,7 @@ sub suggest_from_provider {
     }
     # Discard an invalid personal adaptation in favor of the known built-in-only
     # pipeline. The skip flag prevents the fallback from repeating itself.
-    return suggest_from_provider($line, $failed, $status, $errors, 1) if $personal_path && @problems;
+    return suggest_from_provider($line, $failed, $status, $errors, 1, $folder) if $personal_path && @problems;
     return "fail\t$PROVIDER suggested the same command again" if defined $failed && $command eq $failed;
     # Unlike a missing name, these are never offered with only a warning.
     return "fail\t$PROVIDER added sudo, which the request did not ask for" if check_added_sudo($text, $failed, $command);

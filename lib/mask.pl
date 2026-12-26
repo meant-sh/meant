@@ -295,13 +295,21 @@ sub word_spans {
     return @spans;
 }
 
+# True if the text holds a credential in a recognized format. lib/context.pl
+# also uses this, to keep such a line of a file away from the model.
+sub holds_credential {
+    my ($text) = @_;
+    for my $pattern (@BLOCK) {
+        return 1 if $text =~ $pattern;
+    }
+    return 0;
+}
+
 # Return the masked line and a map from placeholder to real value. The masked
 # line is undef when the line must not be sent.
 sub mask {
     my ($line) = @_;
-    for my $pattern (@BLOCK) {
-        return (undef, {}) if $line =~ $pattern;
-    }
+    return (undef, {}) if holds_credential($line);
 
     my @merged;
     my @spans = grep { $_->[1] > $_->[0] }

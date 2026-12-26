@@ -120,6 +120,12 @@ python3 tests/context/test.py
 
 This creates sample projects in a temporary folder and checks which facts `lib/context.pl` finds. No model runs. `context/requests.tsv` has 110 requests with the project each belongs to and a reference command. They were written without sight of the code, and were graded by hand.
 
+```sh
+python3 tests/context/folder_test.py
+```
+
+This checks the block about the current folder that a model on a local server gets. A model was trained on that text, so the test holds a copy of the code that wrote the training text. It builds sample folders and git repositories in a temporary folder and compares what the copy and `lib/context.pl` write for each. The author of `lib/context.pl` wrote these cases, so they catch drift and are not a score. `providers/test.py` checks which providers get the block.
+
 ## Commands
 
 - `commands/requests-3.tsv`: 100 more requests with a reference command each, used to test smarter matching, which was dropped.
