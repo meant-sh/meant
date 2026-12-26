@@ -308,6 +308,27 @@ This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b
 
 It was trained and tested on the tools that come with macOS. Nothing is known about how it does with requests that need the network or a Homebrew tool, such as `docker` or `npm`.
 
+#### What your Mac needs
+
+- A Mac with Apple silicon and macOS 27 or later, as for meant.sh itself.
+- 16 GB of memory or more. The server holds about 3.4 GB for as long as it runs, whether or not you ask for a command.
+- About 3 GB of free disk space for the model file and the server.
+
+A Mac with 8 GB of memory can load the model, but it leaves little room for other apps. That was not tested. If memory is short, stay with `fm`.
+
+These numbers come from one Mac, an M4 Max with 36 GB of memory, on Dec 26, 2026:
+
+| | The trained model | `fm` |
+| --- | --- | --- |
+| Memory while loaded | 3.4 GB | About 0.5 GB that could be measured |
+| Disk space | 2.7 GB | None, it comes with macOS |
+| Processor use between requests | Under 1% | None of its own |
+| Kept running by | You, in a terminal | macOS |
+
+Of the 3.4 GB, 2.6 GB is the model file. macOS can drop that part when memory runs short and read it from disk again, which makes the next answer slow. The `fm` number is the memory of Apple's own model service after one request. macOS shares that model with other features and loads it when it chooses, so the real number can be higher.
+
+#### Setting it up
+
 1. Install the server with `brew install llama.cpp`.
 2. Start the server, and leave it running in its own terminal. The first start downloads the model from Hugging Face.
 
