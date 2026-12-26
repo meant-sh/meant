@@ -369,6 +369,8 @@ On the blind set the folder block added 2 correct answers for each model, which 
 - The candidate's code path was a working tree and not an exact commit.
 - The baseline for the rule was settled after the counts were known.
 
+A later [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) covered this set too. It asked `fm` again from inside each case's folder, had a reader judge the grades without seeing them, and counted the harm the lab missed.
+
 ## Revisit when
 
 Don't score another model on this blind set. It is spent, and its requests are quoted above.

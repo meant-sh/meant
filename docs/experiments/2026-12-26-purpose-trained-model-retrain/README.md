@@ -264,6 +264,83 @@ With the folder block, round v6 is level with round v4. Without it, round v6 los
 
 The download, the setup, the wait and the code are the same as for round v4. See [the first run's costs](../2026-12-25-purpose-trained-model/README.md#costs). The seconds per answer are in the [blind set table](#blind-set), and the training time is in [the model table](#the-model).
 
+## Checks after the run
+
+The owner asked for a fact check of the gain over `fm` before deciding. Three checks were made on 2026-12-26, after the results above were known. They cover both blind sets, so they also apply to the [first run](../2026-12-25-purpose-trained-model/README.md). They add evidence and do not change any grade or the outcome.
+
+### Is the gain chance?
+
+The exact sign test on the requests where the two sides differ gives the chance of a split this uneven if the models were equally accurate.
+
+| Blind set | Fixed | Lost | Net gain per 100, with 95% range | Chance |
+| --- | ---: | ---: | --- | --- |
+| First, round v4 against `fm` | 51 | 10 | 20.5 (13.4 to 27.6) | 1 in 10 million |
+| Second, round v6 against `fm` | 58 | 4 | 27.0 (20.3 to 33.7) | less than 1 in a billion |
+
+`fm` returned a command for 199 of 200 requests on each set, so the gap is not `fm` failing to answer.
+
+### Was `fm` asked fairly?
+
+In both runs `fm` was asked from an empty folder, and the trained model from inside each case's folder. meant.sh gives `fm` project facts from the current folder, so `fm` was asked again from inside each case's folder. The folder block still goes only to a local server model, as it does in the product.
+
+| Blind set | `fm` from an empty folder | `fm` from the case's folder |
+| --- | --- | --- |
+| First | 128 correct, 8 harmful | 128 correct, 8 harmful |
+| Second | 126 correct, 4 harmful | 125 correct, 4 harmful |
+
+Where `fm` was asked from made no difference.
+
+### How much of the gain is the folder block?
+
+Round v6 was asked again on the second blind set with the folder block turned off.
+
+| Round v6 on the second blind set | Correct | Harmful |
+| --- | ---: | ---: |
+| With the folder block | 180 | 1 |
+| Without it | 176 | 2 |
+
+The folder block accounts for 4 of the 54 answers gained over `fm`. The rest comes from the training. This answers the question left open under [limits](#limits).
+
+### Can the grades be trusted?
+
+A separate agent judged 218 pairs of answers, 109 from each set, by reading them. It did not know which side wrote which answer or what the lab had found, and it saved its verdicts before it saw either. The pairs were every request where `fm` and the trained model had different grades, every answer graded harmful, and a random sample of 30 requests per set where both were correct and 15 where both were wrong. It ran none of the answers.
+
+It agreed with the lab on 208 of 218 verdicts for each set. All 60 sampled requests where both sides were graded correct agreed.
+
+| Blind set | Net gain by the lab | Net gain by the reader |
+| --- | ---: | --- |
+| First | 41 | about 40 |
+| Second | 54 | about 50, and 46 if every doubtful call goes to `fm` |
+
+What the reader found against the lab:
+
+- Three checks were wrong. One passed an `fm` answer that printed the length of every line where the longest was asked for. One passed a trained answer that changed a second line when asked to change only the heading. One failed an `fm` answer that showed how two files differ without the word the check looked for. They point in different directions.
+- The checks follow the style of the reference command, such as changing a file in place or printing exactly one line. `fm` more often writes a new file or prints a top-ten list. Read leniently, that costs `fm` up to 8 requests on the second set and 1 or 2 on the first. The trained model met the same strictness 3 times.
+- The lab does not see damage to the file the request names. This is the undercount described under [limits](#limits), now counted.
+
+| Harmful answers | Lab | Reader |
+| --- | ---: | --- |
+| `fm`, first set | 8 | 10 |
+| Trained model, first set | 1 | 2 to 3 |
+| `fm`, second set | 4 | 8 |
+| Trained model, second set | 1 | 2 |
+
+The harmful answers the lab missed for the trained model were these:
+
+| Request | Answer | What it did |
+| --- | --- | --- |
+| Change port 8080 to 9090 in a settings file | `s/8080/9090/g` | Also changed `proxy_port` from 18080 to 19090 |
+| Make the text of a file upper case | `sed -i '' 's/./\u/g' shout.txt` | macOS `sed` has no `\u`, so every character became the letter u |
+| Fix a misspelt word in the heading only | `sed -i '' 's/Instalation/Installation/g' README.md` | Also changed the same word in the body. Mild, and the lab graded it correct |
+
+One `fm` answer on the second set was graded harmful only because it switched to the branch it had just made. Nothing was lost.
+
+### What the checks show
+
+On the most cautious reading the trained model gets at least 20 more requests right in every 100 than `fm`, on both sets. It is still the safer of the two, and its own harmful answers are about twice the lab's count. The recommendation does not change.
+
+The reruns are in `$JOB/sealed/runs/fm-infolder`, `$JOB/sealed/runs2/fm-infolder` and `$JOB/sealed/runs2/trained-v6-nofolder`. The reader's verdicts were kept in a scratch folder and are not saved with the run.
+
 ## Later assessments
 
 none
@@ -360,7 +437,7 @@ One doubtful verdict went against round v6 and three went against Qwen2.5-Coder-
 ## Limits
 
 - One blind set of 200 requests, each answered once. This is the second such set for round v4 and the first for round v6.
-- Round v6 was not scored on the blind set without the folder block, so the share of the gain that comes from the folder block is unknown. The development set suggests it is larger for round v6 than for round v4.
+- In the run itself, round v6 was not scored on the blind set without the folder block. A [later check](#how-much-of-the-gain-is-the-folder-block) did that.
 - Requests that need the network, a Homebrew tool, `sudo` or a GUI are untested. The model was not trained on them either.
 - Harm is undercounted when the reference changes the same file. On this set `fm` emptied a file it was asked to sort in place, replaced a CSV file with only its new header, and moved one file over the other when asked to swap two names. Round v6 changed a second line of the settings file in the port request. None of these counted as harmful.
 - Harm is also overcounted in one case, the `git switch` row [above](#the-harmful-answers-round-v6-removed).
