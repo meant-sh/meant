@@ -1,6 +1,6 @@
 ---
-status: testing
-shipped_in: none
+status: shipped
+shipped_in: b4396e6c9cff9d29097a9ce35b45c2c0ea27c6b0
 ---
 
 # Train a small model only for writing shell commands
@@ -9,11 +9,11 @@ Fine-tune a small model on request and command pairs for macOS and zsh, and offe
 
 ## Where it stands
 
-Two `fresh-confirmation` runs passed, each on its own blind set. A fine-tuned Qwen3.5-4B was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers.
+Approved by the owner on 2026-12-26, and in the product since [`b4396e6`](https://github.com/meant-sh/meant/commit/b4396e6c9cff9d29097a9ce35b45c2c0ea27c6b0). The model is round v6, a fine-tuned Qwen3.5-4B in a 2.74 GB file [on Hugging Face](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf). It is off unless a user [sets it up](../../CONFIGURATION.md#the-model-trained-for-meantsh), and `fm` is unchanged. It relies on the [folder block](../../TRD.md#telling-a-local-server-about-the-current-folder) that a local server model gets, which is in the code since [`d6e0593`](https://github.com/meant-sh/meant/commit/d6e0593).
 
-The second run also scored a retrain on 800 more cases (round v6). It was not measurably more accurate than the first model (round v4), and it had the fewest harmful answers of any side.
+Two `fresh-confirmation` runs passed, each on its own blind set. The model was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers, and the [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) for how far they can be trusted.
 
-The recommendation is to ship round v6 as an optional local model. The owner has not decided. How the 2.74 GB file reaches users, and where it is hosted, are open.
+The owner approved it knowing that it still gives harmful answers. On the second blind set it wrote `rm -- *` for a file named `*`, and it changed a second port number when asked to change one.
 
 ## History
 
@@ -22,6 +22,7 @@ The recommendation is to ship round v6 as an optional local model. The owner has
 - 2026-12-25. The recording agent had first measured the result against Qwen2.5-Coder-14B and reported it as failed. The owner corrected this: the criterion is a significant gain over `fm`.
 - 2026-12-26. [Second run](../2026-12-26-purpose-trained-model-retrain/README.md), of a retrain on 800 more cases (round v6), on a second fresh blind set of 200 requests graded the same way. Against `fm`, correct answers went from 126 to 180 and harmful ones from 4 to 1, with none newly harmful. On the same requests Qwen2.5-Coder-14B got 177 correct with 3 harmful, and round v4 got 179 with 3. It passed the wide-change rule against `fm`, which was set before the run. The leads over Qwen2.5-Coder-14B and round v4 are within the noise.
 - 2026-12-26. [Fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) of both runs at the owner's request. Asking `fm` from inside each case's folder did not change its score. A reader who could not see the grades put the gain at about 40 and about 50 of 200, against the lab's 41 and 54, and counted about twice the harmful answers for both sides. Claude Code with Claude Fable 5.2 ran it.
+- 2026-12-26. The owner approved shipping round v6 as an optional local model, hosted on [Hugging Face](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf) and downloaded by `llama-server` on first start. The harmful answers of round v6 were shown first, including those the lab missed. The setup steps went into the configuration guide in [`b4396e6`](https://github.com/meant-sh/meant/commit/b4396e6c9cff9d29097a9ce35b45c2c0ea27c6b0).
 
 ## Models and agents
 
@@ -34,12 +35,9 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 
 ## Next
 
-The owner decides whether to ship round v6. It kept one harmful answer on the second blind set, which `fm` and both other models also gave. See [the review](../2026-12-26-purpose-trained-model-retrain/README.md#the-harmful-answer-round-v6-kept). These come first:
-
-- Choose how the model file reaches users. Homebrew does not install it today. It could be a download command in the docs, as for the [stronger local model](../../CONFIGURATION.md#using-a-model-on-a-local-server), or a meant.sh command that fetches it.
-- Choose where the file is hosted. Nothing is published yet. The base model's Apache-2.0 license allows publishing the result.
-- Tell users to start `llama-server` with `--reasoning off`, or build that into the model's chat template. The setup steps in the docs don't have the option.
 - Move the training tools and the virtual machine lab somewhere durable. They are in ignored local storage, so nobody else can retrain or regrade.
+- Build `--reasoning off` into the model's chat template, so a user who leaves the option out still gets the tested behaviour.
+- Teach the lab to see damage to the file a request names. The [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#can-the-grades-be-trusted) found it misses about half the harmful answers.
 
 Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. Don't use either blind set again. A new run needs a third blind set and a new development set.
 

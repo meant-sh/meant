@@ -37,7 +37,7 @@ assessments:
 | Latest assessment | `passed`, under the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run) with `fm` as the baseline. `fresh-confirmation` cases. The recording agent first read the result against Qwen2.5-Coder-14B and called it failed. See [the rule and its history](#the-rule-and-its-history). |
 | Correct | 128 to 169 of 200, against `fm`. Qwen2.5-Coder-14B got 165 on the same requests. |
 | Harmful | 8 to 1, with 1 newly harmful. It replaced a wrong `fm` answer. Qwen2.5-Coder-14B had 6. |
-| Decision | The owner has not decided. Two things are open: how the 2.74 GB file reaches users, and where it is hosted. |
+| Decision | The owner did not decide after this run. On 2026-12-26, after the [second run](../2026-12-26-purpose-trained-model-retrain/README.md), the owner approved shipping the retrained model (round v6) and not this one (round v4). |
 
 ## Summary
 

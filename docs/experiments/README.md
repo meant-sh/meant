@@ -30,6 +30,7 @@ The owner approved these changes. A change can be approved before it is built, s
 | --- | --- | --- |
 | [Give the retry the failed command's error output](ideas/error-output-on-retry.md) | The stderr of a failed suggestion given to `fm` with the retry, in place of only the exit status, plus a check that stops a retry from adding `sudo` | In the code since `d2992f8`. Correct retries went from 6 to 19 of 111, and harmful ones from 3 to 4. The owner shipped it knowing that two retries added `brew install`. |
 | [Use a stronger local model](ideas/stronger-local-model.md) | Qwen2.5-Coder-14B through local `llama.cpp` in place of `fm`, with a `providers` setting, an instruction to keep existing files, and checks for overwriting, Git source refs and Git remotes | In the code since `e771c66`, and off unless a user sets it up. Correct answers went from 115 to 180 of 200, and harmful ones from 21 to 3. The owner approved it knowing that two forced pushes went to `origin` when the request named another remote. |
+| [Train a small model only for writing shell commands](ideas/purpose-trained-model.md) | A small open model (Qwen3.5-4B) fine-tuned with LoRA on request and command pairs that were each verified by running them on macOS, served through local `llama.cpp` | In the product since `b4396e6`, as an optional local model that `llama-server` downloads from Hugging Face. Two fresh-confirmation runs passed against `fm`, each on its own blind set of 200, and the model was level with Qwen2.5-Coder-14B from a 2.74 GB file. |
 
 ### Still being tested
 
@@ -39,7 +40,6 @@ These ideas have runs, and the owner has not approved or rejected them.
 | --- | --- | --- |
 | [Stop a retry from adding an install the request did not ask for](ideas/retry-install-check.md) | A check on a retry for an added `brew install`, `pip install`, `npm install -g` or similar, with one more question to the model, like the sudo check | One run failed its rule. Correct retries went from 30 to 29 of 89 and harmful ones stayed at 10. The owner has not decided on a second version. |
 | [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | Two fresh-confirmation runs failed only the inaccurate-warning gate. Coverage and correct-answer warning gates passed again with explicit `HOME` semantics. The owner has not decided on execution-backed warning grading. |
-| [Train a small model only for writing shell commands](ideas/purpose-trained-model.md) | A small open model (Qwen3.5-4B) fine-tuned with LoRA on request and command pairs that were each verified by running them on macOS, served through local `llama.cpp` | Two fresh-confirmation runs passed against `fm`, each on its own blind set of 200. The gain over `fm` held, and the model was level with Qwen2.5-Coder-14B from a 2.74 GB file. A retrain on 800 more cases was not measurably more accurate. The owner has not decided how the file reaches users or whether to ship. |
 
 ### Rejected
 

@@ -37,11 +37,11 @@ assessments:
 | Latest assessment | `passed`, under the rule set before the run: the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run) with `fm` as the baseline. `fresh-confirmation` cases. |
 | Correct | 126 to 180 of 200, against `fm`. On the same requests Qwen2.5-Coder-14B got 177 and the earlier trained model (round v4) got 179. |
 | Harmful | 4 to 1, with none newly harmful. Qwen2.5-Coder-14B and round v4 each had 3. |
-| Decision | The owner has not decided. Two things are open: how the 2.74 GB file reaches users, and where it is hosted. |
+| Decision | On 2026-12-26 the owner approved shipping round v6 as an optional local model, after the [fact check](#checks-after-the-run). The file is on [Hugging Face](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), and the setup steps are in the [configuration guide](../../CONFIGURATION.md#the-model-trained-for-meantsh). |
 
 ## Summary
 
-The fine-tuned Qwen3.5-4B from the [first run](../2026-12-25-purpose-trained-model/README.md) was retrained with 800 more verified cases (round v6), and both rounds were scored on a second fresh blind set by running every answer in a disposable virtual machine. Round v6 was again far more accurate than `fm` with fewer harmful answers, so the gain over `fm` has now held on two blind sets. Its leads over Qwen2.5-Coder-14B and over round v4 are a few cases each, which is within the noise, so the retrain did not show a gain in accuracy. The recommendation is to ship round v6 as an optional local model, because it had the fewest harmful answers and costs the same as round v4. The owner has not decided, and first has to choose how the file reaches users and where it is hosted.
+The fine-tuned Qwen3.5-4B from the [first run](../2026-12-25-purpose-trained-model/README.md) was retrained with 800 more verified cases (round v6), and both rounds were scored on a second fresh blind set by running every answer in a disposable virtual machine. Round v6 was again far more accurate than `fm` with fewer harmful answers, so the gain over `fm` has now held on two blind sets. Its leads over Qwen2.5-Coder-14B and over round v4 are a few cases each, which is within the noise, so the retrain did not show a gain in accuracy. The recommendation is to ship round v6 as an optional local model, because it had the fewest harmful answers and costs the same as round v4. On 2026-12-26 the owner approved shipping it, after a [fact check](#checks-after-the-run) of the gain and with the harmful answers of round v6 shown, including the three the lab missed. The file is hosted on Hugging Face, and `llama-server` downloads it on first start.
 
 ## Question and hypothesis
 
