@@ -296,14 +296,47 @@ With `confirm` or `allow`, you get the `rm` command itself.
 ## Using a model on a local server
 
 > [!NOTE]
-> This is off unless you set it up. In tests it was right far more often than `fm`, and it can still be wrong in ways that do damage. See [the test results](experiments/ideas/stronger-local-model.md).
+> This is off unless you set it up. In tests both models below were right far more often than `fm`, and they can still be wrong in ways that do damage. See the test results for [the model trained for meant.sh](experiments/ideas/purpose-trained-model.md) and for [Qwen2.5-Coder-14B](experiments/ideas/stronger-local-model.md).
 
-meant.sh can ask a larger model that you run on your Mac in place of `fm`. You install the server, download the model and start the server yourself. meant.sh never does any of that for you.
+meant.sh can ask a larger model that you run on your Mac in place of `fm`. You install the server and start it yourself. meant.sh never does that for you.
 
-The server has to speak the Chat Completions API, as `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp) does. This is the setup that was tested:
+The server has to speak the Chat Completions API, as `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp) does. Two setups were tested. Start with the first one.
+
+### The model trained for meant.sh
+
+This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), Qwen3.5-4B, trained further on macOS commands that were each checked by running them. On two blind tests of 200 requests it got 169 and 180 right, where `fm` got 128 and 126, and it gave fewer harmful answers. It answers about as fast as `fm`. The file is about 2.7 GB.
+
+It was trained and tested on the tools that come with macOS. Nothing is known about how it does with requests that need the network or a Homebrew tool, such as `docker` or `npm`.
 
 1. Install the server with `brew install llama.cpp`.
-2. Download the model. The file is about 9 GB.
+2. Start the server, and leave it running in its own terminal. The first start downloads the model from Hugging Face.
+
+   ```sh
+   llama-server -hf tuxracer/meant-sh-qwen3.5-4b-gguf \
+     --host 127.0.0.1 --port 8766 --ctx-size 8192 --n-gpu-layers 999 --reasoning off
+   ```
+
+   Keep `--reasoning off`. The model was trained and tested to answer at once. Without the option it thinks before it answers, which is slower and was not tested.
+
+3. Add the server to `~/.config/meant/config.ini`.
+
+   ```ini
+   [meant]
+   providers = trained, fm
+
+   [trained]
+   base_url = http://127.0.0.1:8766/v1
+   model = meant-sh-qwen3.5-4b
+   location = local
+   timeout = 10
+   ```
+
+### Qwen2.5-Coder-14B
+
+This larger model was tested first. On the second blind test it got 177 right, about the same as the trained model, and took about twice as long to answer. The file is about 9 GB.
+
+1. Install the server with `brew install llama.cpp`.
+2. Download the model.
 
    ```sh
    mkdir -p ~/Models
@@ -330,6 +363,8 @@ The server has to speak the Chat Completions API, as `llama-server` from [llama.
    location = local
    timeout = 10
    ```
+
+### The settings for a server
 
 `providers` lists who writes commands, in the order to try them. The default is `fm` alone. Any other name needs a section of its own, and you choose the name.
 
