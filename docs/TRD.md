@@ -492,6 +492,8 @@ Check every entry on stock macOS, since a wrong example leads to wrong commands.
 
 The cookbook has 15 entries for questions about dates, such as "what year is it tomorrow". They show the `-v` option of the macOS `date` command, which adjusts the date. On 40 blind date questions, the [trained model](#setting-up-the-trained-model) was right 18 times without them and 29 times with them. One entry was added after a miss on that set, and without it the score was 28. No answer was harmful.
 
+The cookbook has 12 entries for `curl` requests the trained model got wrong on a blind set of 50 common ones. Examples are a cookie file that is read and written back, a referer, and HTTP 1.1 only. On a second blind set of 50, the trained model was right 40 times without them and 43 times with them. Harmful answers went from 1 to 0. It still gets a download that keeps the remote file name wrong, even when an example in the prompt shows `-O`.
+
 Use a tool that comes with macOS when one can do the job. `sips`, `avconvert`, `afconvert` and `textutil` handle most file conversions. For the rest, use a tool from Homebrew:
 
 - `ffmpeg` to read AVI, MKV, WebM, WMV and FLV, and to write WebM, MP3 and video GIFs.

@@ -1946,3 +1946,15 @@ what day of the year is it	date +%j
 what time is it	date +%H:%M
 what time will it be in 3 hours	date -v+3H +%H:%M
 what's the date and time a week from tomorrow	date -v+1w -v+1d '+%Y-%m-%d %H:%M'
+download https://example.net/docs/manual.pdf	curl -fLO https://example.net/docs/manual.pdf
+get the file at https://mirror.example.net/pub/archive.tgz and keep its name	curl -fLO https://mirror.example.net/pub/archive.tgz
+resume the download of https://mirror.example.net/images/debian.iso	curl -fL -C - -O https://mirror.example.net/images/debian.iso
+download https://example.net/builds/app.tar.gz and fail if the server returns an error such as a 404, don't save the error page	curl -fLO https://example.net/builds/app.tar.gz
+save https://example.net/assets/banner.jpg into ~/Pictures with its original name	curl -fL --output-dir ~/Pictures -O https://example.net/assets/banner.jpg
+download https://example.net/export.csv to export.csv, retry up to 4 times waiting 5 seconds between tries	curl -fL --retry 4 --retry-delay 5 -o export.csv https://example.net/export.csv
+put the raw contents of dump.sql to https://files.example.net/db/dump.sql	curl -fT dump.sql https://files.example.net/db/dump.sql
+request https://example.net/app with the cookies in session.txt and write the updated cookies back to it	curl -b session.txt -c session.txt https://example.net/app
+get https://example.net/article with the referer https://news.example.org/	curl -e 'https://news.example.org/' https://example.net/article
+fetch https://example.net/feed with user agent crawler/2.1 and referer https://example.org/home	curl -A 'crawler/2.1' -e 'https://example.org/home' https://example.net/feed
+search https://api.example.net/v1/companies for name=Smith & Sons, url encoded	curl -s -G --data-urlencode 'name=Smith & Sons' https://api.example.net/v1/companies
+request https://example.net over http 1.1 only	curl --http1.1 https://example.net
