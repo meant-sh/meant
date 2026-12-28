@@ -1364,6 +1364,15 @@ convert old-scan.bmp to png	sips -s format png old-scan.bmp --out old-scan.png
 change download.webp to jpg	sips -s format jpeg download.webp --out download.jpg
 convert tile.avif to jpg	sips -s format jpeg tile.avif --out tile.jpg
 convert sunset.jpg to avif	sips -s format avif sunset.jpg --out sunset.avif
+convert hero.png to avif	sips -s format avif hero.png --out hero.avif
+turn sticker.avif into a png	sips -s format png sticker.avif --out sticker.png
+convert shot.webp to avif	sips -s format avif shot.webp --out shot.avif
+convert IMG_2210.heic to avif	sips -s format avif IMG_2210.heic --out IMG_2210.avif
+save cover.png as an avif at 50 percent quality	sips -s format avif -s formatOptions 50 cover.png --out cover.avif
+convert all the avif files here to jpg	for f in *.avif; do sips -s format jpeg "$f" --out "${f%.avif}.jpg"; done
+convert every avif in this folder to png	for f in *.avif; do sips -s format png "$f" --out "${f%.avif}.png"; done
+convert all pngs here to avif	for f in *.png; do sips -s format avif "$f" --out "${f%.png}.avif"; done
+convert all jpgs here to avif	for f in *.(jpg|jpeg); do sips -s format avif "$f" --out "${f%.*}.avif"; done
 turn logo.svg into a png	sips -s format png logo.svg --out logo.png
 export mockup.psd as a png	sips -s format png mockup.psd --out mockup.png
 convert IMG_3310.HEIC to png	sips -s format png IMG_3310.HEIC --out IMG_3310.png
