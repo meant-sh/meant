@@ -37,11 +37,11 @@ assessments:
 | Latest assessment | `failed`, under the rule set before the run: the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run) with round v6 as the baseline. `fresh-confirmation` cases. |
 | Correct | Curl requests: 67 to 73 of 100. Everyday requests: 181 to 165 of 200. |
 | Harmful | Curl requests: 2 to 2, with 1 newly harmful. Everyday requests: 2 to 3, with 1 newly harmful. |
-| Decision | Not decided yet. The recommendation is to keep round v6 and not publish round v7. |
+| Decision | On 2026-12-28 the owner decided to keep round v6 and not publish round v7, and to try continuing from round v6's adapter. |
 
 ## Summary
 
-Round v6 of the trained model had never seen a curl command in training, because the lab's virtual machine has no network. The lab got a local web server, 200 verified curl cases were added to the training data, and the model was retrained the same way as before (round v7). Round v7 was better at curl and clearly worse at everything else, and on each set it gave one harmful answer where round v6 had been correct. The recommendation is to keep round v6 as the published model. Try again when a retrain of the unchanged sixth data set shows how much two trainings differ by chance, or with a method that adds to round v6 without retraining from the start.
+Round v6 of the trained model had never seen a curl command in training, because the lab's virtual machine has no network. The lab got a local web server, 200 verified curl cases were added to the training data, and the model was retrained the same way as before (round v7). Round v7 was better at curl and clearly worse at everything else, and on each set it gave one harmful answer where round v6 had been correct. The recommendation was to keep round v6 as the published model, and the owner agreed. Try again when a retrain of the unchanged sixth data set shows how much two trainings differ by chance, or with a method that adds to round v6 without retraining from the start.
 
 ## Question and hypothesis
 
