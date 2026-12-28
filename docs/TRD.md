@@ -505,6 +505,8 @@ If the tool isn't installed, the shell says the command wasn't found. Run conver
 
 Always give `sips` an `--out` option in an entry that converts or edits an image. Without it, `sips` overwrites the original.
 
+Give every `ffmpeg` entry that writes MP4 or MOV the filter `-vf 'scale=trunc(iw/2)*2:trunc(ih/2)*2'`. It trims one pixel from an odd width or height. Without it, `ffmpeg` fails on such a video and leaves an empty file.
+
 Don't put made-up users, hosts or folders in an entry unless its request names them. The model copies them into its answers.
 
 ### Using personal cookbook examples
