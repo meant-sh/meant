@@ -746,9 +746,10 @@ _meant_wait_for_key() {
 
 # ---- Asking the provider ------------------------------------------------------
 
-# Ask fm for a command, with a spinner after the line until it answers. After a
-# suggestion failed, pass that command, its exit status and the error output
-# that was kept for it.
+# Ask the providers for a command, with a spinner after the line until one
+# answers. The name of the provider being asked shows next to the spinner.
+# After a suggestion failed, pass that command, its exit status and the error
+# output that was kept for it.
 _meant_ask() {
   emulate -L zsh
   setopt local_traps
@@ -766,23 +767,36 @@ _meant_ask() {
   local timeout=$REPLY result='' interrupted=0
   # The line goes through a pipe, never an argument, so `ps` can't show it.
   local -i answer_fd process
-  exec {answer_fd}< <(MEANT_TIMEOUT=$timeout MEANT_CONTEXT=$project_context exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$request"))
+  exec {answer_fd}< <(MEANT_PROGRESS=1 MEANT_TIMEOUT=$timeout MEANT_CONTEXT=$project_context exec /usr/bin/perl "$_meant_dir/lib/suggest.pl" 2>/dev/null < <(print -rn -- "$request"))
   process=$sysparams[procsubstpid]
   trap 'interrupted=1' INT
 
   local -a frames=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏)
   local -i frame=0 seconds
   local -F started=$SECONDS
-  local hint
+  local hint row
+  local provider=''    # who is being asked, once lib/suggest.pl has said so
   local -a ready
   while (( ! interrupted )); do
     seconds=$(( SECONDS - started ))
     hint=''
-    (( seconds >= 3 )) && hint=" ${seconds}s · Ctrl-C to stop"
-    _meant_show_note key "  $frames[frame++ % $#frames + 1]" quiet " meant$hint"
+    (( seconds >= 3 )) && hint=" · ${seconds}s · Ctrl-C to stop"
+    _meant_show_note key "  $frames[frame++ % $#frames + 1]" quiet " meant${provider:+ · $provider}$hint"
     zle -R
-    # Wait a twelfth of a second for the answer before drawing the next frame.
-    zselect -t 8 -a ready -r $answer_fd && break
+    # Wait a twelfth of a second for a line before drawing the next frame.
+    zselect -t 8 -a ready -r $answer_fd || continue
+    # The end of the output without a result leaves $result empty, which is
+    # reported as an answer that could not be read.
+    IFS= read -r -u $answer_fd row || break
+    # "asking<TAB>name" says which provider is being asked now. It comes again
+    # with another name if that provider can't answer. Any other line is the
+    # result.
+    if [[ $row == asking$'\t'* ]]; then
+      provider=${row#asking$'\t'}
+    else
+      result=$row
+      break
+    fi
   done
 
   if (( interrupted )); then
@@ -791,7 +805,6 @@ _meant_ask() {
     _meant_reset
     return
   fi
-  IFS= read -r -u $answer_fd result
   exec {answer_fd}<&-
   # Throw away keys pressed while waiting. An impatient Enter must not run a
   # suggestion nobody has read.

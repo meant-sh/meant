@@ -2,7 +2,7 @@
 
 Uses tests/plugin/fake-fm, so no model runs. Needs tmux.
 """
-import os, pathlib, subprocess, sys, tempfile, time
+import os, pathlib, socket, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SESSION = f"meant-test-{os.getpid()}"
@@ -188,7 +188,20 @@ def main():
     check("keys pressed while waiting are thrown away", spinning and ok and "% echo waited" in s.screen() and "zzz" not in s.screen() and not ran(s, "waited"), s)
 
     s = Shell()
-    s.enter("do it slowly please"); ok = s.wait("Ctrl-C to stop", 5); s.key("C-c"); time.sleep(0.4)
+    s.enter("wait patiently for it"); check("the provider's name shows while waiting", s.wait(" meant · fm", 1), s)
+    s.wait("Enter to run")
+
+    # A server that accepts the request and never answers, so its name stays
+    # on the screen until its timeout. Then fm is asked.
+    silent = socket.socket(); silent.bind(("127.0.0.1", 0)); silent.listen()
+    port = silent.getsockname()[1]
+    s = Shell(config=f"[meant]\nproviders = silent, fm\n[silent]\nbase_url = http://127.0.0.1:{port}/v1\nmodel = none\nlocation = local\ntimeout = 2\n")
+    s.enter("wait patiently for it"); first = s.wait(" meant · silent", 1); second = s.wait(" meant · fm", 4)
+    check("the name changes when the next provider is asked", first and second, s)
+    s.wait("Enter to run"); silent.close()
+
+    s = Shell()
+    s.enter("do it slowly please"); ok = s.wait("meant · fm · 3s · Ctrl-C to stop", 5); s.key("C-c"); time.sleep(0.4)
     line = s.screen()
     check("Ctrl-C while waiting keeps the line", ok and line.endswith("% do it slowly please"), s)
     time.sleep(0.5); left = subprocess.run(["pgrep", "-f", f"^/bin/zsh -f {ROOT}/tests/plugin/fake-fm"], capture_output=True, text=True).stdout

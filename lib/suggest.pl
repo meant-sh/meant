@@ -19,6 +19,12 @@
 # "blocked" means that the line holds a credential and the provider is remote.
 # Callers must treat any other output as a failure.
 #
+# With MEANT_PROGRESS=1 in the environment, a line comes before the result each
+# time a provider is about to be asked, so the prompt can show its name while
+# it waits:
+#
+#   asking<TAB>name of the provider
+#
 # With --batch, reads one JSON object with a "text" key per line and prints the
 # result for each. With --restore, reads JSON objects with "command" and
 # "values", and prints the command with the values restored, or "rejected". With
@@ -82,6 +88,18 @@ for my $server (values %$SERVERS) {
 
 # The provider that is being asked now. suggest() sets it.
 my $PROVIDER = 'fm';
+
+# True if the caller wants to be told which provider is being asked. Only the
+# prompt sets it. Everything else that reads the output expects just the result.
+my $ANNOUNCE_PROVIDERS = ($ENV{MEANT_PROGRESS} // '') eq '1';
+
+# Tell the caller that this provider is about to be asked. A provider's name is
+# plain ASCII, so it needs no encoding. See configured_providers().
+sub announce_provider {
+    my ($name) = @_;
+    print "asking\t$name\n" if $ANNOUNCE_PROVIDERS;
+    return;
+}
 
 # True if text given to the provider leaves this computer.
 sub is_remote {
@@ -556,6 +574,7 @@ sub suggest {
     my @passed_over;    # why each earlier provider gave no answer
     for my $name (@$PROVIDER_ORDER) {
         $PROVIDER = $name;
+        announce_provider($name);
         my ($result, $could_not_answer) = suggest_from_provider($line, $failed, $status, $errors);
         if ($could_not_answer && $name ne $PROVIDER_ORDER->[-1]) {
             push @passed_over, $could_not_answer;

@@ -90,7 +90,7 @@ These parts of Oh My Zsh use the same keys or do the same job:
 
 Show notes with `POSTDISPLAY`, not `zle -M`. Text shown with `zle -M` can't be styled. zsh-autosuggestions also uses `POSTDISPLAY`, so test the two together. It looks for suggestions in the background, so its answer can arrive after Enter and wipe a note. Cancel its pending lookup before showing one.
 
-The spinner shown while waiting for an answer also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
+The spinner shown while waiting for an answer also goes in `POSTDISPLAY`. Run the request in the background and redraw while waiting for it. `lib/suggest.pl` prints `asking`, a tab and the provider's name before it asks each provider, so the spinner can show that name. It does this only when `MEANT_PROGRESS=1` is set, because the tests read a single result line. Throw away any keys pressed in the meantime, so an impatient Enter can't run a suggestion nobody has read.
 
 Only use emoji that every terminal draws two columns wide, such as 🛑. zsh and the terminal disagree about the width of others, such as ⚠️, which garbles the text after them. See [While waiting for an answer](PRD.md#while-waiting-for-an-answer) for what it shows.
 
