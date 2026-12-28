@@ -1371,6 +1371,7 @@ turn flyer-scan.jpg into a pdf	sips -s format pdf flyer-scan.jpg --out flyer-sca
 make an icns icon from icon-1024.png	sips -s format icns -z 512 512 icon-1024.png --out icon-1024.icns
 convert banner.jpg to webp	cwebp banner.jpg -o banner.webp
 convert every webp in this folder to png	for f in *.webp; do sips -s format png "$f" --out "${f%.webp}.png"; done
+convert all the webp images here to jpg	for f in *.webp; do sips -s format jpeg "$f" --out "${f%.webp}.jpg"; done
 convert all the tiff files here to jpg	for f in *.(tif|tiff); do sips -s format jpeg "$f" --out "${f%.*}.jpg"; done
 convert all jpgs here to webp	for f in *.(jpg|jpeg); do cwebp "$f" -o "${f%.*}.webp"; done
 convert blah.avi to mp4	ffmpeg -i blah.avi -pix_fmt yuv420p blah.mp4
