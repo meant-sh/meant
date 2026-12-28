@@ -7,11 +7,13 @@
 #   lib/destructive.zsh  could this command delete something?
 #   lib/trash.zsh        move files to the Trash instead of deleting them
 #   lib/settings.zsh     the screen that `meant settings` opens
+#   lib/setup.zsh        what `meant setup` opens, to set up the trained model
 #   lib/suggest.pl       ask the model for a command
 #   lib/context.pl       find facts about the current project, such as "uses pnpm"
 #   lib/mask.pl          hide secrets from models that don't run on this computer
 #
 # fm, Apple's on-device model, writes the commands. Nothing is sent anywhere.
+# `meant setup` adds a model trained for meant.sh, which also runs on this Mac.
 
 # Do nothing outside an interactive shell, or if already loaded.
 [[ -o interactive && -o zle ]] || return 0
@@ -478,7 +480,8 @@ _meant_split_prefix() {
 }
 
 # If a line asks for help, such as "meant show me the commits", set REPLY to the
-# request. `meant`, `meant settings` and `meant --version` are not requests.
+# request. `meant`, `meant settings`, `meant setup` and `meant --version` are
+# not requests.
 _meant_without_prefix() {
   emulate -L zsh
   setopt extended_glob
@@ -487,7 +490,7 @@ _meant_without_prefix() {
   # Classification and meant's own options ignore surrounding whitespace, but
   # REPLY keeps the exact post-prefix request for capture and retrieval.
   local request=${${reply[2]##[[:space:]]#}%%[[:space:]]#}
-  [[ -n $request && $request != -* && $request != settings ]] || return 1
+  [[ -n $request && $request != -* && $request != (settings|setup) ]] || return 1
   REPLY=$reply[2]
 }
 
@@ -540,12 +543,20 @@ meant() {
     fi
     _meant_remember_tip    # no need for the tip anymore
     source "$_meant_dir/lib/settings.zsh" && _meant_open_settings
+  elif [[ $1 == (setup|--setup) ]]; then
+    if [[ ! -r $_meant_dir/lib/setup.zsh ]]; then
+      print -ru2 -- 'meant.sh was updated or moved. Open a new terminal and try again.'
+      return 1
+    fi
+    _meant_remember_setup_offer    # no need to offer it in a new terminal anymore
+    source "$_meant_dir/lib/setup.zsh" && _meant_open_setup
   else
     local REPLY
     _meant_prefix_for_help
     print -r -- "Type what you want after \"$REPLY\", then press Enter. For example:"
     print -r -- "  $REPLY show me the last 5 commits"
     print -r -- "To change how meant.sh works, run: $REPLY settings"
+    print -r -- "To set up a more accurate model, or remove it, run: $REPLY setup"
   fi
 }
 
@@ -604,6 +615,42 @@ _meant_first_time_tip() {
   [[ ! -e $REPLY ]] && _meant_remember_tip || return 1
   _meant_prefix_for_help
   REPLY="Tip: run \"$REPLY settings\" to change how meant.sh works"
+}
+
+# ---- Offering the trained model -----------------------------------------------
+
+# The first new terminal after meant.sh is installed or updated offers the
+# model trained for meant.sh, once per computer. lib/setup.zsh has the offer.
+
+# An empty file that exists once the offer was made, or `meant setup` was run.
+_meant_setup_offer_file() { REPLY=$HOME/.local/state/meant/setup-offered }
+
+# Remember not to make the offer again. Fails if that can't be saved.
+_meant_remember_setup_offer() {
+  emulate -L zsh
+  local REPLY
+  _meant_setup_offer_file
+  [[ -e $REPLY ]] && return 0
+  { /bin/mkdir -p ${REPLY:h} && : >| $REPLY } 2>/dev/null
+}
+
+# Runs before the first prompt of a terminal, and only then. It waits for the
+# first prompt because some prompt themes show a warning when a plugin prints
+# while the shell starts.
+_meant_offer_setup_once() {
+  # ${name:#pattern} leaves out the matching entries, so this never runs again.
+  precmd_functions=(${precmd_functions:#_meant_offer_setup_once})
+  emulate -L zsh
+  local REPLY
+  # After the first time, this one check is all a new terminal pays.
+  _meant_setup_offer_file
+  [[ -e $REPLY ]] && return 0
+  [[ -t 0 && -t 1 && -r $_meant_dir/lib/setup.zsh ]] || return 0
+  # Remember it before asking. If that can't be saved, don't ask, or the offer
+  # would come back in every terminal.
+  _meant_remember_setup_offer || return 0
+  source "$_meant_dir/lib/setup.zsh" && _meant_open_setup first_run
+  return 0
 }
 
 # ---- Suggestions --------------------------------------------------------------
@@ -1089,3 +1136,5 @@ preexec_functions=(_meant_finish_correction ${preexec_functions[@]-})
 preexec_functions+=(_meant_start_keeping_errors)
 # First, because other hooks would change the exit status it needs.
 precmd_functions=(_meant_precmd $precmd_functions)
+# Last, so that it prints after everything else that runs before a prompt.
+precmd_functions+=(_meant_offer_setup_once)

@@ -1,0 +1,180 @@
+"""Set up the trained model in a real zsh, with stand-ins for every program.
+
+Nothing is installed, downloaded or given to launchd, and your own config file
+is never touched. Needs tmux.
+"""
+import pathlib, sys, tempfile, time
+
+from test import ROOT, Shell, check, failures, tmux
+
+TOOL = ROOT / "tests/plugin/fake-setup-tool"
+MODEL = ".local/share/meant/models/meant-qwen3.5-4b-q4_k_m.gguf"
+AGENT = "Library/LaunchAgents/sh.meant.model.plist"
+CONFIG = ".config/meant/config.ini"
+OFFERED = ".local/state/meant/setup-offered"
+QUESTION = "Set it up now?"
+
+
+def shell(tools=("sysctl", "df", "curl", "shasum", "launchctl", "brew", "llama-server"), offer_setup=False, fake=None, **options):
+    """A shell whose setup only finds the stand-ins named in `tools`."""
+    folder = pathlib.Path(tempfile.mkdtemp(prefix="meant-bin-"))
+    for name in tools:
+        (folder / name).symlink_to(TOOL)
+    # The offer comes before the first prompt, so wait for it and not for "%".
+    s = Shell(environment=f"MEANT_SETUP_BIN={folder}", offer_setup=offer_setup, prompt=QUESTION if offer_setup else "%", **options)
+    s.bin = folder
+    for name, text in (fake or {}).items():
+        s.write(f".fake/{name}", text)
+    return s
+
+
+def run(s, text=QUESTION, command="meant setup"):
+    """Run meant setup on an empty screen and wait for some text of it."""
+    s.enter("clear"); time.sleep(0.3)
+    s.enter(command)
+    return s.wait(text)
+
+
+def calls(s):
+    path = s.home / ".fake/calls"
+    return path.read_text() if path.exists() else ""
+
+
+def changed_nothing(s):
+    return not (s.home / AGENT).exists() and not (s.home / CONFIG).exists() and not (s.home / MODEL).exists()
+
+
+def test_first_terminal():
+    s = shell(offer_setup=True)
+    check("the first new terminal offers the trained model", "180 of 200 right" in s.screen() and "126 of 200 right" in s.screen() and "Y/n" in s.screen(), s)
+    check("the offer is short", "meant.sh  ·  a model trained" in s.screen() and len(s.screen().strip().split("\n")) <= 8, s)
+    s.type("?"); check("? says what setting it up will do", s.wait("Ask it first") and all(t in s.screen() for t in ("Download the model", "Start the model when you log in", "3.4 GB")), s)
+    check("and asks again", s.screen().count(QUESTION) == 1 and s.screen().rstrip().endswith("? for details"), s)
+    check("nothing has run before the answer", "brew" not in calls(s) and "launchctl" not in calls(s) and changed_nothing(s), s)
+    s.key("n"); check("n declines", s.wait("Nothing was changed") and changed_nothing(s), s)
+    check("and it is remembered", (s.home / OFFERED).exists(), s)
+    s.enter("echo typed normally"); check("the terminal works afterward", s.wait("\ntyped normally"), s)
+    home = s.home
+
+    s = shell(offer_setup=True); s.type("e")
+    check("another key declines and starts the next command", s.wait("% e") and "not now" in s.screen() and changed_nothing(s), s)
+    check("and the animation fixed the title", "maent" not in s.screen() and "meant.sh  ·" in s.screen(), s)
+    s.type("cho kept"); s.key("Enter"); check("which runs as typed", s.wait("\nkept"), s)
+
+    s = shell(offer_setup=True); s.key("Escape")
+    check("Esc declines", s.wait("Nothing was changed") and changed_nothing(s), s)
+
+    s = shell(offer_setup=True); s.key("C-c")
+    check("Ctrl-C declines", s.wait("Nothing was changed") and changed_nothing(s), s)
+
+    s = shell(offer_setup=True); s.key("Enter")
+    check("Enter accepts", s.wait("Ready.", 15), s)
+    check("the model is downloaded, checked and in place", (s.home / MODEL).exists() and not (s.home / (MODEL + ".part")).exists() and "Downloaded the model and checked it" in s.screen(), s)
+    check("the config file asks it first", (s.home / CONFIG).read_text() ==
+          "[meant]\nproviders = trained, fm\n\n[trained]\nbase_url = http://127.0.0.1:8766/v1\nmodel = meant-sh-qwen3.5-4b\nlocation = local\ntimeout = 10\n", s)
+    agent = (s.home / AGENT).read_text() if (s.home / AGENT).exists() else ""
+    check("the agent runs the tested server command", all(f"<string>{t}</string>" in agent for t in
+          (str(s.bin / "llama-server"), str(s.home / MODEL), "127.0.0.1", "8766", "--reasoning", "off", "--sleep-idle-seconds", "300")), s)
+    check("launchd got the agent", f"launchctl bootstrap gui/" in calls(s) and "brew" not in calls(s), s)
+    check("the download is pinned to a revision", "/resolve/29d6d33bc8f2d5a81800ff478c1b3c77a85f7418/meant-qwen3.5-4b-q4_k_m.gguf" in calls(s), s)
+
+    for name, options, fake in (
+        ("someone who chose their own providers", {"config": "[meant]\nproviders = fm\n"}, {}),
+        ("a Mac with 8 GB of memory", {}, {"memory": "8589934592"}),
+        ("a Mac with a full disk", {}, {"free-kb": "1000000"}),
+    ):
+        s = shell(offer_setup=False, **options, fake=fake)
+        (s.home / OFFERED).unlink(); s.enter("exec zsh -i"); time.sleep(1.5)
+        check(f"no offer for {name}", QUESTION not in s.screen() and "trained" not in s.screen(), s)
+        s.enter("exec zsh -i"); time.sleep(1.0)
+        check("and none later either", QUESTION not in s.screen() and (s.home / OFFERED).exists(), s)
+
+    s = shell(offer_setup=False, tools=("sysctl", "df", "curl", "shasum", "launchctl"))
+    (s.home / OFFERED).unlink(); s.enter("exec zsh -i"); time.sleep(1.5)
+    check("no offer without llama.cpp and Homebrew", QUESTION not in s.screen(), s)
+    return home
+
+
+def test_meant_setup():
+    s = shell(); s.enter("meant setup")
+    check("meant setup makes the offer", s.wait(QUESTION) and "Setup downloads 2.7 GB" in s.screen(), s)
+    check("and stops the offer in new terminals", (s.home / OFFERED).exists(), s)
+    s.key("C-c"); check("Ctrl-C declines there too", s.wait("Nothing was changed") and changed_nothing(s), s)
+    run(s)
+    s.type("x"); check("another key declines without typing it", s.wait("Nothing was changed") and not s.screen().rstrip().endswith("x"), s)
+
+    s = shell(tools=("sysctl", "df", "curl", "shasum", "launchctl", "brew")); s.enter("meant --setup")
+    check("without llama.cpp the offer says it installs it", s.wait(QUESTION) and "Setup installs llama.cpp and downloads 2.7 GB" in s.screen(), s)
+    s.type("?"); check("and the details name the brew command", s.wait("brew install llama.cpp"), s)
+    s.type("y"); check("y installs it with Homebrew first", s.wait("Ready.", 15) and "Installed llama.cpp" in s.screen() and "brew install llama.cpp" in calls(s), s)
+    check("and the agent uses it", str(s.bin / "llama-server") in (s.home / AGENT).read_text(), s)
+
+    check("meant setup then shows that it is on", run(s, "set up and answering") and "turn it off" in s.screen(), s)
+    s.key("Enter"); time.sleep(0.4); check("Enter leaves it", (s.home / AGENT).exists(), s)
+    run(s, "remove it"); s.type("o")
+    check("o turns it off", s.wait("asks fm again") and not (s.home / AGENT).exists() and "launchctl bootout" in calls(s), s)
+    check("and keeps the download", (s.home / MODEL).exists(), s)
+    check("and takes it out of providers", "providers" not in (s.home / CONFIG).read_text(), s)
+    check("the next offer knows the model is here", run(s) and "Everything it needs is already here" in s.screen(), s)
+    downloads = calls(s).count("--continue-at")
+    s.key("Enter"); check("and setting up again downloads nothing", s.wait("Ready.", 15) and calls(s).count("--continue-at") == downloads, s)
+    run(s, "remove it"); s.type("r")
+    check("r removes the model file too", s.wait("Deleted the model file") and not (s.home / MODEL).exists() and not (s.home / AGENT).exists(), s)
+
+    s = shell(config="# mine\n[meant]\nproviders = qwen, fm\nprefix = m\n\n[qwen]\nbase_url = http://127.0.0.1:8765/v1\nmodel = q\n\n[trained]\ntimeout = 30\n")
+    run(s, command="m setup"); s.key("Enter"); s.wait("Ready.", 15)
+    text = (s.home / CONFIG).read_text()
+    check("other providers stay behind it, with comments and a chosen timeout", "# mine\n[meant]\nproviders = trained, qwen, fm\nprefix = m\n" in text and
+          "timeout = 30" in text and "timeout = 10" not in text and "location = local" in text, s)
+    run(s, "remove it"); s.type("o"); s.wait("asks fm again")
+    check("turning it off leaves the other providers", "providers = qwen, fm\n" in (s.home / CONFIG).read_text(), s)
+
+    s = shell(); s.enter("\\meant setup | cat"); check("a pipe gets a message and no offer", s.wait("needs a terminal") and QUESTION not in s.screen(), s)
+    s.enter("meant setup a python project"); check("a request that starts with setup still goes to the model", not s.wait(QUESTION, 1.5), s)
+
+
+def test_problems():
+    for name, fake, tools, message in (
+        ("a taken port", {"port-taken": ""}, None, "already using port 8766"),
+        ("a failed download", {"download-fails": ""}, None, "The download failed. curl: (22)"),
+        ("a download that is not the model", {"bad-sha256": ""}, None, "not the model that was published"),
+        ("a server that never starts", {"server-never-starts": ""}, None, None),
+        ("a failed brew install", {"brew-fails": ""}, ("sysctl", "df", "curl", "shasum", "launchctl", "brew"), "could not install llama.cpp"),
+    ):
+        s = shell(fake=fake, **({"tools": tools} if tools else {}))
+        run(s); s.key("Enter")
+        if message is None:
+            # Waiting 90 seconds for the server would slow the test, so stop it.
+            s.wait("Starting the model", 15); s.key("C-c"); message = "Stopped while the model was starting"
+        check(f"{name} is explained", s.wait(message, 15) and "to try again" in s.screen(), s)
+        check("and leaves no agent and no config", not (s.home / AGENT).exists() and not (s.home / CONFIG).exists(), s)
+        s.enter("echo still works"); check("and the terminal works afterward", s.wait("\nstill works"), s)
+        if "bad-sha256" in fake:
+            check("and the bad file is deleted", not (s.home / (MODEL + ".part")).exists() and not (s.home / MODEL).exists(), s)
+
+    s = shell(fake={"download-step": "1.5"}); run(s); s.key("Enter")
+    check("the download shows how far it is", s.wait("of 2.7 GB", 10), s)
+    s.key("C-c"); check("Ctrl-C stops it and keeps the part", s.wait("The part that was downloaded is kept") and (s.home / (MODEL + ".part")).exists(), s)
+    (s.home / ".fake/download-step").write_text("0.1")
+    run(s); s.key("Enter")
+    check("the next try finishes", s.wait("Ready.", 15) and "--continue-at -" in calls(s), s)
+
+    s = shell(fake={"memory": "8589934592"}); s.enter("meant setup")
+    check("a Mac with 8 GB is warned and defaults to no", s.wait("y/N") and "This Mac has 8 GB of memory" in s.screen(), s)
+    s.key("Enter"); check("so Enter changes nothing there", s.wait("Nothing was changed") and changed_nothing(s), s)
+
+    s = shell(tools=("sysctl", "df", "curl", "shasum", "launchctl")); s.enter("meant setup")
+    check("without Homebrew it says how to get it", s.wait("brew.sh") and QUESTION not in s.screen(), s)
+
+    s = shell(); tmux("resize-window", "-x", "60", "-y", "30"); time.sleep(1.2); s.enter("meant setup")
+    check("a narrow window still shows the whole offer", s.wait(QUESTION) and "180 of 200 right" in s.screen() and "━" not in s.screen(), s)
+    s.key("Enter"); check("and sets it up", s.wait("Ready.", 15), s)
+    tmux("kill-server")
+
+
+if __name__ == "__main__":
+    test_first_terminal()
+    test_meant_setup()
+    test_problems()
+    print(f"\n{len(failures)} failed" if failures else "\nall passed")
+    sys.exit(1 if failures else 0)

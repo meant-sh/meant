@@ -71,6 +71,22 @@ After the editor closes, don't parse, validate or rewrite the personal file. Exi
 
 The empty file `~/.local/state/meant/settings-tip-shown` records that the user has seen [the tip about settings](PRD.md#first-use). Delete it to see the tip again. If the file can't be created, don't show the tip, or it would come back with every suggestion.
 
+### Setting up the trained model
+
+`lib/setup.zsh` holds everything that `meant setup` does, and is only loaded when it is needed. The [product requirements](PRD.md#offering-the-trained-model) say what the offer must do, and [Setting it up](CONFIGURATION.md#setting-it-up) says what the user sees.
+
+- Make the offer from a `precmd` function that removes itself, not while the plugin loads. Printing or reading a key while the shell starts makes some prompt themes show a warning.
+- The empty file `~/.local/state/meant/setup-offered` records that the offer was made or that `meant setup` was run. Delete it to get the offer in the next new terminal. Create it before asking. If it can't be created, don't ask, or the offer would come back in every terminal. Once the file exists, a new terminal pays one check for it and loads nothing.
+- Draw the animation with `_meant_setup_pause` between frames. It ends the animation when a key is waiting or Ctrl-C was pressed, and every drawing function then prints its last frame at once. Turn off the terminal's echo while the offer and the steps draw, so a key can't land in the middle of a line, and give Homebrew the terminal as it was.
+- Use thin line characters for the bars. Block characters on two rows merge into one shape in terminals that put no space between lines.
+- Print the offer and the steps into the normal screen, not a separate one as the settings do. Homebrew prints its own progress there, and the user can scroll back to what was done.
+- Run every program by its full path. A test sets `MEANT_SETUP_BIN` to a folder of stand-ins, and then only that folder is searched.
+- Pin the model to a commit on Hugging Face, with its size and SHA-256, at the top of `lib/setup.zsh`. Download to a file that ends in `.part` and move it into place only after the SHA-256 matched. A file with the real name is then always complete and checked. When the model changes, change the commit, the file name, the size and the SHA-256 together.
+- Let launchd keep the server running, with an agent in `~/Library/LaunchAgents`. Don't start the server from the shell. A server started there dies with the terminal or needs a second process to watch it. Keep the server's options in `_meant_setup_server_command`, the same as in [Setting it up by hand](CONFIGURATION.md#setting-it-up-by-hand). The model was only tested with `--reasoning off`.
+- Before starting the agent, check that nothing else answers on the port. Afterward, wait until the server's `/health` answers, and remove the agent if it doesn't. With `KeepAlive`, launchd would otherwise start a broken server again and again.
+- Save the config file with `_meant_save_settings` from `lib/settings.zsh`, so comments and other settings stay.
+- Ctrl-C sets a flag in place of stopping the function, so that a step can stop its background process and say what was kept.
+
 ### Working with plugin managers
 
 Put `meant.plugin.zsh` in the root of the repo. Oh My Zsh needs the file name to match its folder name, and most other plugin managers look for a file that ends in `.plugin.zsh`.

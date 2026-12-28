@@ -1,0 +1,59 @@
+#!/bin/zsh -f
+# Stands in for the programs that lib/setup.zsh runs, in tests. Nothing is
+# installed, downloaded or given to launchd.
+#
+# tests/plugin/setup_test.py links this file into a temporary folder under each
+# program's name, and points MEANT_SETUP_BIN at that folder. What a program
+# does depends on the files in ~/.fake, which the test writes. Every call is
+# added to ~/.fake/calls.
+fake=$HOME/.fake
+/bin/mkdir -p $fake
+print -r -- "${0:t} $*" >> $fake/calls
+
+case ${0:t} in
+  (sysctl)
+    case "$*" in
+      (*hw.optional.arm64*) print 1 ;;
+      # 36 GB, unless the test says otherwise.
+      (*hw.memsize*) if [[ -r $fake/memory ]]; then print -r -- "$(<$fake/memory)"; else print 38654705664; fi ;;
+    esac ;;
+  (df)
+    print 'Filesystem 1024-blocks Used Available Capacity Mounted on'
+    # 95 GB free, unless the test says otherwise.
+    if [[ -r $fake/free-kb ]]; then print -r -- "/dev/disk1 1000 1000 $(<$fake/free-kb) 90% /"
+    else print '/dev/disk1 1000 1000 100000000 90% /'; fi ;;
+  (curl)
+    if [[ "$*" == *'/health'* ]]; then
+      # Answer once launchd has the agent, or if something else has the port.
+      [[ -e $fake/agent-loaded || -e $fake/port-taken ]] && exit 0
+      exit 7
+    fi
+    if [[ -e $fake/download-fails ]]; then
+      print -ru2 -- 'curl: (22) The requested URL returned error: 404'
+      exit 22
+    fi
+    # The file to write comes after --output. (i) gives its place in the list.
+    file=${argv[argv[(i)--output] + 1]}
+    # Grow the file in steps, so the test can see the progress. `seek` makes a
+    # file of that size without writing its bytes, so it takes no disk space.
+    for size in 700000000 1400000000 2100000000 2741249120; do
+      /bin/dd if=/dev/zero of=$file bs=1 count=0 seek=$size 2>/dev/null
+      /bin/sleep ${"$(<$fake/download-step 2>/dev/null)":-0.3}
+    done ;;
+  (shasum)
+    if [[ -e $fake/bad-sha256 ]]; then print -r -- "0000 $argv[-1]"
+    else print -r -- "11b7431cc7a4da0552f75b2ad89108d1e43898a9bdf428fd4f79c5f68f1010fe  $argv[-1]"; fi ;;
+  (launchctl)
+    case $1 in
+      (bootstrap)
+        [[ -e $fake/server-never-starts ]] || : >| $fake/agent-loaded ;;
+      (bootout) /bin/rm -f $fake/agent-loaded ;;
+    esac ;;
+  (brew)
+    print '==> Fetching llama.cpp'
+    [[ -e $fake/brew-fails ]] && exit 1
+    # Put a llama-server beside this file, where lib/setup.zsh looks for it.
+    /bin/ln -sf ${0:A} ${0:h}/llama-server
+    print '==> Pouring llama.cpp' ;;
+esac
+exit 0

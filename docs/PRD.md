@@ -1,6 +1,6 @@
 # meant.sh: product requirements
 
-Dec 15, 2026, updated Dec 21, 2026 · @Derek
+Dec 15, 2026, updated Dec 27, 2026 · @Derek
 
 This document says what meant.sh must do and for whom. See the [README](../README.md) for how to use it, [Configuration](CONFIGURATION.md) for its settings, and the [technical requirements](TRD.md) for how it works inside.
 
@@ -53,7 +53,9 @@ Don't offer an install command that downloads a script and runs it, such as `cur
 
 ### First use
 
-There is no separate setup step. Never print anything when the shell starts, because some prompt themes show a warning when a plugin does.
+There is no setup step that the user has to take. Never print anything while the shell starts, because some prompt themes show a warning when a plugin does.
+
+Before the first prompt of the first new terminal, offer the [model trained for meant.sh](CONFIGURATION.md#the-model-trained-for-meantsh) once. See [Offering the trained model](#offering-the-trained-model).
 
 Don't ask before using `fm`, because it runs on the user's own computer. Don't put a general warning on every suggestion either. People stop reading a warning they always see. Warn in the docs, and on suggestions that may be destructive.
 
@@ -68,6 +70,21 @@ The first suggestion that isn't a warning has an extra line in its note:
 ```
 
 Show the tip once, not once per terminal. Skip it for people who have already opened the settings.
+
+### Offering the trained model
+
+In tests the model trained for meant.sh was right far more often than `fm`. See [its test results](experiments/ideas/purpose-trained-model.md). Setting it up by hand means installing a server, keeping it running and editing the config file, so few people would get the better answers. Offer to do it for them.
+
+- Show the offer once per computer, before the first prompt of the first new terminal after meant.sh is installed or updated. `meant setup` shows it again at any time.
+- Keep the offer short enough to take in at a glance: a title, how the model did in tests against `fm`, that it runs on the user's Mac, and what setting up installs and downloads. A longer offer was tried first and was overwhelming.
+- Put the rest one key away, behind `?`: where the scores come from, that the model still makes mistakes, every step of setting up with the launchd agent and the config file, and the memory the model holds. Ask again after showing it.
+- Open with a short animation that fits the product. The title is typed with two letters swapped and then fixed, and the two bars grow side by side. Keep it to about two seconds, let any key skip it, and never let that key answer the question.
+- Do nothing before the user says yes.
+- Make yes the default, so Enter accepts. Throw away keys typed before the question appeared. Any key that is not an answer means no, and when the offer came by itself, put that key into the next prompt, because the user was starting to type a command.
+- Don't make the offer by itself when it can't be taken, when the Mac has less memory than the model was tested with, or when the user already chose their own `providers`.
+- Check the downloaded file against a SHA-256 that is part of meant.sh. Never start a file that doesn't match.
+- Change the config file last, after the server has answered. If a step fails, say which one and why, and leave no launchd agent behind.
+- Let the user turn the model off or remove it from the same command. Removing deletes the model file too.
 
 ## What it runs on
 
@@ -174,6 +191,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 18. Let local providers use an explicitly saved personal example only for an exact request or an equivalent normalized signature after removing `meant`, `/meant`, or the chosen prefix. Support ordered normalized signatures and value-only substitutions of standalone integer tokens and explicit filesystem `PATH` atoms. Only a whole standalone integer is typed as a number. Embedded digits and attached-unit forms remain literal and changes to them are ineligible, including `HEAD~1` to `HEAD~2`, `release-1` to `release-2`, and `500MB` to `900MB`. A spaced unit keeps the integer standalone, so `500 MB` to `900 MB` remains eligible in an otherwise equivalent request. Surface punctuation normalization is limited to surrounding punctuation and terminal sentence punctuation. Internal hyphens, underscores, tildes, colons, dots, slashes, and non-ASCII identity text remain part of a complete literal atom; changing punctuation inside an identity, such as `report-1` to `report_1`, is ineligible. A typed path must begin with `/`, `~/`, `./`, or `../`; absolute, home, and dot-relative filesystem paths are the only path substitutions. Bare filenames, relative paths without those prefixes, Git refs and remotes, URLs, hosts, IP addresses, owners, protocols, and other named identities remain literal. Changing a literal identity is ineligible; unchanged literals still work in exact and equivalent requests. Every newly added clause is ineligible and uses built-in-only generation; no extended trailing-clause adaptation is performed. Equivalent saved cores containing those same clause words remain supported when the words belong to the core rather than a newly added tail. Reject changed actions or subjects and unrelated requests. Treat the actual request's names, numbers, paths, constraints, and additional output as authoritative; never execute or directly rewrite the saved command. Rank eligible personal and built-in cookbook entries together to select eight examples total, with no personal boost or reserved slots. When at least one selected example is personal, the prompt's example section contains only the selected personal rows, not selected built-in rows. For the closest selected personal row, treat an exact leading single-dash ASCII letter cluster as saved short-option preferences. The candidate's leading cluster must contain every saved letter; order may change and extra letters are allowed. Include omissions with the existing option, name, and project validation and personal retry. If any checked problem remains after retry, discard the personal adaptation and start built-in-only generation with personal examples skipped and without the saved request or command; never show the unresolved personal adaptation. Preserve the built-in-only prompt byte-for-byte when no personal example is selected. Option manuals use stock Apple paths, not Homebrew. Never read or send personal examples for a remote provider.
 19. Show the personal corrections file path and a final **Personal corrections** action row in settings. Show `Open in editor` as its value. Enter on that row opens the actual file in `${EDITOR:-vi}`, including editor commands with arguments. Enter on every actual setting retains its save and confirmation behavior. The action participates in Up/Down selection and wrapping. Left/right and reset leave it unchanged. It never reads or writes config settings, and never saves config changes as a side effect. Ctrl-E is no longer a shortcut. Create a missing file with user-only permissions, and leave existing entries unchanged. Return to the selected action after editor success or failure with all unsaved setting values intact. Keep correction contents out of settings. Don't validate or rewrite the file after editing. Users can open and repair a malformed file themselves. See [Saving corrected commands](CONFIGURATION.md#saving-corrected-commands).
 20. Say in the note when a suggested command uses a command that is not installed, such as `pandoc is not installed`. Never change the suggestion or ask the model again because of it. See [Naming a command that is not installed](TRD.md#naming-a-command-that-is-not-installed).
+
+21. Offer the model trained for meant.sh once, and set it up when the user says yes. `meant setup` makes the same offer, and turns the model off or removes it once it is set up. See [Offering the trained model](#offering-the-trained-model).
 
 **P1**
 

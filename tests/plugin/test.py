@@ -16,16 +16,20 @@ def tmux(*args):
 class Shell:
     """A fresh zsh with the plugin loaded, in a throwaway home folder."""
 
-    def __init__(self, before="", after="", config="", remote=False):
+    def __init__(self, before="", after="", config="", remote=False, offer_setup=False, environment="", prompt="%"):
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="meant-"))
         (self.home / "precious").mkdir()
+        # A new home folder would get the offer to set up the trained model in
+        # its first terminal. Only tests/plugin/setup_test.py wants that.
+        if not offer_setup:
+            self.write(".local/state/meant/setup-offered", "")
         if config:
             self.write(".config/meant/config.ini", config)
         self.write(".zshrc", f"PS1='%% '\n{before}\nsource {ROOT}/meant.plugin.zsh\n{after}\n")
-        command = f"env -i HOME={self.home} TERM=xterm-256color LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin MEANT_FM={ROOT}/tests/plugin/fake-fm {'MEANT_TREAT_AS=remote' if remote else ''} /bin/zsh -i"
+        command = f"env -i HOME={self.home} TERM=xterm-256color LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin MEANT_FM={ROOT}/tests/plugin/fake-fm {'MEANT_TREAT_AS=remote' if remote else ''} {environment} /bin/zsh -i"
         tmux("kill-server")
         tmux("new-session", "-d", "-x", "110", "-y", "30", "-c", str(self.home), command)
-        self.wait("%")
+        self.wait(prompt)
 
     def write(self, name, text):
         path = self.home / name

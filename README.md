@@ -38,6 +38,8 @@ Then accept Apple's terms for the model and open a new terminal:
 sudo fm license
 ```
 
+The first new terminal offers to set up a more accurate model, which was trained for meant.sh and also runs on your Mac. It lists what it will install and download, and does nothing until you say yes. Say no to stay with the model that comes with macOS. To see the offer again later, run `meant setup`. See [The model trained for meant.sh](docs/CONFIGURATION.md#the-model-trained-for-meantsh).
+
 ## Use
 
 Type a command, a typo or plain English, then press Enter. A line turns cyan while you type it if Enter will [send it to the model](docs/CONFIGURATION.md#seeing-what-enter-will-do).
@@ -56,7 +58,7 @@ If a suggestion uses a tool that is not installed, such as `pandoc`, the note sa
 
 If a suggestion fails, press Enter to ask for another one. The model is told what the failed command printed as an error. See [Trying again after a suggestion fails](docs/CONFIGURATION.md#trying-again-after-a-suggestion-fails).
 
-To change how meant.sh works, run `meant settings`.
+To change how meant.sh works, run `meant settings`. To set up the model trained for meant.sh, or to remove it, run `meant setup`.
 
 To skip meant.sh for one line, start the line with `\`.
 
@@ -70,6 +72,8 @@ If you'd rather ask for help than have meant.sh check every line, [turn off auto
 ## Privacy
 
 Everything happens on your Mac. Valid commands and simple typos never reach the model, and the model itself runs on your Mac through Apple's `fm` command.
+
+The model that `meant setup` adds runs on your Mac too. Setting it up is the only time meant.sh uses the network: Homebrew installs llama.cpp, and the model file comes from Hugging Face. Nothing you type is part of either download.
 
 ## Learn more
 

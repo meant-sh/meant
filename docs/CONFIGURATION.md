@@ -296,9 +296,9 @@ With `confirm` or `allow`, you get the `rm` command itself.
 ## Using a model on a local server
 
 > [!NOTE]
-> This is off unless you set it up. In tests both models below were right far more often than `fm`, and they can still be wrong in ways that do damage. See the test results for [the model trained for meant.sh](experiments/ideas/purpose-trained-model.md) and for [Qwen2.5-Coder-14B](experiments/ideas/stronger-local-model.md).
+> This is off unless you set it up, with `meant setup` or by hand. In tests both models below were right far more often than `fm`, and they can still be wrong in ways that do damage. See the test results for [the model trained for meant.sh](experiments/ideas/purpose-trained-model.md) and for [Qwen2.5-Coder-14B](experiments/ideas/stronger-local-model.md).
 
-meant.sh can ask a larger model that you run on your Mac in place of `fm`. You install the server and start it yourself. meant.sh never does that for you.
+meant.sh can ask a larger model that runs on your Mac in place of `fm`. For [the model trained for meant.sh](#the-model-trained-for-meantsh), `meant setup` installs and starts the server after you agree. For any other model, you install the server and start it yourself. meant.sh never does that for you.
 
 The server has to speak the Chat Completions API, as `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp) does. Two setups were tested. Start with the first one.
 
@@ -311,7 +311,7 @@ It was trained and tested on the tools that come with macOS. Nothing is known ab
 #### What your Mac needs
 
 - A Mac with Apple silicon and macOS 27 or later, as for meant.sh itself.
-- 16 GB of memory or more. The server holds about 3.4 GB while you are asking for commands. With the start command below, it gives most of that back after five minutes without a request.
+- 16 GB of memory or more. The server holds about 3.4 GB while you are asking for commands. It gives most of that back after five minutes without a request, both after `meant setup` and with the start command in [Setting it up by hand](#setting-it-up-by-hand).
 - About 3 GB of free disk space for the model file and the server.
 
 A Mac with 8 GB of memory can load the model, but it leaves little room for other apps. That was not tested. If memory is short, stay with `fm`.
@@ -324,13 +324,58 @@ These numbers come from one Mac, an M4 Max with 36 GB of memory, on Dec 26, 2026
 | Memory after five minutes without a request | About 0.2 GB | Not measured |
 | Disk space | 2.7 GB | None, it comes with macOS |
 | Processor use between requests | Under 1% | None of its own |
-| Kept running by | You, in a terminal | macOS |
+| Kept running by | macOS after `meant setup`, or you in a terminal | macOS |
 
 The first request after the server has unloaded the model took about 0.4 seconds longer than usual, because the model is loaded again. That was measured a few seconds after the unload. It can take longer after a long break, when macOS has to read the model file from disk again.
 
 Of the 3.4 GB, 2.6 GB is the model file. macOS can drop that part when memory runs short and read it from disk again, which makes the next answer slow. The `fm` number is the memory of Apple's own model service after one request. macOS shares that model with other features and loads it when it chooses, so the real number can be higher.
 
 #### Setting it up
+
+Run `meant setup`. It shows how the model did in tests and what setting it up costs, and asks before it does anything:
+
+```text
+  meant.sh  ·  a model trained to write your commands
+
+    trained model  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━────  180 of 200 right
+    macOS model    ━━━━━━━━━━━━━━━━━━━━━━━━━───────────────  126 of 200 right
+
+  It runs only on your Mac. Setup installs llama.cpp and downloads 2.7 GB.
+
+  Set it up now? Y/n  ? for details
+```
+
+Press Enter or `y` to go ahead. Press `?` to see every step first, as listed below. Any other key changes nothing. `meant --setup` works too.
+
+The offer opens with an animation that takes about two seconds. Any key skips it, and that key doesn't answer the question.
+
+The same offer appears by itself once, before the first prompt of the first new terminal after you install or update meant.sh. Keys you typed before it appeared don't answer it. It stays away if you have set `providers` yourself, if your Mac has less than 16 GB of memory, or if the model can't be set up on it. `meant setup` still works then, and on a Mac with less memory it warns you and Enter means no.
+
+If you say yes, meant.sh does these things in order and stops at the first one that fails:
+
+1. It runs `brew install llama.cpp`, unless `llama-server` is already installed. The Homebrew formula for meant.sh installs llama.cpp by default, so this step is often done already.
+2. It downloads the model file to `~/.local/share/meant/models/` and checks it against the SHA-256 of the published file. A file that doesn't match is deleted. Ctrl-C stops the download, and the next try goes on where it left off.
+3. It writes the launchd agent `~/Library/LaunchAgents/sh.meant.model.plist` and starts it. macOS then starts the server at every login, and again if it stops. The server listens only on `127.0.0.1`, port 8766, and runs with the options shown in [Setting it up by hand](#setting-it-up-by-hand). What it prints goes to `~/Library/Logs/meant/model.log`.
+4. It puts `trained` first in `providers` in `~/.config/meant/config.ini` and adds the `[trained]` section shown in [Setting it up by hand](#setting-it-up-by-hand). Providers you already had stay behind it, in their order.
+
+If something else already uses port 8766, such as a `llama-server` you started yourself, meant.sh says so and changes nothing. Stop that server and run `meant setup` again.
+
+#### Turning it off or removing it
+
+Run `meant setup` again once the model is set up. It says whether the server is answering and waits for one key:
+
+| Press | To |
+| --- | --- |
+| Enter | Leave it as it is |
+| `o` | Turn it off. meant.sh stops the server, removes the launchd agent and takes `trained` out of `providers`. The model file stays, so setting it up again downloads nothing. |
+| `r` | Remove it. This does the same and also deletes the model file and the log. |
+| `s` | Start the server again. This is only offered when the server is not answering. |
+
+Neither `o` nor `r` uninstalls llama.cpp. To do that, run `brew uninstall llama.cpp`.
+
+#### Setting it up by hand
+
+Use these steps if you'd rather start the server yourself. Don't do both. `meant setup` uses the same port.
 
 1. Install the server with `brew install llama.cpp`.
 2. Start the server, and leave it running in its own terminal. The first start downloads the model from Hugging Face.

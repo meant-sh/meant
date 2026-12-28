@@ -11,9 +11,10 @@ These times were measured on an Apple M4 Max on Dec 22, 2026. Measure again and 
 | `tests/plugin/test.py` | About 3 minutes |
 | `tests/plugin/settings_test.py` | About 1 minute 15 seconds |
 | `tests/plugin/corrections_test.py` | About 1 minute |
+| `tests/plugin/setup_test.py` | About 1 minute 15 seconds, measured on Dec 27, 2026 |
 | Every other test that runs no model | Under 5 seconds each |
 
-Running all of them one after another takes about 5 minutes. The three slow tests type into a real zsh through tmux and wait for the screen, so a faster machine does not shorten them much.
+Running all of them one after another takes about 6 minutes. The four slow tests type into a real zsh through tmux and wait for the screen, so a faster machine does not shorten them much.
 
 Tests that run `fm`, such as `tests/plugin/score_intent.py` and `tests/corrections/compare.py`, have not been timed. Expect a second or two for each request.
 
@@ -38,6 +39,7 @@ Both masking sets have now been seen. Write a new one before trusting the score 
 ```sh
 python3 tests/plugin/test.py      # types into a real zsh, needs tmux
 python3 tests/plugin/settings_test.py   # settings, saving, and fake-editor round trips, needs tmux
+python3 tests/plugin/setup_test.py      # the offer of the trained model and `meant setup`, needs tmux
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
 python3 tests/plugin/options_test.py   # finds the options of each command in a loop
@@ -46,6 +48,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them. That includes the color a request gets while it is typed, and passing the error output of a failed suggestion to the next try.
 - `plugin/settings_test.py` uses fake editor commands and a test `vi` function to check selection plus Enter for the corrections editor round trip. It checks pending config changes, Ctrl-E inactivity, compact layouts, terminal restoration, and destructive warnings. It never opens a real editor.
+- `plugin/setup_test.py` uses `plugin/fake-setup-tool`, which stands in for `brew`, `curl`, `shasum`, `launchctl`, `sysctl`, `df` and `llama-server`. Nothing is installed, downloaded or given to launchd. It checks the offer in a first terminal, every answer key, each step and each way a step can fail, and turning the model off. It does not check the real download or a real server.
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/quote-requests.jsonl`: 60 real commands that start with a double quote and 80 requests in double quotes. They were written without sight of the code, and the rule has not been changed since. `needs` lists the files a command expects to find. The labels were not confirmed by running the commands.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl`, `plugin/missing.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
