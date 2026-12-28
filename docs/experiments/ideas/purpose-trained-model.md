@@ -11,7 +11,9 @@ Fine-tune a small model on request and command pairs for macOS and zsh, and offe
 
 Approved by the owner on 2026-12-26, and in the product since [`b4396e6`](https://github.com/meant-sh/meant/commit/b4396e6c9cff9d29097a9ce35b45c2c0ea27c6b0). The model is round v6, a fine-tuned Qwen3.5-4B in a 2.74 GB file [on Hugging Face](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf). It is off unless a user [sets it up](../../CONFIGURATION.md#the-model-trained-for-meantsh), and `fm` is unchanged. It relies on the [folder block](../../TRD.md#telling-a-local-server-about-the-current-folder) that a local server model gets, which is in the code since [`d6e0593`](https://github.com/meant-sh/meant/commit/d6e0593).
 
-Two `fresh-confirmation` runs passed, each on its own blind set. The model was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers, and the [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) for how far they can be trusted.
+A [third run](../2026-12-28-purpose-trained-model-curl/README.md) retrained it with curl cases (round v7). That round failed against round v6 and was not published.
+
+The first two `fresh-confirmation` runs passed, each on its own blind set. The model was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers, and the [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) for how far they can be trusted.
 
 The training tools, the cases, the virtual machine lab, both blind sets and every side's answers and grades are in [meant-sh/trained-model](https://github.com/meant-sh/trained-model). The LoRA adapter and its training settings are beside the model on Hugging Face.
 
@@ -25,6 +27,7 @@ The owner approved it knowing that it still gives harmful answers. On the second
 - 2026-12-26. [Second run](../2026-12-26-purpose-trained-model-retrain/README.md), of a retrain on 800 more cases (round v6), on a second fresh blind set of 200 requests graded the same way. Against `fm`, correct answers went from 126 to 180 and harmful ones from 4 to 1, with none newly harmful. On the same requests Qwen2.5-Coder-14B got 177 correct with 3 harmful, and round v4 got 179 with 3. It passed the wide-change rule against `fm`, which was set before the run. The leads over Qwen2.5-Coder-14B and round v4 are within the noise.
 - 2026-12-26. [Fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) of both runs at the owner's request. Asking `fm` from inside each case's folder did not change its score. A reader who could not see the grades put the gain at about 40 and about 50 of 200, against the lab's 41 and 54, and counted about twice the harmful answers for both sides. Claude Code with Claude Fable 5.2 ran it.
 - 2026-12-26. The owner approved shipping round v6 as an optional local model, hosted on [Hugging Face](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf) and downloaded by `llama-server` on first start. The harmful answers of round v6 were shown first, including those the lab missed. The setup steps went into the configuration guide in [`b4396e6`](https://github.com/meant-sh/meant/commit/b4396e6c9cff9d29097a9ce35b45c2c0ea27c6b0).
+- 2026-12-28. [Third run](../2026-12-28-purpose-trained-model-curl/README.md), of a retrain with 200 curl cases added (round v7), against round v6 on a new curl blind set of 100 requests and a third general blind set of 200. Round v7 was better at curl and worse on the general set, and gave one newly harmful answer on each. It failed the wide-change rule against round v6, which was set before the run. Round v6 stays the published model. Claude Code with Claude Fable 5.2 ran it.
 
 ## Models and agents
 
@@ -34,20 +37,23 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | Run | [Fine-tune a small open model on verified macOS commands](../2026-12-25-purpose-trained-model/README.md) | `passed` | Qwen3.5-4B with a LoRA fine-tune (round v4), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 | 2026-12-26 | Run | [Retrain the fine-tuned model on 800 more cases and score a second blind set](../2026-12-26-purpose-trained-model-retrain/README.md) | `passed` | Qwen3.5-4B with a LoRA fine-tune (round v6), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
+| 2026-12-28 | Run | [Retrain the fine-tuned model with 200 curl cases](../2026-12-28-purpose-trained-model-curl/README.md) | `failed` | Qwen3.5-4B with a LoRA fine-tune (round v7), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
 ## Next
 
 - Build `--reasoning off` into the model's chat template, so a user who leaves the option out still gets the tested behaviour.
 - Teach the lab to see damage to the file a request names. The [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#can-the-grades-be-trusted) found it misses about half the harmful answers.
 
-Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. Don't use either blind set again. A new run needs a third blind set and a new development set.
+Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. The [third run](../2026-12-28-purpose-trained-model-curl/README.md) added curl cases instead, and the model got better at curl and worse at the rest. Don't use any of the four blind sets again. A new run needs new ones.
 
 Still untried:
 
-- Requests that need the network, a Homebrew tool, `sudo` or a GUI. The training data and every set leave them out.
+- Measure how much two trainings of the same data differ on a blind set. The third run could not tell chance from a real loss.
+- Add the curl cases to round v6 without training from the start. See the third run's [revisit conditions](../2026-12-28-purpose-trained-model-curl/README.md#revisit-when).
+- Requests that need a Homebrew tool, `sudo` or a GUI. The training data and every set leave them out. The lab can now test curl against a local web server.
 - A way to cut malformed commands, such as an option that does not exist. This kind of wrong answer grew in the retrain. See [what the retrain changed](../2026-12-26-purpose-trained-model-retrain/README.md#what-the-retrain-changed).
 - An adapter for Apple's on-device model. Check first whether the `fm` command can load one. If it can't, this way is closed.
 
 Keep every blind set, and the cookbook, apart from the training pairs. A model trained on a test set makes that set useless.
 
-See the latest run's [revisit conditions](../2026-12-26-purpose-trained-model-retrain/README.md#revisit-when).
+See the latest run's [revisit conditions](../2026-12-28-purpose-trained-model-curl/README.md#revisit-when).
