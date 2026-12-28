@@ -467,7 +467,7 @@ The stable results above remain historical for the prior matcher. The release re
 
 Build `fm` support for the highest accuracy we can reach:
 
-1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. The entries are in `lib/fm-cookbook.tsv`, one request and command per line, separated by a tab.
+1. Ship a cookbook, which is a set of plain-English requests with correct macOS commands. For each request, put the closest examples in the prompt. Find them by the words they share with the request, giving rare words more weight. The entries are in `lib/cookbook.tsv`, one request and command per line, separated by a tab.
 2. Check the options in the command. See [Checking options](#checking-options).
 3. Check that the command uses the exact names in the request. See [Checking names](#checking-names).
 

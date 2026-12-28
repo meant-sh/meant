@@ -185,7 +185,7 @@ sub rank_examples {
 # The optional warning reference keeps storage problems separate from model retries.
 sub examples {
     my ($request, $search, $include_personal, $warning_ref) = @_;
-    open my $fh, '<:encoding(UTF-8)', "$LIB/fm-cookbook.tsv" or die "cannot read the cookbook: $!\n";
+    open my $fh, '<:encoding(UTF-8)', "$LIB/cookbook.tsv" or die "cannot read the cookbook: $!\n";
     my @builtin_entries;
     while (my $row = <$fh>) {
         chomp $row;

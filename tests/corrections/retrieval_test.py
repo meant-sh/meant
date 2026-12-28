@@ -365,7 +365,7 @@ class RetrievalTest(unittest.TestCase):
             "alpha npm gamma",
             "npm gamma",
         ]
-        (test_lib / "fm-cookbook.tsv").write_text(
+        (test_lib / "cookbook.tsv").write_text(
             "".join(f"{request}\tprintf 'builtin {number}'\n" for number, request in enumerate(requests))
         )
         (self.home / "package.json").write_text(
