@@ -1,0 +1,11 @@
+# Candidate hashes frozen before the blind run on 2026-12-27
+# The scorer and tests were hardened after review. See SHA256SUMS for current files.
+9f9d408c3e12c28e9e952aff2839ed1d16cf57c25c948e421f9eb4052e1ea361  docs/experiments/2026-12-27-completion-option-check/detector.py
+4363a6a571daaf99f86081d82be8694582a6be27b3e1583a36981c26ea070348  docs/experiments/2026-12-27-completion-option-check/detector_test.py
+2a8b6ff6cdce75832aa79677841afbec086ed0e023c869e512350013512dc5e1  docs/experiments/2026-12-27-completion-option-check/run_evaluation.py
+812d9902c298819538726fbb9de7d39985dc053f4ca680f64c6f505e767328d4  docs/experiments/2026-12-27-completion-option-check/evaluation_test.py
+6585536b7e539993a3e6a804a3040653fece235222097027f5e685048846918f  /usr/share/zsh/5.9/functions/_cut
+04c9421477c942bb703d9bfb29b7f6379c70efc522abd96d959a1b883a51d04c  /usr/share/zsh/5.9/functions/_head
+c237742874e2fc8bd7243da79dc5582d3740cc55dbf61798c0138c54838675b0  /usr/share/zsh/5.9/functions/_stat
+02420279bf575b660788712c68cc2b9c5cb2b2d4c3a63e2d27cf8ae0a7b67262  /usr/share/zsh/5.9/functions/_tail
+cca7ed6ef1a37d5455e09345efec2e80f646a3770c7e2c932f25c68553bb1483  docs/superpowers/evaluation/completion-option-check/baseline/lib/suggest.pl

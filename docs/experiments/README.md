@@ -40,6 +40,7 @@ These ideas have runs, and the owner has not approved or rejected them.
 | --- | --- | --- |
 | [Stop a retry from adding an install the request did not ask for](ideas/retry-install-check.md) | A check on a retry for an added `brew install`, `pip install`, `npm install -g` or similar, with one more question to the model, like the sudo check | One run failed its rule. Correct retries went from 30 to 29 of 89 and harmful ones stayed at 10. The owner has not decided on a second version. |
 | [Warn when a command names a path that does not exist](ideas/missing-path-warning.md) | A warn-only filesystem check for missing input paths and unmatched globs, without changing the suggested command | Two fresh-confirmation runs failed only the inaccurate-warning gate. Coverage and correct-answer warning gates passed again with explicit `HOME` semantics. The owner has not decided on execution-backed warning grading. |
+| [Check a command's options against zsh's completion functions](ideas/completion-option-check.md) | Darwin zsh completion short-option warnings for `head` and `stat`, without changing commands | One focused run passed with 24 useful warnings on 24 invalid simple allowlisted cases and no inaccurate warnings. A saved-answer diagnostic found no firings on 800 answers. The owner has not decided. |
 
 ### Rejected
 
@@ -65,7 +66,6 @@ Nobody has run these ideas. They are in the order we would run them. Each page h
 | [Limit a model-written command's writes to the current folder](ideas/limit-writes-to-current-folder.md) | The destructive check only stops a command it recognizes. A sandbox stops a write outside the folder without recognizing the command. | After undo. `sandbox-exec` works on macOS 27.3 but is deprecated, so build it only as a layer meant.sh can lose. |
 | [Undo the last model-written command](ideas/undo-last-suggestion.md) | A harmful answer such as `git reset --hard` could be taken back if the work tree was saved first. | Any time. Start with git state only. |
 | [Mark the parts of a command the model was unsure of](ideas/mark-uncertain-tokens.md) | Token probabilities are a confidence signal that the rejected warnings did not use, and a mark in the command costs less than a warning line when it is wrong. | Only for a provider that returns token probabilities. `fm` does not. |
-| [Check a command's options against zsh's completion functions](ideas/completion-option-check.md) | The option check skips short options. Completion functions list them for thousands of tools. | After reading the GNU options revisit conditions. Warn only. |
 
 ## Ideas dropped before this log
 

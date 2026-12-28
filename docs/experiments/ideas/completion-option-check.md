@@ -1,5 +1,5 @@
 ---
-status: untested
+status: testing
 shipped_in: none
 ---
 
@@ -9,26 +9,25 @@ zsh ships completion functions that list the options of thousands of tools, incl
 
 ## Where it stands
 
-Not tested. It is close to the rejected [GNU options](gnu-options.md) idea, so read that page's revisit conditions first. Run it only as a warning that never changes the command.
+One focused `fresh-confirmation` run passed every warning gate for `head` and `stat`. The independent audit excluded `cut` and `tail`, and a post-score diagnostic found no firings on 800 saved model answers. No app change was made, and the owner has not decided whether to continue.
 
 ## History
 
-Nobody has run this yet.
+- 2026-12-27. [Run](../2026-12-27-completion-option-check/README.md), on 200 independently authored and graded commands. The `head`/`stat` candidate gave 24 useful warnings on 24 invalid simple allowlisted cases, with no inaccurate warnings, and passed its rule. A later diagnostic found no firings on 800 saved model answers. The recommendation is not to integrate this candidate; the owner has not decided.
 
-## The plan
+## Models and agents
 
-The [option check](../../TRD.md#checking-options) in the product reads manual pages, and it skips short options because manuals write them in too many ways. The completion functions hold the same facts in a form meant for a program to read.
+| Date | Kind | Record | Outcome | Tested model | Tested provider | Coding agent | Agent's model | Agent's provider |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | Run | [Check short options against Darwin zsh completion specs](../2026-12-27-completion-option-check/README.md) | `passed` | none | none | [OpenCode](https://opencode.ai/) | [Kimi K3.1 Pro](https://www.together.ai/models/kimi-k3-1-pro) | [Together AI](https://www.together.ai/) |
 
-The [GNU options experiment](../2026-12-22-gnu-options/README.md) tried short-option checks from manuals with deterministic corrections. One correction made a wrong command runnable against the wrong file. Its [revisit conditions](../2026-12-22-gnu-options/README.md#revisit-when) apply here:
+## Next
 
-- Don't correct anything. Only warn, or ask the model once more as the long-option check does.
-- Have a separate agent write valid-command controls, and count the warnings that land on them.
+Do not integrate the current `head`/`stat` candidate on this evidence. Revisit when production evidence or saved model answers show unsupported short options for an audited safe tool, or when a macOS or zsh completion change justifies a new audit. See [Revisit when](../2026-12-27-completion-option-check/README.md#revisit-when).
+
+The [option check](../../TRD.md#checking-options) still skips short options. The [GNU options experiment](../2026-12-22-gnu-options/README.md) and its [revisit conditions](../2026-12-22-gnu-options/README.md#revisit-when) still apply:
+
+- Don't correct anything. Only warn, or test one model retry in a separate experiment.
+- Have a separate agent write valid-command controls, and count warnings on them.
 - Don't apply one parser to every tool unchanged.
-
-Settle these before testing it:
-
-- How to get a tool's options out of a completion function without drawing a menu. Some functions run the tool itself, such as `git`, to list subcommands. That costs time and must never run a command that changes anything.
-- Which tools to cover. Completion functions for some tools describe the GNU version, not the one that comes with macOS. A warning from the wrong version would repeat the mistake this check is meant to catch.
-- Whether Homebrew's completion functions are used. The manual lookup uses stock Apple paths only.
-
-First step: for 20 common tools, compare the options a completion function lists with the options in the stock macOS manual page. If they disagree often, stop there. If they agree, score saved answers from an earlier graded set, and count warnings on correct and on wrong answers under a rule set before the count.
+- Keep stock Apple manual paths, establish Darwin rather than GNU coverage, and never execute a completion function or suggested command to obtain the option list.
