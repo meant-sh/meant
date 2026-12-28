@@ -13,6 +13,7 @@ meant.sh works without a config file. To change something, run `meant settings`.
     If it's a fixed typo             ‹ ask for y ›
 
   Model
+    Trained model                    Not set up
     Wait for an answer               ‹ 10 seconds ›
 
   Personal corrections
@@ -24,6 +25,8 @@ meant.sh works without a config file. To change something, run `meant settings`.
 ```
 
 `meant --settings` works too.
+
+**Trained model** is not a setting in the config file. Press Enter on it to open what `meant setup` shows, where you can set up [the model trained for meant.sh](#the-model-trained-for-meantsh), turn it off or remove it. Afterward a key takes you back to the settings, and changes you had not saved are still there.
 
 The screen saves to `~/.config/meant/config.ini`. It only changes the settings you changed, so your comments and everything else in the file stay.
 
@@ -351,7 +354,7 @@ Run `meant setup`. It says which model meant.sh uses now, how the trained model 
     ?      Show what setup does first.
 ```
 
-Press Enter or `y` to go ahead. Press `?` to see every step first, as listed below. Any other key changes nothing. `meant --setup` works too.
+Press Enter or `y` to go ahead. Press `?` to see every step first, as listed below. Any other key changes nothing. `meant --setup` works too, and so does Enter on **Trained model** in `meant settings`.
 
 The offer opens with an animation that takes about two seconds. Any key skips it, and that key doesn't answer the question.
 

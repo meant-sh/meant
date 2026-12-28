@@ -6,12 +6,13 @@
 # ---- The settings -------------------------------------------------------------
 
 # Each row of the screen, in order. A config row's name is "section key", which
-# is also where its value lives. An action row has a fixed value and never reads
-# or writes the config file.
+# is also where its value lives. An action row opens something when Enter is
+# pressed on it, and never reads or writes the config file through this screen.
 typeset -ga _meant_rows
 _meant_rows=(
   'meant automatic' 'meant prefix' 'meant project_context'
-  'fm destructive' 'meant destructive' 'fm timeout'
+  'fm destructive' 'meant destructive'
+  'action setup' 'fm timeout'
   'meant error_output'
   'meant highlight'
   'action corrections'
@@ -22,7 +23,7 @@ typeset -gA _meant_row_headings
 _meant_row_headings=(
   'meant automatic'   'When to help'
   'fm destructive'    'When a command is detected as destructive'
-  'fm timeout'        'Model'
+  'action setup'      'Model'
   'meant error_output' 'When a suggestion fails'
   'meant highlight'   'While you type'
   'action corrections' 'Personal corrections'
@@ -35,6 +36,7 @@ _meant_row_labels=(
   'meant project_context' 'Use facts about your project'
   'fm destructive'        'If the model wrote it'
   'meant destructive'     "If it's a fixed typo"
+  'action setup'          'Trained model'
   'fm timeout'            'Wait for an answer'
   'meant error_output'    'Use its error output'
   'meant highlight'       'Color requests'
@@ -48,6 +50,7 @@ _meant_row_defaults=(
   'meant project_context' on
   'fm destructive'        block
   'meant destructive'     confirm
+  'action setup'          off
   'fm timeout'            10
   'meant error_output'    on
   'meant highlight'       on
@@ -57,7 +60,7 @@ _meant_row_defaults=(
 # Succeed for an action row, which has no value in the config file.
 _meant_is_action_row() {
   emulate -L zsh
-  [[ $1 == 'action corrections' ]]
+  [[ $1 == 'action '* ]]
 }
 
 # Set REPLY to the value a row has now. A missing or unusable value counts as
@@ -65,7 +68,13 @@ _meant_is_action_row() {
 _meant_current_value() {
   emulate -L zsh
   local row=$1
-  if _meant_is_action_row "$row"; then
+  if [[ $row == 'action setup' ]]; then
+    # on if the model trained for meant.sh is set up. lib/setup.zsh knows.
+    (( $+functions[_meant_setup_is_on] )) || source "$_meant_dir/lib/setup.zsh"
+    REPLY=off
+    _meant_setup_is_on && REPLY=on
+    return
+  elif _meant_is_action_row "$row"; then
     REPLY=$_meant_row_defaults[$row]
     return
   fi
@@ -104,6 +113,8 @@ _meant_value_text() {
     ('fm timeout='*) REPLY="$2 seconds" ;;
     ('meant prefix=') REPLY='not set' ;;
     ('action corrections=open') REPLY='Open in editor' ;;
+    ('action setup=off') REPLY='Not set up' ;;
+    ('action setup=on') REPLY='On' ;;
     (*) REPLY=$2 ;;
   esac
 }
@@ -128,6 +139,8 @@ _meant_value_help() {
     ('meant error_output=off') REPLY='If you ask for another command, the model is only told the exit status of the failed one.' ;;
     ('meant highlight=on') REPLY='A line that Enter will send to the model turns cyan while you type it.' ;;
     ('meant highlight=off') REPLY='Lines keep the colors of your syntax highlighter, which may mark the first word of a request as a mistake.' ;;
+    ('action setup=off') REPLY='Press Enter to set up a model trained only for meant.sh. It gets more commands right than the one built into macOS, and also runs on your Mac.' ;;
+    ('action setup=on') REPLY='The model trained for meant.sh writes your commands. Press Enter to turn it off or remove it.' ;;
     ('action corrections=open') REPLY='Open ~/.local/share/meant/corrections.jsonl in ${EDITOR:-vi}. Unsaved settings stay here and are not saved.' ;;
   esac
 }
@@ -323,14 +336,16 @@ _meant_handle_settings_key() {
     (up) (( selected = selected > 1 ? selected - 1 : $#_meant_rows )) ;;
     (down) (( selected = selected < $#_meant_rows ? selected + 1 : 1 )) ;;
     (enter)
-      if _meant_is_action_row "$row"; then _meant_open_corrections_editor
+      if [[ $row == 'action setup' ]]; then _meant_open_setup_from_settings
+      elif _meant_is_action_row "$row"; then _meant_open_corrections_editor
       else _meant_start_saving
       fi ;;
     (escape) mode=canceled ;;
     (left|right) _meant_change_choice $row $key ;;
     (*)
       if [[ $row == 'meant prefix' ]]; then _meant_type_prefix "$key"
-      elif [[ $key == r ]]; then values[$row]=$_meant_row_defaults[$row]
+      # An action row has nothing to reset.
+      elif [[ $key == r ]] && ! _meant_is_action_row "$row"; then values[$row]=$_meant_row_defaults[$row]
       fi ;;
   esac
 }
@@ -370,6 +385,32 @@ _meant_open_corrections_editor() {
     print -n '\e[?1049h\e[?25l\e[?7l'
   }
   (( editor_status == 0 )) || problem='Editor failed. Your changes are still here.'
+}
+
+# Leave the screen for what `meant setup` shows, then come back with every
+# unsaved setting intact. Shares old_terminal, values and originals with
+# _meant_open_settings, like the function above.
+_meant_open_setup_from_settings() {
+  emulate -L zsh
+  local row='action setup' key REPLY
+  local settings_terminal=$(/bin/stty -g)
+  {
+    # Setup prints into the normal screen, so that what it did stays there to
+    # scroll back to.
+    print -n '\e[?7h\e[?25h\e[?1049l'
+    /bin/stty $old_terminal
+    _meant_open_setup
+    # Leave time to read the result before the settings cover it.
+    print -rn -- '  Press any key to go back to the settings. '
+    read -s -k 1 key
+    print
+  } always {
+    /bin/stty $settings_terminal
+    print -n '\e[?1049h\e[?25l\e[?7l'
+  }
+  # Setup may have turned the model on or off.
+  _meant_current_value $row
+  values[$row]=$REPLY originals[$row]=$REPLY
 }
 
 # Move a row to its next or previous value, going around at the ends.
@@ -440,7 +481,7 @@ _meant_draw_settings() {
   local -i roomy=$(( LINES >= 24 ))
   local -i focused_confirmation=0
   (( ! roomy )) && [[ $mode == confirming ]] && focused_confirmation=1
-  local -i omit_title=$(( LINES <= 13 || COLUMNS <= 20 ))
+  local -i omit_title=$(( LINES <= 14 || COLUMNS <= 20 ))
   local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
   local -a output=() personal_lines=() blocks=() block_kinds=() block=() selected_lines=()
   (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
@@ -489,7 +530,7 @@ _meant_draw_settings() {
       else
         # At 20 columns the label itself fills a line, so the marker needs one too.
         block+=("  $style$marker$normal")
-        if (( COLUMNS <= 20 )); then
+        if (( COLUMNS <= 20 )) && [[ $row == 'action corrections' ]]; then
           # Leave the right edge unused, where the last character would be clipped.
           block+=("${style}Personal$normal$changed" "${style}corrections$normal"
                   "$style${(V)value}$normal")
@@ -538,6 +579,7 @@ _meant_draw_settings() {
   if [[ -n $problem ]]; then message=$problem style=$danger show_message=1; fi
   if _meant_is_action_row "$row"; then
     keys='↑↓ choose   Enter open editor'
+    [[ $row == 'action setup' ]] && keys='↑↓ choose   Enter open setup'
   elif [[ $row == 'meant prefix' ]]; then
     keys='↑↓ choose   type to change   Ctrl-U clear   Enter save'
   else

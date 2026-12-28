@@ -53,6 +53,12 @@ When you add a setting, add a row for it there. Read it the same way as the code
 
 Save by writing a copy and moving it into place. Follow links first, because the config file is often a link into a dotfiles repo.
 
+### Opening the trained model's setup from settings
+
+`action setup` is the other action row, under the **Model** heading. Its value is `on` or `off`, from `_meant_setup_is_on` in `lib/setup.zsh`, and it shows as `On` or `Not set up`. Like `action corrections`, it has no choices, reset leaves it alone, and saving skips it.
+
+Enter on it calls `_meant_open_setup_from_settings()`. Leave the alternate screen and restore the terminal first, because setup prints into the normal screen. When setup returns, wait for one key before going back, so the user can read what happened. Then read the row's value again, and keep every unsaved value.
+
 ### Opening personal corrections from settings
 
 The final entry in `_meant_rows` is `action corrections`. It is an explicit non-config action with the fixed internal value `open` and the display text `Open in editor`. `_meant_is_action_row()` distinguishes it from config rows. `_meant_current_value()` returns its fixed value without calling `_meant_setting()`, and `_meant_try_to_save()` excludes it from config changes. Left/right have no choices, and reset keeps the fixed value.

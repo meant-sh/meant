@@ -133,6 +133,21 @@ def test_meant_setup():
     s.enter("meant setup a python project"); check("a request that starts with setup still goes to the model", not s.wait(QUESTION, 1.5), s)
 
 
+def test_from_settings():
+    s = shell(); s.enter("meant settings"); s.wait("Esc cancel")
+    s.key("Right", "Down", "Down", "Down", "Down", "Down")
+    check("the settings have a row for the trained model", s.wait("❯ Trained model") and "Not set up" in s.screen() and "Enter open setup" in s.screen(), s)
+    s.type("r"); s.key("Left", "Right"); time.sleep(0.3); check("which no key changes", "Not set up" in s.screen() and "Not set up  changed" not in s.screen(), s)
+    s.key("Enter"); check("Enter on it makes the offer", s.wait(QUESTION) and "Set up meant.sh" in s.screen(), s)
+    s.key("Enter"); check("which sets the model up", s.wait("Ready.", 15) and s.wait("Press any key to go back"), s)
+    s.key("Space"); check("and a key goes back to the settings", s.wait("❯ Trained model") and "On" in s.screen() and "Ready." not in s.screen(), s)
+    check("with the unsaved change still there", "‹ only when asked ›  changed" in s.screen() and "automatic" not in (s.home / CONFIG).read_text(), s)
+    s.key("Enter"); s.wait("remove it"); s.type("o"); s.wait("asks fm again"); s.key("Space")
+    check("Enter on it again can turn the model off", s.wait("Not set up") and not (s.home / AGENT).exists(), s)
+    s.key("Up", "Enter"); check("and saving still works afterward", s.wait("Saved") and "automatic = off" in (s.home / CONFIG).read_text(), s)
+    s.enter("echo typed normally"); check("and so does the terminal", s.wait("\ntyped normally"), s)
+
+
 def test_problems():
     for name, fake, tools, message in (
         ("a taken port", {"port-taken": ""}, None, "already using port 8766"),
@@ -175,6 +190,7 @@ def test_problems():
 if __name__ == "__main__":
     test_first_terminal()
     test_meant_setup()
+    test_from_settings()
     test_problems()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     sys.exit(1 if failures else 0)

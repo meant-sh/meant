@@ -172,7 +172,7 @@ def test_screen():
     s.key("Left"); check("and yours stays on offer", s.wait("‹ 45 seconds ›") and "changed" not in s.screen(), s)
     tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
     check("a small window still shows every row", all(t in s.screen() for t in ("Mode", "detected as destructive", "Wait for an answer", "↑↓ choose")), s)
-    s.key("Up", "Up", "Left", "Enter"); s.wait("y save"); tmux("resize-window", "-x", "90", "-y", "30"); time.sleep(1.2)
+    s.key("Up", "Up", "Up", "Left", "Enter"); s.wait("y save"); tmux("resize-window", "-x", "90", "-y", "30"); time.sleep(1.2)
     check("a new window size doesn't answer the question", "y save" in s.screen(), s)
     s.key("Escape", "Escape")
 
