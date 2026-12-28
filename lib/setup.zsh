@@ -289,29 +289,29 @@ _meant_setup_pause() {
   return 0
 }
 
-# Print the title. The animation types it with two letters swapped and then
-# fixes it, the way meant.sh fixes a typo at the prompt.
+# Print the title, which is $1. It has to end in meant.sh. The animation types
+# it with two letters swapped and then fixes it, the way meant.sh fixes a typo
+# at the prompt.
 _meant_setup_show_title() {
   emulate -L zsh
   local bold quiet accent good danger normal
   _meant_setup_styles
-  local typo='maent.sh' tagline='a model trained to write your commands'
+  local title=$1
+  # ${title%meant.sh} is the title without its last word.
+  local typo="${title%meant.sh}maent.sh"
   local -i place
   if (( animate )); then
-    print -rn -- "  $accent"
+    print -rn -- "  $bold"
     for (( place = 1; place <= $#typo && animate; place++ )); do
       print -rn -- "$typo[place]"
-      _meant_setup_pause 5
+      _meant_setup_pause 4
     done
     _meant_setup_pause 35
     # The fixed name, in the color of a request for a moment.
-    print -rn -- $'\r\e[K'"  ${accent}meant.sh$normal"
-    _meant_setup_pause 25
-    # The tagline comes in gray first, which looks like fading in.
-    print -rn -- $'\r\e[K'"  ${bold}meant.sh$normal  $quiet·  $tagline$normal"
-    _meant_setup_pause 12
+    print -rn -- $'\r\e[K'"  $bold${title%meant.sh}$normal${accent}meant.sh$normal"
+    _meant_setup_pause 30
   fi
-  print -r -- $'\r\e[K'"  ${bold}meant.sh$normal  $quiet·$normal  $tagline"
+  print -r -- $'\r\e[K'"  $bold$title$normal"
 }
 
 # Set REPLY to one row of the comparison: a name, a bar and a score. The bar
@@ -323,13 +323,13 @@ _meant_setup_score_row() {
   _meant_setup_styles
   local name=$1 bar=''
   local -i score=$2 width=40 filled
-  if (( COLUMNS >= 76 )); then
+  if (( COLUMNS >= 84 )); then
     (( filled = score * width / _meant_score_of ))
     # (l:n::c:) pads an empty string on the left to n characters with c.
     bar="$accent${(l:filled::━:)}$quiet${(l:width - filled::─:)}$normal  "
   fi
-  # (r:14:) pads the name with spaces to 14 columns, and (l:3:) the score to 3.
-  REPLY="    ${(r:14:)name} $bar${(l:3:)score} of $_meant_score_of right"
+  # (r:21:) pads the name with spaces to 21 columns, and (l:3:) the score to 3.
+  REPLY="    ${(r:21:)name} $bar${(l:3:)score} of $_meant_score_of right"
 }
 
 # Print the two rows of the comparison. The animation grows both bars at the
@@ -344,17 +344,17 @@ _meant_setup_show_scores() {
       (( shown += step ))
       # \e[2A moves the cursor up two lines, to draw over the last frame.
       print -n '\e[2A'
-      _meant_setup_score_row 'trained model' $(( shown < _meant_score_trained ? shown : _meant_score_trained ))
+      _meant_setup_score_row 'trained for meant.sh' $(( shown < _meant_score_trained ? shown : _meant_score_trained ))
       print -r -- "$REPLY"$'\e[K'
-      _meant_setup_score_row 'macOS model' $(( shown < _meant_score_fm ? shown : _meant_score_fm ))
+      _meant_setup_score_row 'built into macOS' $(( shown < _meant_score_fm ? shown : _meant_score_fm ))
       print -r -- "$REPLY"$'\e[K'
       _meant_setup_pause 2
     done
     print -n '\e[2A'
   fi
-  _meant_setup_score_row 'trained model' $_meant_score_trained
+  _meant_setup_score_row 'trained for meant.sh' $_meant_score_trained
   print -r -- "$REPLY"$'\e[K'
-  _meant_setup_score_row 'macOS model' $_meant_score_fm
+  _meant_setup_score_row 'built into macOS' $_meant_score_fm
   print -r -- "$REPLY"$'\e[K'
 }
 
@@ -371,34 +371,41 @@ _meant_setup_step_row() {
   print -r -- "    $mark ${(r:42:)2} $quiet$detail$normal"
 }
 
-# Show the offer: the title, how the model did against fm, and what it costs.
-# It is short on purpose. The key ? shows the rest. Uses the variables that
-# _meant_setup_look filled in.
+# Show the offer. It says first what meant.sh uses today, because a new user
+# has only heard of the model that comes with macOS. Then it says what the
+# other model is and how the two did in tests. The question follows, from
+# _meant_setup_ask. $1 is first_run when the offer appeared by itself. Uses the
+# variables that _meant_setup_look filled in.
 _meant_setup_show_offer() {
   emulate -L zsh
-  local bold quiet accent good danger normal
+  local bold quiet accent good danger normal line
   _meant_setup_styles
   # 1 while the animation plays. A key ends it early.
   local -i animate=1
-  local cost='Setup downloads 2.7 GB.'
-  if [[ -z $server ]] && (( has_model )); then cost='Setup installs llama.cpp.'
-  elif [[ -z $server ]]; then cost='Setup installs llama.cpp and downloads 2.7 GB.'
-  elif (( has_model )); then cost='Everything it needs is already here.'
-  fi
+  local title='Set up meant.sh'
+  [[ ${1:-} == first_run ]] && title='Welcome to meant.sh'
+  local -a reply
+  local -i width=$(( COLUMNS < 76 ? COLUMNS - 4 : 72 ))
+  (( width < 20 )) && width=20
+  _meant_wrap 'meant.sh writes your commands with fm, the model built into macOS. There is also a model trained only for meant.sh. It runs on your Mac too, and it gets more commands right:' $width
   print
   # \e[?25l hides the cursor while the animation draws, and \e[?25h shows it.
   print -n '\e[?25l'
   {
-    _meant_setup_show_title
+    _meant_setup_show_title "$title"
     print
-    _meant_setup_pause 10
-    _meant_setup_show_scores
     _meant_setup_pause 15
+    # One line at a time, so the text reads as it arrives.
+    for line in "${reply[@]}"; do
+      print -r -- "  $line"
+      _meant_setup_pause 12
+    done
+    print
+    _meant_setup_show_scores
+    _meant_setup_pause 25
   } always {
     print -n '\e[?25h'
   }
-  print
-  _meant_setup_say "It runs only on your Mac. $cost"
   print
 }
 
@@ -409,7 +416,7 @@ _meant_setup_show_details() {
   local bold quiet accent good danger normal
   _meant_setup_styles
   print
-  _meant_setup_say "The scores are from $_meant_score_of requests that neither model had seen before. The macOS model is fm. The trained model still makes mistakes, so keep reading every command."
+  _meant_setup_say "The scores are right answers on $_meant_score_of test requests that neither model had seen before. The trained model still makes mistakes, so keep reading every command."
   print
   print -r -- "  Setting it up will:"
   print
@@ -426,21 +433,32 @@ _meant_setup_show_details() {
   print
 }
 
-# Ask a yes or no question and wait for one key. $2 is the answer that Enter
-# gives: yes or no. Sets REPLY to yes, no or details. The key ? asks for
-# details, and the caller shows them and asks again.
+# Ask whether to switch to the trained model, and wait for one key. Each
+# answer is spelled out with its key, so it is clear what yes and no do. $1 is
+# the answer that Enter gives: yes or no. Sets REPLY to yes, no or details.
+# The key ? asks for details, and the caller shows them and asks again.
 #
-# With $3 set to keep, a key that is not an answer counts as no and goes into
+# With $2 set to keep, a key that is not an answer counts as no and goes into
 # the next prompt, because the user was starting to type a command.
 _meant_setup_ask() {
   emulate -L zsh
   # REPLY is not local here, because the answer goes back in it.
-  local question=$1 default=$2 keep_key=${3:-} key answer
+  local default=$1 keep_key=${2:-} key answer
   local bold quiet accent good danger normal
   _meant_setup_styles
-  local hint='Y/n'
-  [[ $default == no ]] && hint='y/N'
-  print -rn -- "  $bold$question$normal $accent$hint$normal  $quiet? for details$normal "
+  local yes_key=Enter no_key=n
+  [[ $default == no ]] && yes_key=y no_key=Enter
+  local yes_text='Yes. Download it (2.7 GB) and set it up.'
+  if [[ -z $server ]] && (( has_model )); then yes_text='Yes. Install llama.cpp and set it up.'
+  elif [[ -z $server ]]; then yes_text='Yes. Install llama.cpp, download it (2.7 GB) and set it up.'
+  elif (( has_model )); then yes_text='Yes. Set it up. It is already downloaded.'
+  fi
+  print -r -- "  ${bold}Switch to the trained model?$normal"
+  print
+  # (r:6:) pads the key's name with spaces to 6 columns.
+  print -r -- "    $accent${(r:6:)yes_key}$normal $yes_text"
+  print -r -- "    $accent${(r:6:)no_key}$normal No. Keep the built-in model."
+  print -r -- "    $accent${(r:6:)${:-?}}$normal Show what setup does first."
   key=$'\e'
   _meant_setup_read_key && key=$REPLY
   case $key in
@@ -457,12 +475,6 @@ _meant_setup_ask() {
       elif [[ $keep_key == keep && $key == [[:graph:]] ]]; then
         print -z -- "$key"
       fi ;;
-  esac
-  # Print the answer over the hint about details.
-  case $answer in
-    (yes) print -r -- $'\r\e[K'"  $bold$question$normal yes" ;;
-    (no) print -r -- $'\r\e[K'"  $bold$question$normal not now" ;;
-    (details) print -rn -- $'\r\e[K' ;;
   esac
   REPLY=$answer
 }
@@ -899,7 +911,7 @@ _meant_setup_offer_or_manage() {
     keep_key=keep
   fi
 
-  _meant_setup_show_offer
+  _meant_setup_show_offer "$first_run"
   if _meant_setup_blocker; then
     _meant_setup_say "$REPLY" $danger
     print
@@ -912,12 +924,12 @@ _meant_setup_offer_or_manage() {
   fi
   REPLY=details
   while [[ $REPLY == details ]]; do
-    _meant_setup_ask 'Set it up now?' $default $keep_key
+    _meant_setup_ask $default $keep_key
     [[ $REPLY == details ]] && _meant_setup_show_details
   done
   if [[ $REPLY != yes ]]; then
     print
-    _meant_setup_say 'Nothing was changed. Run "meant setup" any time to set it up.' $quiet
+    _meant_setup_say 'Nothing was changed. meant.sh keeps using the built-in model. Run "meant setup" any time to switch.' $quiet
     print
     return 0
   fi

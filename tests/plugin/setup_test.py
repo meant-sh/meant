@@ -12,7 +12,7 @@ MODEL = ".local/share/meant/models/meant-qwen3.5-4b-q4_k_m.gguf"
 AGENT = "Library/LaunchAgents/sh.meant.model.plist"
 CONFIG = ".config/meant/config.ini"
 OFFERED = ".local/state/meant/setup-offered"
-QUESTION = "Set it up now?"
+QUESTION = "Show what setup does first."
 
 
 def shell(tools=("sysctl", "df", "curl", "shasum", "launchctl", "brew", "llama-server"), offer_setup=False, fake=None, **options):
@@ -46,10 +46,10 @@ def changed_nothing(s):
 
 def test_first_terminal():
     s = shell(offer_setup=True)
-    check("the first new terminal offers the trained model", "180 of 200 right" in s.screen() and "126 of 200 right" in s.screen() and "Y/n" in s.screen(), s)
-    check("the offer is short", "meant.sh  ·  a model trained" in s.screen() and len(s.screen().strip().split("\n")) <= 8, s)
+    check("the first new terminal offers the trained model", "180 of 200 right" in s.screen() and "126 of 200 right" in s.screen() and "Enter  Yes. Download it (2.7 GB)" in s.screen(), s)
+    check("it says that this is a welcome, what meant.sh uses now and what is asked", all(t in s.screen() for t in ("Welcome to meant.sh", "fm, the model built into macOS", "Switch to the trained model?", "No. Keep the built-in model.")) and len(s.screen().strip().split("\n")) <= 15, s)
     s.type("?"); check("? says what setting it up will do", s.wait("Ask it first") and all(t in s.screen() for t in ("Download the model", "Start the model when you log in", "3.4 GB")), s)
-    check("and asks again", s.screen().count(QUESTION) == 1 and s.screen().rstrip().endswith("? for details"), s)
+    check("and asks again", s.screen().rstrip().endswith(QUESTION), s)
     check("nothing has run before the answer", "brew" not in calls(s) and "launchctl" not in calls(s) and changed_nothing(s), s)
     s.key("n"); check("n declines", s.wait("Nothing was changed") and changed_nothing(s), s)
     check("and it is remembered", (s.home / OFFERED).exists(), s)
@@ -57,8 +57,8 @@ def test_first_terminal():
     home = s.home
 
     s = shell(offer_setup=True); s.type("e")
-    check("another key declines and starts the next command", s.wait("% e") and "not now" in s.screen() and changed_nothing(s), s)
-    check("and the animation fixed the title", "maent" not in s.screen() and "meant.sh  ·" in s.screen(), s)
+    check("another key declines and starts the next command", s.wait("% e") and "Nothing was changed" in s.screen() and changed_nothing(s), s)
+    check("and the animation fixed the title", "maent" not in s.screen() and "Welcome to meant.sh" in s.screen(), s)
     s.type("cho kept"); s.key("Enter"); check("which runs as typed", s.wait("\nkept"), s)
 
     s = shell(offer_setup=True); s.key("Escape")
@@ -97,14 +97,14 @@ def test_first_terminal():
 
 def test_meant_setup():
     s = shell(); s.enter("meant setup")
-    check("meant setup makes the offer", s.wait(QUESTION) and "Setup downloads 2.7 GB" in s.screen(), s)
+    check("meant setup makes the offer", s.wait(QUESTION) and "Set up meant.sh" in s.screen() and "Welcome" not in s.screen(), s)
     check("and stops the offer in new terminals", (s.home / OFFERED).exists(), s)
     s.key("C-c"); check("Ctrl-C declines there too", s.wait("Nothing was changed") and changed_nothing(s), s)
     run(s)
     s.type("x"); check("another key declines without typing it", s.wait("Nothing was changed") and not s.screen().rstrip().endswith("x"), s)
 
     s = shell(tools=("sysctl", "df", "curl", "shasum", "launchctl", "brew")); s.enter("meant --setup")
-    check("without llama.cpp the offer says it installs it", s.wait(QUESTION) and "Setup installs llama.cpp and downloads 2.7 GB" in s.screen(), s)
+    check("without llama.cpp the offer says it installs it", s.wait(QUESTION) and "Yes. Install llama.cpp, download it (2.7 GB)" in s.screen(), s)
     s.type("?"); check("and the details name the brew command", s.wait("brew install llama.cpp"), s)
     s.type("y"); check("y installs it with Homebrew first", s.wait("Ready.", 15) and "Installed llama.cpp" in s.screen() and "brew install llama.cpp" in calls(s), s)
     check("and the agent uses it", str(s.bin / "llama-server") in (s.home / AGENT).read_text(), s)
@@ -115,7 +115,7 @@ def test_meant_setup():
     check("o turns it off", s.wait("asks fm again") and not (s.home / AGENT).exists() and "launchctl bootout" in calls(s), s)
     check("and keeps the download", (s.home / MODEL).exists(), s)
     check("and takes it out of providers", "providers" not in (s.home / CONFIG).read_text(), s)
-    check("the next offer knows the model is here", run(s) and "Everything it needs is already here" in s.screen(), s)
+    check("the next offer knows the model is here", run(s) and "It is already downloaded" in s.screen(), s)
     downloads = calls(s).count("--continue-at")
     s.key("Enter"); check("and setting up again downloads nothing", s.wait("Ready.", 15) and calls(s).count("--continue-at") == downloads, s)
     run(s, "remove it"); s.type("r")
@@ -160,7 +160,7 @@ def test_problems():
     check("the next try finishes", s.wait("Ready.", 15) and "--continue-at -" in calls(s), s)
 
     s = shell(fake={"memory": "8589934592"}); s.enter("meant setup")
-    check("a Mac with 8 GB is warned and defaults to no", s.wait("y/N") and "This Mac has 8 GB of memory" in s.screen(), s)
+    check("a Mac with 8 GB is warned and defaults to no", s.wait("Enter  No. Keep") and "This Mac has 8 GB of memory" in s.screen(), s)
     s.key("Enter"); check("so Enter changes nothing there", s.wait("Nothing was changed") and changed_nothing(s), s)
 
     s = shell(tools=("sysctl", "df", "curl", "shasum", "launchctl")); s.enter("meant setup")

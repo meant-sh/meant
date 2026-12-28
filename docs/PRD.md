@@ -76,9 +76,11 @@ Show the tip once, not once per terminal. Skip it for people who have already op
 In tests the model trained for meant.sh was right far more often than `fm`. See [its test results](experiments/ideas/purpose-trained-model.md). Setting it up by hand means installing a server, keeping it running and editing the config file, so few people would get the better answers. Offer to do it for them.
 
 - Show the offer once per computer, before the first prompt of the first new terminal after meant.sh is installed or updated. `meant setup` shows it again at any time.
-- Keep the offer short enough to take in at a glance: a title, how the model did in tests against `fm`, that it runs on the user's Mac, and what setting up installs and downloads. A longer offer was tried first and was overwhelming.
+- Give the context before the question. A new user has only heard of the model that comes with macOS, so "a trained model" means nothing to them yet. Say that this is a welcome, that meant.sh uses `fm` today, that there is a second model trained only for meant.sh that also runs on their Mac, and how the two did in tests.
+- Ask one plain question, and spell out what each answer does next to its key: yes downloads and sets up, no keeps the built-in model.
+- Keep the offer short enough to take in at a glance. A longer one that listed every step was tried first and was overwhelming. A shorter one without the context was tried next, and it was not clear what was being asked or why.
 - Put the rest one key away, behind `?`: where the scores come from, that the model still makes mistakes, every step of setting up with the launchd agent and the config file, and the memory the model holds. Ask again after showing it.
-- Open with a short animation that fits the product. The title is typed with two letters swapped and then fixed, and the two bars grow side by side. Keep it to about two seconds, let any key skip it, and never let that key answer the question.
+- Open with a short animation that fits the product. The title is typed with two letters swapped and then fixed, the text arrives line by line, and the two bars grow side by side. Keep it to about two seconds, let any key skip it, and never let that key answer the question.
 - Do nothing before the user says yes.
 - Make yes the default, so Enter accepts. Throw away keys typed before the question appeared. Any key that is not an answer means no, and when the offer came by itself, put that key into the next prompt, because the user was starting to type a command.
 - Don't make the offer by itself when it can't be taken, when the Mac has less memory than the model was tested with, or when the user already chose their own `providers`.

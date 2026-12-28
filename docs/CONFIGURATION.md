@@ -332,24 +332,30 @@ Of the 3.4 GB, 2.6 GB is the model file. macOS can drop that part when memory ru
 
 #### Setting it up
 
-Run `meant setup`. It shows how the model did in tests and what setting it up costs, and asks before it does anything:
+Run `meant setup`. It says which model meant.sh uses now, how the trained model did against it in tests, and what each answer does:
 
 ```text
-  meant.sh  ·  a model trained to write your commands
+  Set up meant.sh
 
-    trained model  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━────  180 of 200 right
-    macOS model    ━━━━━━━━━━━━━━━━━━━━━━━━━───────────────  126 of 200 right
+  meant.sh writes your commands with fm, the model built into macOS. There
+  is also a model trained only for meant.sh. It runs on your Mac too, and
+  it gets more commands right:
 
-  It runs only on your Mac. Setup installs llama.cpp and downloads 2.7 GB.
+    trained for meant.sh  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━────  180 of 200 right
+    built into macOS      ━━━━━━━━━━━━━━━━━━━━━━━━━───────────────  126 of 200 right
 
-  Set it up now? Y/n  ? for details
+  Switch to the trained model?
+
+    Enter  Yes. Download it (2.7 GB) and set it up.
+    n      No. Keep the built-in model.
+    ?      Show what setup does first.
 ```
 
 Press Enter or `y` to go ahead. Press `?` to see every step first, as listed below. Any other key changes nothing. `meant --setup` works too.
 
 The offer opens with an animation that takes about two seconds. Any key skips it, and that key doesn't answer the question.
 
-The same offer appears by itself once, before the first prompt of the first new terminal after you install or update meant.sh. Keys you typed before it appeared don't answer it. It stays away if you have set `providers` yourself, if your Mac has less than 16 GB of memory, or if the model can't be set up on it. `meant setup` still works then, and on a Mac with less memory it warns you and Enter means no.
+The same offer appears by itself once, under the title "Welcome to meant.sh", before the first prompt of the first new terminal after you install or update meant.sh. Keys you typed before it appeared don't answer it. It stays away if you have set `providers` yourself, if your Mac has less than 16 GB of memory, or if the model can't be set up on it. `meant setup` still works then, and on a Mac with less memory it warns you and Enter means no.
 
 If you say yes, meant.sh does these things in order and stops at the first one that fails:
 
