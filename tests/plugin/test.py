@@ -2,7 +2,7 @@
 
 Uses tests/plugin/fake-fm, so no model runs. Needs tmux.
 """
-import os, pathlib, socket, subprocess, sys, tempfile, time
+import os, pathlib, shutil, socket, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SESSION = f"meant-test-{os.getpid()}"
@@ -33,6 +33,9 @@ class Shell:
 
     def write(self, name, text):
         path = self.home / name
+        # A test may put a file where a folder was, such as ~/.local.
+        if path.is_dir():
+            shutil.rmtree(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
