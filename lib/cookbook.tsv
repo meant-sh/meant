@@ -1931,3 +1931,18 @@ run the go tests	go test ./...
 install the go dependencies	go mod download
 add the chi library to my go project	go get github.com/go-chi/chi/v5
 tidy up go.mod	go mod tidy
+what year is it	date +%Y
+what year is it tomorrow	date -v+1d +%Y
+what's tomorrow's date	date -v+1d +%Y-%m-%d
+what day of the week is it tomorrow	date -v+1d +%A
+what was yesterday's date	date -v-1d +%Y-%m-%d
+what's today's date	date +%Y-%m-%d
+what month will it be next week	date -v+1w +%B
+what year will it be in 6 months	date -v+6m +%Y
+what's the date next friday	date -v+1d -v+fri +%Y-%m-%d
+what's the last day of this month	date -v1d -v+1m -v-1d +%Y-%m-%d
+what week number is it	date +%V
+what day of the year is it	date +%j
+what time is it	date +%H:%M
+what time will it be in 3 hours	date -v+3H +%H:%M
+what's the date and time a week from tomorrow	date -v+1w -v+1d '+%Y-%m-%d %H:%M'
