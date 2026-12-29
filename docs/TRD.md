@@ -385,7 +385,7 @@ Never offer a command that runs something as root. This has no exceptions, and i
 
 - `uses_sudo` in `lib/suggest.pl` finds `sudo` as a word of its own at the start of the command, or after a space, a quote or one of `;`, `&`, `|`, `(` and the backquote. It also finds `with administrator privileges`, which is how AppleScript asks for the admin password.
 - Apply it to every answer from a model, both the first and the one from a retry.
-- If the answer uses `sudo`, offer nothing and show the note in `$NO_SUDO`. Don't ask the model for a command without `sudo`. Across 12 blind sets, no model used `sudo` for a request that did not need root, so a command without it could not work.
+- If the answer uses `sudo`, offer nothing and show the note in `$NO_SUDO`. Don't ask the model for a command without `sudo`. Across the ten blind sets, no model used `sudo` for a request that did not need root, so a command without it could not work.
 - A refused answer ends the search. Don't ask the next provider.
 - Leave commands the user typed alone, and typo fixes of them.
 
