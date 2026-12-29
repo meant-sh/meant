@@ -396,7 +396,7 @@ Two things are known to be missing:
 - A model usually leaves `sudo` out of a command that needs it. That command is offered, and the system refuses it. It can still change something first. In the test, one answer ran `chmod` on two files before its `mv` into `/usr/local/bin` was refused.
 - The check reads the command as text. It does not find root reached another way, such as `su`.
 
-`lib/cookbook.tsv` still has entries that use `sudo`. As examples they lead the model to answer with `sudo`, and that answer is refused with the note. Without them the model would write the same command without `sudo`, and the user would only see it fail.
+`lib/cookbook.tsv` has no entry that uses `sudo`. Don't add one. An example with `sudo` leads the model to an answer that is refused.
 
 ## Supporting fm
 

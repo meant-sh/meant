@@ -290,7 +290,6 @@ eject the usb drive called BACKUP	diskutil eject /Volumes/BACKUP
 mount installer.dmg	hdiutil attach installer.dmg
 unmount the Installer disk image	diskutil eject /Volumes/Installer
 make a dmg from the MyApp folder	hdiutil create -volname MyApp -srcfolder MyApp -format UDZO MyApp.dmg
-flush the dns cache	sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
 set my wifi dns to 1.1.1.1	networksetup -setdnsservers Wi-Fi 1.1.1.1
 put my wifi dns back to automatic	networksetup -setdnsservers Wi-Fi empty
 turn wifi off and back on	networksetup -setairportpower en0 off && sleep 2 && networksetup -setairportpower en0 on
@@ -381,7 +380,6 @@ make id_ed25519 readable only by me	chmod 600 ~/.ssh/id_ed25519
 make config.yml read only	chmod a-w config.yml
 what are the permissions on deploy.sh in octal	stat -f '%Lp' deploy.sh
 set folders to 755 and files to 644 under public	find public -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
-make me the owner of /usr/local/data and everything in it	sudo chown -R "$(id -un)" /usr/local/data
 find world writable files here	find . -type f -perm -002
 find executable files in this folder	find . -type f -perm +111
 remove the quarantine flag from MyApp.app	xattr -dr com.apple.quarantine /Applications/MyApp.app
@@ -1192,8 +1190,6 @@ is the ssd healthy, check smart status	diskutil info disk0 | grep 'SMART Status'
 is filevault turned on	fdesetup status
 is system integrity protection enabled	csrutil status
 what's this computer called	scutil --get ComputerName
-rename this mac to studio-mini	sudo scutil --set ComputerName studio-mini && sudo scutil --set LocalHostName studio-mini && sudo scutil --set HostName studio-mini
-install all macos updates and restart if needed	sudo softwareupdate --install --all --restart
 show power and sleep settings	pmset -g
 when did my mac last go to sleep or wake up	pmset -g log | grep -E '[-+][0-9]{4} (Sleep|Wake) ' | tail -n 10
 turn off the display right now	pmset displaysleepnow
@@ -1201,14 +1197,7 @@ keep the screen on while I give a presentation	caffeinate -d
 stop the display from sleeping for 45 minutes	caffeinate -d -t 2700
 prevent sleep until I press ctrl c	caffeinate -i
 stay awake until process 7719 finishes	caffeinate -i -w 7719
-make the screen turn off after 10 minutes on battery	sudo pmset -b displaysleep 10
-never sleep when plugged in	sudo pmset -c sleep 0
-turn on low power mode	sudo pmset -a lowpowermode 1
-turn off low power mode	sudo pmset -a lowpowermode 0
-wake the mac every weekday at 7:30 am	sudo pmset repeat wakeorpoweron MTWRF 07:30:00
-cancel the scheduled wake and sleep times	sudo pmset repeat cancel
 restart the mac	osascript -e 'tell application "System Events" to restart'
-reboot right now without asking	sudo shutdown -r now
 shut down the computer	osascript -e 'tell application "System Events" to shut down'
 log me out	osascript -e 'tell application "System Events" to log out'
 copy the contents of notes.txt to the clipboard	pbcopy < notes.txt
@@ -1292,7 +1281,6 @@ which files did I open in the last week, using spotlight	mdfind -onlyin ~ 'kMDIt
 where was installer.dmg downloaded from	mdls -name kMDItemWhereFroms installer.dmg
 how many pages is thesis.pdf	mdls -raw -name kMDItemNumberOfPages thesis.pdf
 is spotlight indexing turned on	mdutil -s /
-rebuild the spotlight index	sudo mdutil -E /
 show details about my startup disk	diskutil info /
 list only external drives	diskutil list external
 unmount the drive PHOTOS but don't eject it	diskutil unmount /Volumes/PHOTOS
@@ -1304,7 +1292,6 @@ check my startup disk for errors	diskutil verifyVolume /
 erase disk4 and format it as exfat named PHOTOS	diskutil eraseDisk ExFAT PHOTOS disk4
 wipe the usb drive disk6 and make it apfs called Work	diskutil eraseDisk APFS Work disk6
 format disk4 as fat32 for a camera, call it CAMERA	diskutil eraseDisk FAT32 CAMERA MBRFormat disk4
-write ubuntu.iso to the usb stick disk4	diskutil unmountDisk disk4 && sudo dd if=ubuntu.iso of=/dev/rdisk4 bs=4m status=progress
 open the disk image tools.dmg from the command line	diskutil image attach tools.dmg
 mount an iso file called windows.iso	hdiutil attach windows.iso
 create an empty 2gb disk image called scratch.dmg	diskutil image create blank --size 2g --volumeName Scratch scratch.dmg
@@ -1315,9 +1302,6 @@ start a time machine backup now	tmutil startbackup
 stop the time machine backup that's running	tmutil stopbackup
 how far along is my time machine backup	tmutil status
 where does time machine back up to	tmutil destinationinfo
-when was my last time machine backup	sudo tmutil latestbackup
-list all my time machine backups	sudo tmutil listbackups
-use the drive VAULT for time machine	sudo tmutil setdestination /Volumes/VAULT
 don't back up the folder ~/Movies/raw with time machine	tmutil addexclusion ~/Movies/raw
 is Downloads excluded from time machine	tmutil isexcluded ~/Downloads
 was setup.pkg downloaded, does it have the quarantine flag	xattr -p com.apple.quarantine setup.pkg
@@ -1327,10 +1311,8 @@ would gatekeeper let Safari.app open	spctl --assess --type execute --verbose /Ap
 is gatekeeper on	spctl --status
 who signed Safari.app	codesign -dv --verbose=4 /Applications/Safari.app 2>&1 | grep Authority
 is setup.pkg signed	pkgutil --check-signature setup.pkg
-install setup.pkg from the terminal	sudo installer -pkg setup.pkg -target /
 make zoom ask for microphone permission again	tccutil reset Microphone us.zoom.xos
 is the mac firewall on	/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
-turn on the firewall	sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
 list running launchd jobs that aren't from apple	launchctl list | grep -v com.apple
 load the launch agent com.example.sync.plist	launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.sync.plist
 unload the launch agent com.example.sync	launchctl bootout gui/$(id -u)/com.example.sync
@@ -1468,9 +1450,6 @@ who is logged into this mac	who
 list the user accounts on this mac	dscl . -list /Users | grep -v '^_'
 who are the admins on this mac	dscl . -read /Groups/admin GroupMembership
 am I an administrator	dseditgroup -o checkmember -m "$(id -un)" admin
-create a new user account called maria	sudo sysadminctl -addUser maria -fullName 'Maria' -password -
-make maria an admin	sudo dseditgroup -o edit -a maria -t user admin
-delete the user oldaccount but keep their home folder	sudo sysadminctl -deleteUser oldaccount -keepHome
 change my account password	passwd
 who owns config.yml	stat -f '%Su:%Sg' config.yml
 make the folder secrets private so only I can get in	chmod -R go-rwx secrets
@@ -1478,7 +1457,6 @@ remove execute permission from notes.txt	chmod a-x notes.txt
 what time is it in Tokyo	TZ=Asia/Tokyo date
 current time in new york and london	for z in America/New_York Europe/London; do TZ=$z date "+$z %H:%M"; done
 what time zone is this mac in	readlink /etc/localtime | sed 's|.*/zoneinfo/||'
-change the time zone to Europe/Paris	sudo systemsetup -settimezone Europe/Paris
 if it's 3pm on 18 december 2026 in Los Angeles what time is it in London	TZ=Europe/London date -r "$(TZ=America/Los_Angeles date -j -f '%Y-%m-%d %H:%M:%S' '2026-12-18 15:00:00' +%s)"
 what's the date 90 days from now	date -v+90d +%Y-%m-%d
 what date is two weeks from today	date -v+2w '+%A %d %B %Y'
@@ -1533,7 +1511,6 @@ show all ip addresses of this mac	ifconfig | grep 'inet '
 what is my external ip	curl -s https://api.ipify.org
 get my mac address	networksetup -getmacaddress Wi-Fi
 show my subnet mask and router	networksetup -getinfo Wi-Fi
-renew my dhcp lease	sudo ipconfig set en0 DHCP
 give wifi a fixed ip of 192.168.1.60	networksetup -setmanual Wi-Fi 192.168.1.60 255.255.255.0 192.168.1.1
 go back to dhcp on wifi	networksetup -setdhcp Wi-Fi
 is wifi on	networksetup -getairportpower en0
@@ -1553,7 +1530,6 @@ what dns is set for wifi	networksetup -getdnsservers Wi-Fi
 find the nameservers for example.org	dig +short NS example.org
 look up txt records for example.org	dig +short TXT example.org
 reverse dns lookup for 9.9.9.9	dig +short -x 9.9.9.9
-point myapp.test at my own machine in the hosts file	echo '127.0.0.1 myapp.test' | sudo tee -a /etc/hosts
 show my hosts file	cat /etc/hosts
 am I online	ping -c 1 -t 5 1.1.1.1 > /dev/null && echo online || echo offline
 is the server 192.168.1.20 up	ping -c 3 -t 5 192.168.1.20
@@ -1644,7 +1620,6 @@ create an ssh key just for work called id_work	ssh-keygen -t ed25519 -f ~/.ssh/i
 change the passphrase on my ssh key	ssh-keygen -p -f ~/.ssh/id_ed25519
 show my public ssh key	cat ~/.ssh/id_ed25519.pub
 install my id_work key on web2.example.org port 2200	ssh-copy-id -i ~/.ssh/id_work.pub -p 2200 admin@web2.example.org
-allow ssh into this mac, turn on remote login	sudo systemsetup -setremotelogin on
 upload site.zip to web2.example.org on ssh port 2200	scp -P 2200 site.zip admin@web2.example.org:/srv/
 copy error.log from the server to this folder	scp admin@web2.example.org:/var/log/app/error.log .
 send the folder assets to the server with scp	scp -r assets admin@web2.example.org:/srv/site/
@@ -1822,7 +1797,6 @@ start a new swift command line project in this folder	swift package init --type 
 which version of swift is installed	swift --version
 install the xcode command line tools	xcode-select --install
 where are the active xcode developer tools	xcode-select -p
-switch command line tools to the full Xcode app	sudo xcode-select -s /Applications/Xcode.app
 which xcode version is active	xcodebuild -version
 list my ios simulators	xcrun simctl list devices
 delete xcode's derived data	rm -rf ~/Library/Developer/Xcode/DerivedData
