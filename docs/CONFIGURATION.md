@@ -389,7 +389,22 @@ Run `meant setup` again once the model is set up. It says whether the server is 
 | `o` | Turn it off. meant.sh stops the server, removes the launchd agent and takes `trained` out of `providers`. The model file stays, so setting it up again downloads nothing. |
 | `r` | Remove it. This does the same and also deletes the model file and the log. |
 | `s` | Start the server again. This is only offered when the server is not answering. |
-| `u` | Update it. This is only offered when a newer version of the model is out. meant.sh downloads the new file, checks it, switches the server to it and deletes the older file. The older model keeps answering until then. |
+| `u` | Update it. This is only offered when a newer version of the model is out and the update below did not work. |
+
+#### Getting a newer version of the model
+
+You don't have to do anything. When an update of meant.sh comes with a newer version of the model, the first new terminal afterward starts the download in the background and says so in one line:
+
+```text
+  meant.sh is downloading a newer version of its model in the background (2.7 GB).
+  The one you have keeps answering until it is ready.
+```
+
+You can keep working and close the terminal. When the file is downloaded and its SHA-256 matches, meant.sh restarts the server with it and deletes the older file. The switch takes a few seconds, and a request in that moment goes to `fm`.
+
+If the download fails, the next new terminal goes on from where it stopped. If the server doesn't answer with the new file, meant.sh starts the older model again and stops trying. `meant setup` then offers the update with `u`. What the update did is in `~/Library/Logs/meant/model.log`.
+
+This only happens if you set the model up with `meant setup`. A server you started by hand is left alone.
 
 Neither `o` nor `r` uninstalls llama.cpp. To do that, run `brew uninstall llama.cpp`.
 

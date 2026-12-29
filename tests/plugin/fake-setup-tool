@@ -46,8 +46,18 @@ case ${0:t} in
   (launchctl)
     case $1 in
       (bootstrap)
-        [[ -e $fake/server-never-starts ]] || : >| $fake/agent-loaded ;;
+        # launchd refuses an agent it is still stopping. A test writes how many
+        # times to refuse into busy-bootstraps.
+        if [[ -r $fake/busy-bootstraps ]] && (( $(<$fake/busy-bootstraps) > 0 )); then
+          print -r -- $(( $(<$fake/busy-bootstraps) - 1 )) >| $fake/busy-bootstraps
+          exit 5
+        fi
+        # $3 is the agent file. A test can make only the second version of the model fail to start.
+        if [[ -e $fake/new-model-never-starts ]] && /usr/bin/grep -q -- '-v2-' $3; then :
+        elif [[ ! -e $fake/server-never-starts ]]; then : >| $fake/agent-loaded; fi ;;
       (bootout) /bin/rm -f $fake/agent-loaded ;;
+      # Fails once launchd has forgotten the agent, as the real one does.
+      (print) [[ -e $fake/agent-loaded ]] || exit 1 ;;
     esac ;;
   (brew)
     print '==> Fetching llama.cpp'

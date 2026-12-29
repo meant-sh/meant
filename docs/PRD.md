@@ -87,7 +87,7 @@ In tests the model trained for meant.sh was right far more often than `fm`. See 
 - Check the downloaded file against a SHA-256 that is part of meant.sh. Never start a file that doesn't match.
 - Change the config file last, after the server has answered. If a step fails, say which one and why, and leave no launchd agent behind.
 - Let the user turn the model off or remove it from the same command. Removing deletes the model file too.
-- When a new version of the model is published, offer the update from the same command and never download it unasked. Keep the older model answering until the new file is downloaded and checked, then delete the older file.
+- When a new version of meant.sh names a new version of the model, a Mac where the model is set up gets it without being asked and without pressing a key. Download it in the background, say so in one line, and keep the older model answering until the new file is downloaded and checked. Then switch to it and delete the older file. If the new file doesn't work, go back to the older one.
 
 ## What it runs on
 

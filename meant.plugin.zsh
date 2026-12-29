@@ -653,6 +653,28 @@ _meant_offer_setup_once() {
   return 0
 }
 
+# ---- Updating the trained model -----------------------------------------------
+
+# A file that holds the version of meant.sh that last saw to the trained model.
+_meant_model_checked_file() { REPLY=$HOME/.local/state/meant/model-checked }
+
+# Runs before the first prompt of a terminal, and only then. After meant.sh was
+# updated, a Mac where the trained model is set up downloads the model file the
+# new version names, in the background. lib/setup.zsh has the update.
+_meant_update_model_once() {
+  # ${name:#pattern} leaves out the matching entries, so this never runs again.
+  precmd_functions=(${precmd_functions:#_meant_update_model_once})
+  emulate -L zsh
+  local REPLY
+  # After the first terminal, reading this small file is all a new one pays.
+  # $(<file) reads it without starting a process.
+  _meant_model_checked_file
+  [[ -r $REPLY && "$(<$REPLY)" == $MEANT_VERSION ]] && return 0
+  [[ -r $_meant_dir/lib/setup.zsh ]] || return 0
+  source "$_meant_dir/lib/setup.zsh" && _meant_setup_update_in_background
+  return 0
+}
+
 # ---- Suggestions --------------------------------------------------------------
 
 # Set REPLY to a sentence that names the commands in the checked suggestion
@@ -1147,4 +1169,4 @@ preexec_functions+=(_meant_start_keeping_errors)
 # First, because other hooks would change the exit status it needs.
 precmd_functions=(_meant_precmd $precmd_functions)
 # Last, so that it prints after everything else that runs before a prompt.
-precmd_functions+=(_meant_offer_setup_once)
+precmd_functions+=(_meant_offer_setup_once _meant_update_model_once)

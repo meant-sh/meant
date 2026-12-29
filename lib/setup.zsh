@@ -624,23 +624,30 @@ _meant_setup_stop_agent() {
   emulate -L zsh
   local REPLY
   _meant_setup_tool launchctl || return 0
+  local launchctl=$REPLY
   # gui/<user id> is the user's own login session.
-  $REPLY bootout "gui/$UID/$_meant_agent_label" 2>/dev/null
+  $launchctl bootout "gui/$UID/$_meant_agent_label" 2>/dev/null
+  # bootout returns before the server has stopped, and launchd refuses to load
+  # the agent again until it has. `launchctl print` fails once launchd has
+  # forgotten the agent. Wait up to 15 seconds for that.
+  local -i tries=0
+  while (( tries++ < 30 )) && $launchctl print "gui/$UID/$_meant_agent_label" >/dev/null 2>&1; do
+    zselect -t 50    # half a second
+  done
   return 0
 }
 
-# Write the launchd agent and start it. launchd then starts the server at
-# every login, and again if it stops.
-_meant_setup_start_agent() {
+# Write the launchd agent for the model file $1 and give it to launchd, which
+# starts the server now, at every login, and again if it stops. Reads server,
+# the path of llama-server, from the caller. Sets problem if it fails.
+_meant_setup_load_agent() {
   emulate -L zsh
-  setopt local_options no_monitor no_notify
-  local REPLY launchctl agent log model argument xml=''
+  local REPLY launchctl agent log model=$1 argument xml=''
   local -a reply
   if ! _meant_setup_tool launchctl; then problem="meant.sh can't find launchctl."; return 1; fi
   launchctl=$REPLY
   _meant_setup_agent_file; agent=$REPLY
   _meant_setup_log_file; log=$REPLY
-  _meant_setup_model_file; model=$REPLY
   if ! /bin/mkdir -p ${agent:h} ${log:h} 2>/dev/null; then problem="${agent:h} can't be created."; return 1; fi
 
   _meant_setup_server_command "$server" "$model"
@@ -676,22 +683,50 @@ _meant_setup_start_agent() {
     return 1
   fi
 
-  if ! $launchctl bootstrap "gui/$UID" "$agent" 2>/dev/null; then
-    /bin/rm -f -- "$agent"
-    problem="launchd did not accept the agent for the model's server."
-    return 1
-  fi
+  # launchd can still be busy with an agent of the same name that was just
+  # stopped, so try a few times before giving up.
+  local -i tries=0
+  until $launchctl bootstrap "gui/$UID" "$agent" 2>/dev/null; do
+    if (( ++tries >= 5 )); then
+      /bin/rm -f -- "$agent"
+      problem="launchd did not accept the agent for the model's server."
+      return 1
+    fi
+    zselect -t 100    # one second
+  done
+  # Without this the function would end with the status of the last pause,
+  # which is not 0.
+  return 0
+}
 
-  # Wait up to 90 seconds for the server to load the model. The subshell is
-  # the background process that the spinner watches.
-  (
-    local -i tries=0
-    while (( tries++ < 180 )); do
-      _meant_setup_is_answering && exit 0
-      zselect -t 50    # half a second
-    done
-    exit 1
-  ) &
+# How long the server gets to load the model. A test sets
+# MEANT_SETUP_START_SECONDS to wait less for a server that never starts.
+typeset -gi _meant_setup_start_seconds=${MEANT_SETUP_START_SECONDS:-90}
+
+# Wait for the server to load the model. Fails if it never answers.
+_meant_setup_wait_until_answering() {
+  emulate -L zsh
+  local -i tries=0
+  while (( tries++ < _meant_setup_start_seconds * 2 )); do
+    _meant_setup_is_answering && return 0
+    zselect -t 50    # half a second
+  done
+  return 1
+}
+
+# Write the launchd agent for the current model file and start it, with a
+# spinner while the server loads the model.
+_meant_setup_start_agent() {
+  emulate -L zsh
+  setopt local_options no_monitor no_notify
+  local REPLY agent log
+  _meant_setup_agent_file; agent=$REPLY
+  _meant_setup_log_file; log=$REPLY
+  _meant_setup_model_file
+  _meant_setup_load_agent "$REPLY" || return 1
+
+  # The subshell is the background process that the spinner watches.
+  ( _meant_setup_wait_until_answering ) &
   local -i process=$!
   local -i started_ok=0
   if _meant_setup_watch $process 'Starting the model'; then
@@ -774,6 +809,8 @@ _meant_setup_install() {
     _meant_setup_failed "$problem"
     return 1
   fi
+  # An earlier version of the model may still be here from before it was turned off.
+  _meant_setup_remove_older_models
   print
   print -r -- "  ${bold}Ready.$normal Type what you want and press Enter, for example:"
   print
@@ -859,6 +896,183 @@ _meant_setup_update() {
   print
 }
 
+# ---- Updating by itself -------------------------------------------------------
+
+# A new version of meant.sh can name a new model file. A Mac where the model
+# is set up then downloads that file in the background, without being asked,
+# and switches to it. The older model keeps answering until then.
+
+# A folder that exists while an update runs. Inside, the file pid holds the
+# process ID of the update.
+_meant_setup_update_lock() { REPLY=$HOME/.local/state/meant/model-update.lock }
+
+# True if an update is running now. A lock whose process is gone does not count.
+_meant_setup_update_is_running() {
+  emulate -L zsh
+  local REPLY pid=''
+  _meant_setup_update_lock
+  [[ -r $REPLY/pid ]] || return 1
+  pid=$(<$REPLY/pid)
+  # <-> matches a whole number. kill -0 sends nothing and only says whether
+  # the process exists.
+  [[ $pid == <-> ]] && kill -0 $pid 2>/dev/null
+}
+
+# Remember that this version of meant.sh has seen to its model, so that a new
+# terminal does not check again. _meant_update_model_once in meant.plugin.zsh
+# reads the file.
+_meant_setup_mark_checked() {
+  emulate -L zsh
+  local REPLY
+  _meant_model_checked_file
+  { /bin/mkdir -p ${REPLY:h} && print -r -- $MEANT_VERSION >| $REPLY } 2>/dev/null
+}
+
+# Add a line with the time to the model's log, which is where the output of
+# the background update goes.
+_meant_setup_update_log() {
+  # strftime comes from zsh/datetime and writes the date and time into stamp.
+  local stamp
+  strftime -s stamp '%F %T' $EPOCHSECONDS
+  print -r -- "$stamp model update: $1"
+}
+
+# What a new terminal runs once after meant.sh changed. Starts the update if
+# the model is set up and its file is not the one this version names.
+_meant_setup_update_in_background() {
+  emulate -L zsh
+  setopt local_options no_monitor no_notify
+  local REPLY server log
+  if ! _meant_setup_is_on; then _meant_setup_mark_checked; return 0; fi
+  _meant_setup_model_file
+  if [[ -f $REPLY ]]; then _meant_setup_mark_checked; return 0; fi
+  _meant_setup_update_is_running && return 0
+  # Without these the update can't work. A later terminal tries again.
+  _meant_setup_tool llama-server || return 0
+  server=$REPLY
+  _meant_setup_tool curl && _meant_setup_tool shasum && _meant_setup_tool launchctl || return 0
+  _meant_setup_log_file; log=$REPLY
+  /bin/mkdir -p ${log:h} 2>/dev/null || return 0
+
+  local bold quiet accent good danger normal
+  _meant_setup_styles
+  _meant_setup_say 'meant.sh is downloading a newer version of its model in the background (2.7 GB). The one you have keeps answering until it is ready.' $quiet
+  # &! starts the subshell without making it a job of this terminal, so it
+  # goes on after the terminal is closed. It ignores the hangup signal that
+  # closing sends, and Ctrl-C.
+  ( trap '' HUP INT; _meant_setup_update_quietly ) </dev/null >>| $log 2>&1 &!
+  return 0
+}
+
+# The update itself. Prints only log lines, and reads no key. Reads server from
+# the caller.
+_meant_setup_update_quietly() {
+  emulate -L zsh
+  zmodload zsh/system
+  local REPLY lock problem=''
+  _meant_setup_update_lock; lock=$REPLY
+  # mkdir fails if the folder is there, so two terminals can't both get the lock.
+  if ! /bin/mkdir -p ${lock:h} 2>/dev/null || ! /bin/mkdir $lock 2>/dev/null; then
+    _meant_setup_update_is_running && return 0
+    # The update that made this lock is gone, so take the lock over.
+    /bin/rm -rf -- $lock
+    /bin/mkdir $lock 2>/dev/null || return 1
+  fi
+  # $sysparams[pid] is this subshell's own process ID. $$ would be the terminal's.
+  print -r -- $sysparams[pid] >| $lock/pid
+  {
+    _meant_setup_update_log 'started'
+    if ! _meant_setup_fetch_quietly; then
+      _meant_setup_update_log "$problem A later terminal tries again."
+      return 1
+    fi
+    _meant_setup_switch_quietly
+  } always {
+    /bin/rm -rf -- $lock
+  }
+}
+
+# Download the current model file, check it and move it into place, with no
+# spinner. A download that was stopped goes on where it left off. Sets problem
+# if it fails.
+_meant_setup_fetch_quietly() {
+  emulate -L zsh
+  local REPLY curl shasum file
+  _meant_setup_tool curl; curl=$REPLY
+  _meant_setup_tool shasum; shasum=$REPLY
+  _meant_setup_model_file; file=$REPLY
+  local part=$file.part
+  if ! /bin/mkdir -p ${file:h} 2>/dev/null; then problem="${file:h} can't be created."; return 1; fi
+
+  local -i had
+  _meant_setup_size "$part"; had=$REPLY
+  if (( had > _meant_model_bytes )); then
+    /bin/rm -f -- "$part"
+    had=0
+  fi
+  if (( had < _meant_model_bytes )); then
+    # The older file stays until the new one works, so both must fit. The last
+    # line of `df -k` is about the disk that holds the folder, and its fourth
+    # field is the free space in kilobytes.
+    if _meant_setup_tool df; then
+      local -a fields=( ${=${(f)"$($REPLY -k "${file:h}" 2>/dev/null)"}[-1]} )
+      if [[ $fields[4] == <-> ]] && (( fields[4] * 1024 < _meant_model_bytes - had + 1024 ** 3 )); then
+        problem='There is too little free disk space for the new model file.'
+        return 1
+      fi
+    fi
+    local url="https://huggingface.co/$_meant_model_repo/resolve/$_meant_model_revision/$_meant_model_filename"
+    # --continue-at - goes on from the size of the part that is already here.
+    # --fail makes an error page a failure, and keeps it out of the file.
+    if ! $curl --fail --location --silent --show-error --continue-at - --output "$part" -- "$url"; then
+      problem='The download failed.'
+      return 1
+    fi
+  fi
+  # The SHA-256 is the first word of what shasum prints.
+  local -a words=( ${="$($shasum -a 256 -- "$part" 2>/dev/null)"} )
+  if [[ $words[1] != $_meant_model_sha256 ]]; then
+    /bin/rm -f -- "$part"
+    problem='The downloaded file is not the model that was published, so it was deleted.'
+    return 1
+  fi
+  if ! /bin/mv -f -- "$part" "$file" 2>/dev/null; then problem="$file can't be written."; return 1; fi
+  _meant_setup_update_log 'downloaded the new model file and checked it'
+}
+
+# Restart the server with the new model file and delete the older one. If the
+# server does not answer with the new file, go back to the older one and stop
+# trying by itself. `meant setup` still offers the update then.
+_meant_setup_switch_quietly() {
+  emulate -L zsh
+  local REPLY problem='' file
+  _meant_setup_model_file; file=$REPLY
+  # (N) gives nothing when no file matches, and (.) only plain files.
+  local -a older=( ${file:h}/*.gguf(N.) )
+  older=( ${older:#$file} )
+
+  _meant_setup_stop_agent
+  if _meant_setup_load_agent "$file" && _meant_setup_wait_until_answering; then
+    _meant_setup_remove_older_models
+    _meant_setup_mark_checked
+    _meant_setup_update_log 'the server now runs the new model, and the older file is deleted'
+    return 0
+  fi
+  _meant_setup_stop_agent
+  # As a .part file the download is kept, and `meant setup` does not take it
+  # for a model that works.
+  /bin/mv -f -- "$file" "$file.part" 2>/dev/null
+  local failed=$problem
+  problem=''
+  if (( $#older )) && _meant_setup_load_agent "$older[1]"; then
+    _meant_setup_update_log "the server did not answer with the new model, so the older one runs again. $failed Run \"meant setup\" and press u to try again."
+  else
+    _meant_setup_update_log "the server did not answer with the new model, and the older one could not be started again. $failed $problem Run \"meant setup\" to set the model up again."
+  fi
+  _meant_setup_mark_checked
+  return 1
+}
+
 # What `meant setup` shows when the model is already set up.
 _meant_setup_manage() {
   emulate -L zsh
@@ -879,8 +1093,11 @@ _meant_setup_manage() {
   fi
   # The file this version of meant.sh names is missing, so the server runs an
   # earlier version of the model.
+  # That normally fixes itself in the background. The key is for when it did not.
   local -i can_update=0
-  if (( ! has_model )) && [[ -n $server ]]; then
+  if (( ! has_model )) && _meant_setup_update_is_running; then
+    print -r -- "  $accent●$normal A newer version of the model is downloading in the background."
+  elif (( ! has_model )) && [[ -n $server ]]; then
     can_update=1
     print -r -- "  $accent●$normal A newer version of the model is out."
   fi

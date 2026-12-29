@@ -135,23 +135,83 @@ def test_meant_setup():
     s.enter("meant setup a python project"); check("a request that starts with setup still goes to the model", not s.wait(QUESTION, 1.5), s)
 
 
-def test_update():
-    s = shell(); run(s); s.key("Enter"); s.wait("Ready.", 15)
-    check("an up to date model gets no offer to update", run(s, "set up and answering") and "newer version" not in s.screen(), s)
-    s.key("Enter"); time.sleep(0.4)
-    # Make it look as if an earlier meant.sh had set up the first version.
+CHECKED = ".local/state/meant/model-checked"
+LOCK = ".local/state/meant/model-update.lock"
+LOG = "Library/Logs/meant/model.log"
+
+
+def older_setup(**options):
+    """A shell where an earlier meant.sh set up the first version of the model."""
+    s = shell(**options); run(s); s.key("Enter"); s.wait("Ready.", 15)
     (s.home / MODEL).rename(s.home / OLDER_MODEL)
-    check("an older model file gets the offer", run(s, "A newer version of the model is out") and "update it" in s.screen(), s)
+    (s.home / AGENT).write_text((s.home / AGENT).read_text().replace(MODEL.rsplit("/", 1)[1], OLDER_MODEL.rsplit("/", 1)[1]))
+    (s.home / CHECKED).unlink()
+    return s
+
+
+def new_terminal(s):
+    """Run what a new terminal runs once before its first prompt."""
+    s.enter("clear"); time.sleep(0.3)
+    s.enter("precmd_functions+=(_meant_update_model_once)")
+
+
+def wait_for(test, seconds=15):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test():
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def test_update():
+    s = shell()
+    check("a Mac without the model only notes that it looked", wait_for(lambda: (s.home / CHECKED).exists(), 3) and "newer version" not in s.screen(), s)
+    run(s); s.key("Enter"); s.wait("Ready.", 15)
+    downloads = calls(s).count("--continue-at")
+    (s.home / CHECKED).unlink(); new_terminal(s)
+    check("a model that is up to date is left alone", wait_for(lambda: (s.home / CHECKED).exists(), 3) and calls(s).count("--continue-at") == downloads and "newer version" not in s.screen(), s)
+
+    s = older_setup(); new_terminal(s)
+    check("after an update of meant.sh a new terminal says the model is downloading", s.wait("downloading a newer version of its model in the background"), s)
+    check("and no key is needed", wait_for(lambda: (s.home / MODEL).exists() and not (s.home / OLDER_MODEL).exists()), s)
+    check("the agent runs the new file", wait_for(lambda: MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text()) and "launchctl bootout" in calls(s), s)
+    check("the download is pinned and checked", "/resolve/9c9e9bb767d36a65fcccd58fa0174f3759fb89fd/" in calls(s) and "shasum -a 256" in calls(s), s)
+    check("and it is not tried again", wait_for(lambda: (s.home / CHECKED).exists() and not (s.home / LOCK).exists()) and "now runs the new model" in (s.home / LOG).read_text(), s)
+    check("the prompt was free meanwhile", s.screen().rstrip().endswith("%"), s)
+
+    s = older_setup(); s.write(".fake/busy-bootstraps", "2"); new_terminal(s); s.wait("in the background")
+    check("the switch gets through when launchd is still stopping the older server", wait_for(lambda: "now runs the new model" in (s.home / LOG).read_text(), 20)
+          and (s.home / AGENT).exists() and not (s.home / OLDER_MODEL).exists(), s)
+
+    s = older_setup(fake={"download-step": "2"}); new_terminal(s); s.wait("in the background")
+    check("meant setup shows a running update and offers no second one", run(s, "is downloading in the background") and "update it" not in s.screen(), s)
+    s.key("Enter"); new_terminal(s); time.sleep(1)
+    check("a second terminal starts no second download", calls(s).count("--continue-at") == 2, s)
+
+    s = older_setup(); s.write(".fake/download-fails", ""); new_terminal(s); s.wait("in the background")
+    check("a failed download keeps the older model", wait_for(lambda: "The download failed" in (s.home / LOG).read_text()) and (s.home / OLDER_MODEL).exists()
+          and OLDER_MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text(), s)
+    check("and a later terminal tries again", wait_for(lambda: not (s.home / LOCK).exists()) and not (s.home / CHECKED).exists(), s)
+
+    s = older_setup(); s.write(".fake/bad-sha256", ""); new_terminal(s); s.wait("in the background")
+    check("a file that is not the model is deleted and never started", wait_for(lambda: "not the model that was published" in (s.home / LOG).read_text())
+          and not (s.home / MODEL).exists() and not (s.home / (MODEL + ".part")).exists() and (s.home / OLDER_MODEL).exists(), s)
+
+    s = older_setup(); s.write(".fake/new-model-never-starts", ""); s.enter("export MEANT_SETUP_START_SECONDS=3"); new_terminal(s); s.wait("in the background")
+    check("if the server does not answer with the new file, the older one runs again", wait_for(lambda: "the older one runs again" in (s.home / LOG).read_text(), 20)
+          and (s.home / OLDER_MODEL).exists() and OLDER_MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text() and not (s.home / MODEL).exists(), s)
+    check("and it stops trying by itself", (s.home / CHECKED).exists(), s)
+    (s.home / ".fake/new-model-never-starts").unlink()
+    check("meant setup then offers the update", run(s, "A newer version of the model is out") and "update it" in s.screen(), s)
     s.key("Enter"); time.sleep(0.4); check("Enter leaves the older file", (s.home / OLDER_MODEL).exists() and not (s.home / MODEL).exists(), s)
     run(s, "update it"); s.type("u")
-    check("u downloads the new file and deletes the older one", s.wait("Deleted the older model file", 15) and (s.home / MODEL).exists() and not (s.home / OLDER_MODEL).exists(), s)
-    check("and the agent runs the new file", MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text() and "launchctl bootout" in calls(s), s)
+    check("u switches to the new file and deletes the older one", s.wait("Deleted the older model file", 15) and (s.home / MODEL).exists() and not (s.home / OLDER_MODEL).exists(), s)
+    check("and the agent runs the new file", MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text(), s)
 
-    s = shell(fake={"download-fails": ""}); (s.home / ".fake/download-fails").unlink()
-    run(s); s.key("Enter"); s.wait("Ready.", 15)
-    (s.home / MODEL).rename(s.home / OLDER_MODEL); s.write(".fake/download-fails", "")
+    s = older_setup(); (s.home / CHECKED).write_text("0.0.0\n"); s.write(".fake/download-fails", "")
     run(s, "update it"); s.type("u")
-    check("a failed update keeps the older file and its agent", s.wait("The download failed") and (s.home / OLDER_MODEL).exists() and (s.home / AGENT).exists(), s)
+    check("a failed update with u keeps the older file and its agent", s.wait("The download failed") and (s.home / OLDER_MODEL).exists() and (s.home / AGENT).exists(), s)
     run(s, "remove it"); s.type("r")
     check("r removes an older model file too", s.wait("Deleted the model file") and not (s.home / OLDER_MODEL).exists(), s)
 
