@@ -281,7 +281,15 @@ def main():
     check("a name the error output complains about is not required again", s.wait("% echo pkg") and "ls pkg.sh" not in s.screen().split("\n")[-1], s)
     s = Shell()
     s.enter("run the locked thing"); s.wait("Enter to run"); s.key("Enter"); s.wait("That didn't work"); s.key("Enter")
-    check("another try never adds sudo by itself", s.wait("fm added sudo") and "% sudo" not in s.screen(), s)
+    check("another try never adds sudo", s.wait("does not write commands that use it") and "% sudo" not in s.screen(), s)
+    for request, name in (("as root, add myapp.test to the hosts file", "a command with sudo is never offered, even when asked for"),
+                          ("run the wrapped thing", "sudo inside another command is found"),
+                          ("ask with applescript", "AppleScript's admin prompt counts as sudo")):
+        s = Shell()
+        s.enter(request)
+        check(name, s.wait("that needs sudo") and "Enter to run it as typed" in s.screen() and "/var/root" not in s.screen() and "tee" not in s.screen(), s)
+    s = Shell()
+    s.enter("show the pseudo words"); check("a word that only contains sudo is fine", s.wait("% echo pseudo code and sudoku"), s)
     s = Shell()
     s.enter("show the gadget version"); ok = s.wait("Enter to run")
     check("a suggestion says when its tool is not installed", ok and "nosuchgadget is not installed. Enter to run" in s.screen(), s)

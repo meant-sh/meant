@@ -474,23 +474,22 @@ sub check_names {
         grep { !$doubted{$_} && index($command, $_) < 0 } sort(exact_names($text));
 }
 
-# True if a command runs something with sudo. It must be a word of its own at
-# the start, or after a space or one of ; & | ( and the backquote.
+# What the user is told when an answer runs something as root.
+my $NO_SUDO = 'that needs sudo, and meant.sh does not write commands that use it';
+
+# True if a command runs something as root. sudo must be a word of its own at
+# the start, or after a space, a quote or one of ; & | ( and the backquote. The
+# quotes are for a command inside another, such as sh -c 'sudo ...'. The second
+# pattern is how AppleScript asks for the admin password.
+#
+# meant.sh never offers such a command, even if the request asks for sudo. In a
+# blind set of requests that need root, the models got about 1 in 10 right, and
+# a wrong command does more damage as root. See
+# docs/experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md.
 sub uses_sudo {
     my ($command) = @_;
-    return $command =~ /(?:\A|[\s;&|(`])sudo(?:\s|\z)/;
-}
-
-# Say if a retry adds sudo that the failed command did not have. An error such
-# as "permission denied" or "command not found" tempts the model to add it, and
-# running the wrong command as root does more damage. Nothing is said if the
-# request itself asks for it.
-sub check_added_sudo {
-    my ($text, $failed, $command) = @_;
-    return () unless defined $failed && $failed ne '';
-    return () unless uses_sudo($command) && !uses_sudo($failed);
-    return () if $text =~ /\b(?:sudo|root|superuser|admin\w*)\b/i;
-    return ('the command must not use sudo');
+    return 1 if $command =~ /(?:\A|[\s;&|(`'"])sudo(?:\s|\z)/;
+    return $command =~ /\bwith\s+administrator\s+privileges\b/i;
 }
 
 # ---- Asking fm --------------------------------------------------------------
@@ -674,10 +673,12 @@ sub suggest_from_provider {
     my ($command, $reason) = ask_for_command($request, $instructions);
     my $intent = read_intent(@intent);
     return ("fail\t$reason", $reason) unless defined $command;
+    # No second question here. Across the blind sets the models used sudo only
+    # when the request needed root, so a command without it could not work.
+    return "fail\t$NO_SUDO" if uses_sudo($command);
 
     ($command, my @problems) = check_options($command);
     push @problems, check_names($text, $command, @doubted), check_project_names($command, $rules);
-    push @problems, check_added_sudo($text, $failed, $command);
     push @problems, check_request($text, $command) if $PROVIDERS{$PROVIDER}{request_checks};
     push @problems, personal_short_option_problems($command, \@examples) if $personal_path;
     if (@problems) {
@@ -689,7 +690,6 @@ sub suggest_from_provider {
         if (defined $second) {
             ($second, my @remaining) = check_options($second);
             push @remaining, check_names($text, $second, @doubted), check_project_names($second, $rules);
-            push @remaining, check_added_sudo($text, $failed, $second);
             push @remaining, check_request($text, $second) if $PROVIDERS{$PROVIDER}{request_checks};
             push @remaining, personal_short_option_problems($second, \@examples) if $personal_path;
             # Keep the answer with fewer problems. But a problem from the
@@ -707,7 +707,7 @@ sub suggest_from_provider {
     return suggest_from_provider($line, $failed, $status, $errors, 1, $folder) if $personal_path && @problems;
     return "fail\t$PROVIDER suggested the same command again" if defined $failed && $command eq $failed;
     # Unlike a missing name, these are never offered with only a warning.
-    return "fail\t$PROVIDER added sudo, which the request did not ask for" if check_added_sudo($text, $failed, $command);
+    return "fail\t$NO_SUDO" if uses_sudo($command);
     if ($PROVIDERS{$PROVIDER}{request_checks}) {
         my $refused = request_failure($text, $command);
         return "fail\t$refused" if $refused ne '';

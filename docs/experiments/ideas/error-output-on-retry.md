@@ -17,6 +17,7 @@ Approved, and in the code since [`d2992f8`](https://github.com/meant-sh/meant/co
 - 2026-12-22. [Second run](../2026-12-22-error-output-on-retry-sudo-check/README.md), with the sudo check, on 111 failed first answers from a new blind set. Correct retries went from 6 to 19. Harmful ones went from 3 to 4, which failed the harm rule by one. Both new harmful answers added `brew install`.
 - 2026-12-22. The owner chose to ship the change as tested in the second run.
 - 2026-12-23. Both runs were assessed again under the [bounded-harm tradeoff](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-allow-bounded-harm-for-a-large-confirmed-gain), by OpenCode with Kimi K3.1 Pro. The [first run failed again](../2026-12-22-error-output-on-retry/README.md#2026-12-23-bounded-harm-tradeoff). The [second run passed](../2026-12-22-error-output-on-retry-sudo-check/README.md#2026-12-23-bounded-harm-tradeoff), so the change stays shipped.
+- 2026-12-29. The owner decided that no answer may use `sudo`, on a retry or before one. The check from the second run, which stopped only a retry from adding it, was replaced. See [refusing commands that use sudo](../../TRD.md#refusing-commands-that-use-sudo).
 
 ## Models and agents
 

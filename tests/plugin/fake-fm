@@ -22,7 +22,6 @@ case $request in
   (*'This command is wrong: ls missingthing'*) print 'echo only the status' ;;
   (*'the command must use pkg.sh'*) print 'ls pkg.sh' ;;
   (*'This command is wrong: ls pkg.sh'*) print 'echo pkg' ;;
-  (*'the command must not use sudo'*) print 'sudo ls -a lockedthing' ;;
   (*'This command is wrong: ls lockedthing'*) print 'sudo ls lockedthing' ;;
   (*'This command is wrong: ls nosuchfile'*) print 'echo second try' ;;
   (*'the command must use import.sql'*) print 'cat import.sql' ;;
@@ -31,6 +30,10 @@ case $request in
   (*flaky*) print 'ls nosuchfile' ;;
   (*noisy*) print 'ls missingthing' ;;
   (*locked*) print 'ls lockedthing' ;;
+  (*hosts*) print 'echo 127.0.0.1 myapp.test | sudo tee -a /etc/hosts' ;;
+  (*wrapped*) print "sh -c 'sudo ls /var/root'" ;;
+  (*applescript*) print "osascript -e 'do shell script \"ls /var/root\" with administrator privileges'" ;;
+  (*pseudo*) print 'echo pseudo code and sudoku' ;;
   (*gadget*) print 'nosuchgadget --version | head -1' ;;
   (*pkg.sh*) print 'ls pkg.sh' ;;
   (*misspelled*) print 'git log --maxcount=1' ;;

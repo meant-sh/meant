@@ -194,6 +194,22 @@ File names, branch names and first lines all come from whoever made the files. I
 
 If reading the folder takes longer than a second, the model is told nothing about it for that request.
 
+## Requests that need sudo
+
+meant.sh never suggests a command that uses `sudo`. This holds even if your request says "sudo" or "as root". If the model answers with one, meant.sh suggests nothing and shows this note:
+
+```text
+  that needs sudo, and meant.sh does not write commands that use it. Enter to run it as typed, Esc to dismiss
+```
+
+Write the command yourself if you need root. A command you type is never changed or stopped, and a typo in one is still fixed, so `suod ls` becomes `sudo ls`.
+
+The reason is that the models are bad at these requests, and a wrong command does more damage as root. In a [test of 100 requests that need root](experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md#requests-that-need-sudo), each model got about 1 in 10 right.
+
+Sometimes the model leaves `sudo` out of a command that needs it. meant.sh can't tell, so it suggests the command, and the system refuses it with an error such as "permission denied".
+
+A command that asks for your admin password through AppleScript is treated the same way.
+
 ## Trying again after a suggestion fails
 
 If a command from the model fails, press Enter at the next prompt to ask for another one. The model is told which command failed, its exit status, and the last lines of error output it printed. An error such as `No available formula with the name "meant.sh". Did you mean meant?` often says what the right command is.
@@ -205,7 +221,7 @@ To collect that output, meant.sh passes the error output of each suggested comma
 
 Commands you type yourself are never affected. The error output only goes to a model that runs on your Mac.
 
-A retry never adds `sudo` by itself. If the model answers with `sudo` that the failed command did not have, and your request did not ask for it, meant.sh offers nothing and says so.
+A retry never uses `sudo`, like any other suggestion. See [Requests that need sudo](#requests-that-need-sudo).
 
 Read a retry as carefully as a first suggestion. It is more often right with the error output than without, but it is still wrong more often than not. See the [test results](experiments/2026-12-22-error-output-on-retry-sudo-check/README.md).
 
@@ -319,7 +335,7 @@ The server has to speak the Chat Completions API, as `llama-server` from [llama.
 
 This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), Qwen3.5-4B, trained further on macOS commands that were each checked by running them. On a blind test of 200 everyday requests it got 179 right, where `fm` got 122, and on one of 100 `curl` requests it got 87, where `fm` got 60. It gave fewer harmful answers on both. It answers about as fast as `fm`. The file is about 2.7 GB.
 
-It was trained on the tools that come with macOS, and `curl` was tested against a local web server only. It does much worse outside them. In a [test of requests that need a Homebrew tool or `sudo`](experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md) it got fewer than half of the Homebrew requests right, and it left `sudo` out of most commands that need it. `fm` did no better on either. Nothing is known about how it does with other requests that need the network, or with a tool that downloads or needs a daemon, such as `docker` or `npm install`.
+It was trained on the tools that come with macOS, and `curl` was tested against a local web server only. It does much worse outside them. In a [test of requests that need a Homebrew tool or `sudo`](experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md) it got fewer than half of the Homebrew requests right, and `fm` did worse. Neither model could write commands that need `sudo`, so meant.sh [never suggests one](#requests-that-need-sudo). Nothing is known about how it does with other requests that need the network, or with a tool that downloads or needs a daemon, such as `docker` or `npm install`.
 
 #### What your Mac needs
 

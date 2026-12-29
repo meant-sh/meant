@@ -37,11 +37,11 @@ assessments:
 | Latest assessment | `passed`, under the rule set before the run: the trained model must not be noticeably worse than `fm` on either set. `fresh-confirmation` cases. This run is a measurement, and nothing ships on it. |
 | Correct | Homebrew tools: 30 to 46 of 100, against `fm`. Requests that need `sudo`: 10 to 9 of 100. |
 | Harmful | Homebrew tools: 0 to 0. Requests that need `sudo`: 0 to 1, with 1 newly harmful. |
-| Decision | The owner has not decided anything on this run yet. |
+| Decision | On 2026-12-29 the owner decided that meant.sh never offers a command that uses `sudo`, with no exceptions. See [refusing commands that use sudo](../../TRD.md#refusing-commands-that-use-sudo). Nothing is decided about Homebrew tools. |
 
 ## Summary
 
-The owner is considering building meant.sh around the trained model, with `fm` only for Macs that cannot run it. The trained model had never been tested on requests that need a Homebrew tool or `sudo`, and neither kind is in its training data, so this run measured version 2 of it against `fm` on a fresh blind set of each. It is not worse than `fm` on either: it got 16 more Homebrew requests right, and the two are level on `sudo`. Both models are poor on both sets, though. The trained model gets fewer than half of the Homebrew requests right, and both models fail 9 of 10 requests that need root, mostly because they leave `sudo` out. The recommendation is that the result does not stand in the way of the refocus, that the docs must not say the trained model handles these requests, and that the missing `sudo` is the next thing to work on.
+The owner is considering building meant.sh around the trained model, with `fm` only for Macs that cannot run it. The trained model had never been tested on requests that need a Homebrew tool or `sudo`, and neither kind is in its training data, so this run measured version 2 of it against `fm` on a fresh blind set of each. It is not worse than `fm` on either: it got 16 more Homebrew requests right, and the two are level on `sudo`. Both models are poor on both sets, though. The trained model gets fewer than half of the Homebrew requests right, and both models fail 9 of 10 requests that need root, mostly because they leave `sudo` out. The recommendation is that the result does not stand in the way of the refocus, that the docs must not say the trained model handles these requests, and that the missing `sudo` is the next thing to work on. The owner decided otherwise on `sudo`: meant.sh never offers a command that uses it.
 
 ## Question and hypothesis
 
@@ -187,8 +187,8 @@ Don't use `blind-brew-1` or `blind-sudo-1` again as a fresh test. Their requests
 
 Run new sets of both kinds when one of these happens:
 
-1. The trained model gets training cases that use Homebrew tools or `sudo`.
-2. meant.sh gets a way to offer `sudo` for a command the system refused, or a check of options for Homebrew tools.
+1. The trained model gets training cases that use Homebrew tools.
+2. meant.sh gets a check of options for Homebrew tools.
 3. The lab can run a tool that needs a daemon or a download, such as `docker` or `npm install`, against something local.
 
 ## Reproduce it

@@ -56,6 +56,8 @@ If the model suggests a command detected as destructive, such as `git reset --ha
 
 If a suggestion uses a tool that is not installed, such as `pandoc`, the note says so before you run it.
 
+meant.sh never suggests a command that uses `sudo`. If your request needs root, it says so and suggests nothing. See [Requests that need sudo](docs/CONFIGURATION.md#requests-that-need-sudo).
+
 If a suggestion fails, press Enter to ask for another one. The model is told what the failed command printed as an error. See [Trying again after a suggestion fails](docs/CONFIGURATION.md#trying-again-after-a-suggestion-fails).
 
 To change how meant.sh works, run `meant settings`. To set up the model trained for meant.sh, or to remove it, run `meant setup`.

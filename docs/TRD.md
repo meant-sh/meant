@@ -371,12 +371,32 @@ Collect it like this:
 
 `lib/suggest.pl` removes color codes and control characters from the text, keeps the last 8 lines of at most 300 characters each, and adds them to the retry text. It goes on standard input, never in process arguments. Never give it to a remote provider, because it is not masked.
 
-Two checks apply only to a retry:
+One check applies only to a retry:
 
 - A name from the request is not required again if the failed command used it and the error output mentions it. For "brew info about the meant.sh package", Homebrew answers `No available formula with the name "meant.sh". Did you mean meant?`. Requiring `meant.sh` again would bring the failed command back. See [Checking names](#checking-names).
-- A retry must not add `sudo` that the failed command did not have, unless the request mentions `sudo`, root, superuser or an admin. Errors such as "permission denied" tempt the model to add it. Ask once more, and if `sudo` is still there, offer nothing.
+
+Errors such as "permission denied" tempt the model to add `sudo` on a retry. Until Dec 29, 2026 a check stopped only that. Now [no answer may use `sudo`](#refusing-commands-that-use-sudo).
 
 Two experiments tested this on failed first answers from blind sets. See [error output on retry](experiments/2026-12-22-error-output-on-retry/README.md) and [the repeat with a sudo check](experiments/2026-12-22-error-output-on-retry-sudo-check/README.md). In the second, correct retries rose and harmful ones rose by one, from retries that added `brew install`. The owner chose to ship it with that known. A check for retries that do more than the request asked is still missing.
+
+## Refusing commands that use sudo
+
+Never offer a command that runs something as root. This has no exceptions, and it holds when the request itself says "sudo" or "as root".
+
+- `uses_sudo` in `lib/suggest.pl` finds `sudo` as a word of its own at the start of the command, or after a space, a quote or one of `;`, `&`, `|`, `(` and the backquote. It also finds `with administrator privileges`, which is how AppleScript asks for the admin password.
+- Apply it to every answer from a model, both the first and the one from a retry.
+- If the answer uses `sudo`, offer nothing and show the note in `$NO_SUDO`. Don't ask the model for a command without `sudo`. Across 12 blind sets, no model used `sudo` for a request that did not need root, so a command without it could not work.
+- A refused answer ends the search. Don't ask the next provider.
+- Leave commands the user typed alone, and typo fixes of them.
+
+The owner decided this on Dec 29, 2026, after a [test of 100 requests that need root](experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md#requests-that-need-sudo). The trained model got 9 right and `fm` got 10. With `sudo` put in front of every answer, 2 in 100 were harmful for each model.
+
+Two things are known to be missing:
+
+- A model usually leaves `sudo` out of a command that needs it. That command is offered, and the system refuses it. It can still change something first. In the test, one answer ran `chmod` on two files before its `mv` into `/usr/local/bin` was refused.
+- The check reads the command as text. It does not find root reached another way, such as `su`.
+
+`lib/cookbook.tsv` still has entries that use `sudo`. As examples they lead the model to answer with `sudo`, and that answer is refused with the note. Without them the model would write the same command without `sudo`, and the user would only see it fail.
 
 ## Supporting fm
 
