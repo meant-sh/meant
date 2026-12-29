@@ -25,9 +25,9 @@ zmodload -F zsh/stat b:zstat
 # version of meant.sh always downloads the same bytes, and the SHA-256 below
 # proves it. Change all four together.
 typeset -g _meant_model_repo=tuxracer/meant-sh-qwen3.5-4b-gguf
-typeset -g _meant_model_revision=29d6d33bc8f2d5a81800ff478c1b3c77a85f7418
-typeset -g _meant_model_filename=meant-qwen3.5-4b-q4_k_m.gguf
-typeset -g _meant_model_sha256=11b7431cc7a4da0552f75b2ad89108d1e43898a9bdf428fd4f79c5f68f1010fe
+typeset -g _meant_model_revision=9c9e9bb767d36a65fcccd58fa0174f3759fb89fd
+typeset -g _meant_model_filename=meant-qwen3.5-4b-v2-q4_k_m.gguf
+typeset -g _meant_model_sha256=461262cd238e6b951ba989aa52e66c736d25658ddb966d12a1a29c76503307ab
 typeset -gi _meant_model_bytes=2741249120
 
 # How the config file describes the model. See "The settings for a server" in
@@ -804,6 +804,8 @@ _meant_setup_turn_off() {
   if [[ ${1:-} == remove ]]; then
     _meant_setup_model_file
     /bin/rm -f -- "$REPLY" "$REPLY.part"
+    # Also the file of an earlier version of the model, if it was never updated.
+    _meant_setup_remove_older_models
     /bin/rmdir -- ${REPLY:h} 2>/dev/null
     _meant_setup_log_file
     /bin/rm -f -- "$REPLY"
@@ -811,6 +813,49 @@ _meant_setup_turn_off() {
   fi
   print
   _meant_setup_say 'Run "meant setup" to set it up again.' $quiet
+  print
+}
+
+# Delete the model files of earlier versions. Everything in the models folder
+# was put there by `meant setup`, so every other .gguf file in it is one.
+_meant_setup_remove_older_models() {
+  emulate -L zsh
+  local REPLY
+  _meant_setup_model_file
+  local current=$REPLY
+  # (N) gives nothing when no file matches, and (.) only plain files.
+  local -a older=( ${current:h}/*.gguf(N.) ${current:h}/*.gguf.part(N.) )
+  # ${older:#name} leaves the current file and its unfinished download out.
+  older=( ${${older:#$current}:#$current.part} )
+  (( $#older )) && /bin/rm -f -- "${older[@]}"
+  return 0
+}
+
+# Download the current version of the model and switch the server to it. The
+# older file keeps answering until the new one is downloaded and checked. Uses
+# the variables that _meant_setup_look filled in.
+_meant_setup_update() {
+  emulate -L zsh
+  local problem='' REPLY
+  local bold quiet accent good danger normal
+  _meant_setup_styles
+  print
+  # \e[?25l hides the cursor while the spinner draws, and \e[?25h shows it.
+  print -n '\e[?25l'
+  {
+    if _meant_setup_download; then
+      _meant_setup_stop_agent
+      _meant_setup_start_agent
+    fi
+  } always {
+    print -n '\e[?25h'
+  }
+  if [[ -n $problem ]]; then
+    _meant_setup_failed "$problem"
+    return 1
+  fi
+  _meant_setup_remove_older_models
+  _meant_setup_done 'Deleted the older model file'
   print
 }
 
@@ -832,8 +877,16 @@ _meant_setup_manage() {
     _meant_setup_log_file
     _meant_setup_say "● It is set up, but its server is not answering. Its log is ${REPLY/#$HOME/~}." $danger
   fi
+  # The file this version of meant.sh names is missing, so the server runs an
+  # earlier version of the model.
+  local -i can_update=0
+  if (( ! has_model )) && [[ -n $server ]]; then
+    can_update=1
+    print -r -- "  $accent●$normal A newer version of the model is out."
+  fi
   print
   print -r -- "    ${accent}Enter$normal  leave it as it is"
+  (( can_update )) && print -r -- "    ${accent}u$normal      update it     ${quiet}Download 2.7 GB, then delete the older file.$normal"
   (( ! answering )) && [[ -n $server ]] && print -r -- "    ${accent}s$normal      start its server again"
   print -r -- "    ${accent}o$normal      turn it off   ${quiet}Go back to fm. The download stays.$normal"
   print -r -- "    ${accent}r$normal      remove it     ${quiet}Also delete the 2.7 GB model file.$normal"
@@ -843,6 +896,7 @@ _meant_setup_manage() {
   case $key in
     (o) _meant_setup_turn_off ;;
     (r) _meant_setup_turn_off remove ;;
+    (u) (( can_update )) && { _meant_setup_update || return 1 } ;;
     (s)
       if (( answering )) || [[ -z $server ]]; then return 0; fi
       local problem=''

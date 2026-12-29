@@ -42,7 +42,7 @@ case ${0:t} in
     done ;;
   (shasum)
     if [[ -e $fake/bad-sha256 ]]; then print -r -- "0000 $argv[-1]"
-    else print -r -- "11b7431cc7a4da0552f75b2ad89108d1e43898a9bdf428fd4f79c5f68f1010fe  $argv[-1]"; fi ;;
+    else print -r -- "461262cd238e6b951ba989aa52e66c736d25658ddb966d12a1a29c76503307ab  $argv[-1]"; fi ;;
   (launchctl)
     case $1 in
       (bootstrap)

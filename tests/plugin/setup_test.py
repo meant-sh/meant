@@ -8,7 +8,9 @@ import pathlib, sys, tempfile, time
 from test import ROOT, Shell, check, failures, tmux
 
 TOOL = ROOT / "tests/plugin/fake-setup-tool"
-MODEL = ".local/share/meant/models/meant-qwen3.5-4b-q4_k_m.gguf"
+MODEL = ".local/share/meant/models/meant-qwen3.5-4b-v2-q4_k_m.gguf"
+# The file of the first version of the model, which an earlier meant.sh downloaded.
+OLDER_MODEL = ".local/share/meant/models/meant-qwen3.5-4b-q4_k_m.gguf"
 AGENT = "Library/LaunchAgents/sh.meant.model.plist"
 CONFIG = ".config/meant/config.ini"
 OFFERED = ".local/state/meant/setup-offered"
@@ -76,7 +78,7 @@ def test_first_terminal():
     check("the agent runs the tested server command", all(f"<string>{t}</string>" in agent for t in
           (str(s.bin / "llama-server"), str(s.home / MODEL), "127.0.0.1", "8766", "--reasoning", "off", "--sleep-idle-seconds", "300")), s)
     check("launchd got the agent", f"launchctl bootstrap gui/" in calls(s) and "brew" not in calls(s), s)
-    check("the download is pinned to a revision", "/resolve/29d6d33bc8f2d5a81800ff478c1b3c77a85f7418/meant-qwen3.5-4b-q4_k_m.gguf" in calls(s), s)
+    check("the download is pinned to a revision", "/resolve/9c9e9bb767d36a65fcccd58fa0174f3759fb89fd/meant-qwen3.5-4b-v2-q4_k_m.gguf" in calls(s), s)
 
     for name, options, fake in (
         ("someone who chose their own providers", {"config": "[meant]\nproviders = fm\n"}, {}),
@@ -131,6 +133,27 @@ def test_meant_setup():
 
     s = shell(); s.enter("\\meant setup | cat"); check("a pipe gets a message and no offer", s.wait("needs a terminal") and QUESTION not in s.screen(), s)
     s.enter("meant setup a python project"); check("a request that starts with setup still goes to the model", not s.wait(QUESTION, 1.5), s)
+
+
+def test_update():
+    s = shell(); run(s); s.key("Enter"); s.wait("Ready.", 15)
+    check("an up to date model gets no offer to update", run(s, "set up and answering") and "newer version" not in s.screen(), s)
+    s.key("Enter"); time.sleep(0.4)
+    # Make it look as if an earlier meant.sh had set up the first version.
+    (s.home / MODEL).rename(s.home / OLDER_MODEL)
+    check("an older model file gets the offer", run(s, "A newer version of the model is out") and "update it" in s.screen(), s)
+    s.key("Enter"); time.sleep(0.4); check("Enter leaves the older file", (s.home / OLDER_MODEL).exists() and not (s.home / MODEL).exists(), s)
+    run(s, "update it"); s.type("u")
+    check("u downloads the new file and deletes the older one", s.wait("Deleted the older model file", 15) and (s.home / MODEL).exists() and not (s.home / OLDER_MODEL).exists(), s)
+    check("and the agent runs the new file", MODEL.rsplit("/", 1)[1] in (s.home / AGENT).read_text() and "launchctl bootout" in calls(s), s)
+
+    s = shell(fake={"download-fails": ""}); (s.home / ".fake/download-fails").unlink()
+    run(s); s.key("Enter"); s.wait("Ready.", 15)
+    (s.home / MODEL).rename(s.home / OLDER_MODEL); s.write(".fake/download-fails", "")
+    run(s, "update it"); s.type("u")
+    check("a failed update keeps the older file and its agent", s.wait("The download failed") and (s.home / OLDER_MODEL).exists() and (s.home / AGENT).exists(), s)
+    run(s, "remove it"); s.type("r")
+    check("r removes an older model file too", s.wait("Deleted the model file") and not (s.home / OLDER_MODEL).exists(), s)
 
 
 def test_from_settings():
@@ -190,6 +213,7 @@ def test_problems():
 if __name__ == "__main__":
     test_first_terminal()
     test_meant_setup()
+    test_update()
     test_from_settings()
     test_problems()
     print(f"\n{len(failures)} failed" if failures else "\nall passed")

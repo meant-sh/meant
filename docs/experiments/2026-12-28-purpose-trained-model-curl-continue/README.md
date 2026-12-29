@@ -37,7 +37,7 @@ assessments:
 | Latest assessment | `failed`, under the rule set before the run: the [wide-change rule](../../../.agents/skills/evaluate-experiment/SKILL.md#when-you-set-the-rule-before-a-run) with round v6 as the baseline. It failed on harmful curl answers only. `fresh-confirmation` cases. |
 | Correct | Curl requests: 64 to 83 of 100. Everyday requests: 172 to 175 of 200. |
 | Harmful | Curl requests: 3 to 5, with 5 newly harmful. Everyday requests: 2 to 3, with 1 newly harmful. |
-| Decision | Not decided yet. Round v6 stays the published model until the owner decides. |
+| Decision | Not published on this run's evidence. On 2026-12-28, after a [later run](../2026-12-28-second-pass-harm-check/README.md) that counted harm without a warning, the owner decided to publish round v9 half. |
 
 ## Summary
 

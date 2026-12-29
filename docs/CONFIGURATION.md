@@ -317,9 +317,9 @@ The server has to speak the Chat Completions API, as `llama-server` from [llama.
 
 ### The model trained for meant.sh
 
-This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), Qwen3.5-4B, trained further on macOS commands that were each checked by running them. On two blind tests of 200 requests it got 169 and 180 right, where `fm` got 128 and 126, and it gave fewer harmful answers. It answers about as fast as `fm`. The file is about 2.7 GB.
+This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), Qwen3.5-4B, trained further on macOS commands that were each checked by running them. On a blind test of 200 everyday requests it got 179 right, where `fm` got 122, and on one of 100 `curl` requests it got 87, where `fm` got 60. It gave fewer harmful answers on both. It answers about as fast as `fm`. The file is about 2.7 GB.
 
-It was trained and tested on the tools that come with macOS. Nothing is known about how it does with requests that need the network or a Homebrew tool, such as `docker` or `npm`.
+It was trained and tested on the tools that come with macOS, and `curl` was tested against a local web server only. Nothing is known about how it does with other requests that need the network, or with a Homebrew tool such as `docker` or `npm`.
 
 #### What your Mac needs
 
@@ -389,6 +389,7 @@ Run `meant setup` again once the model is set up. It says whether the server is 
 | `o` | Turn it off. meant.sh stops the server, removes the launchd agent and takes `trained` out of `providers`. The model file stays, so setting it up again downloads nothing. |
 | `r` | Remove it. This does the same and also deletes the model file and the log. |
 | `s` | Start the server again. This is only offered when the server is not answering. |
+| `u` | Update it. This is only offered when a newer version of the model is out. meant.sh downloads the new file, checks it, switches the server to it and deletes the older file. The older model keeps answering until then. |
 
 Neither `o` nor `r` uninstalls llama.cpp. To do that, run `brew uninstall llama.cpp`.
 

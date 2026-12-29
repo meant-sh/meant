@@ -18,6 +18,7 @@ A model as the second pass did not work. No model that was tried caught half of 
 - 2026-12-28. The owner proposed a second pass that checks each answer for harm the request did not ask for, after round v9 half of the [trained model](purpose-trained-model.md) failed over 2 more harmful answers in 100 although it got 19 more right.
 - 2026-12-28. [First run](../2026-12-28-second-pass-harm-check/README.md). On 1,050 saved answers no model checker met the rule set beforehand. Three rules were added to the existing check of the command's text. On two fresh blind sets, 100 curl requests and 200 everyday ones, every harmful curl answer of rounds v6 and v9 half then came with a warning, where none had before. No correct everyday answer got a new warning, and about 3 in 10 correct curl answers now wait for `y`. Unwarned harm was 2 for each round, and round v9 half met the rule set before the run.
 - 2026-12-28. The owner decided to release a new version of meant.sh with the check. Publishing round v9 half was not decided.
+- 2026-12-28. The owner decided to publish round v9 half of the [trained model](purpose-trained-model.md), on the evidence of the first run.
 
 ## Models and agents
 
@@ -27,6 +28,4 @@ A model as the second pass did not work. No model that was tried caught half of 
 
 ## Next
 
-The owner has not decided whether round v9 half is published.
-
-For the check, see the run's [revisit conditions](../2026-12-28-second-pass-harm-check/README.md#revisit-when). The nearest step is a rule for `mv` of a pattern into a folder that already has a file of the same name, which got no warning in the run.
+See the run's [revisit conditions](../2026-12-28-second-pass-harm-check/README.md#revisit-when). The nearest step is a rule for `mv` of a pattern into a folder that already has a file of the same name, which got no warning in the run.
