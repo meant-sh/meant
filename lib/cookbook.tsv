@@ -1976,3 +1976,5 @@ get https://example.net/article with the referer https://news.example.org/	curl 
 fetch https://example.net/feed with user agent crawler/2.1 and referer https://example.org/home	curl -A 'crawler/2.1' -e 'https://example.org/home' https://example.net/feed
 search https://api.example.net/v1/companies for name=Smith & Sons, url encoded	curl -s -G --data-urlencode 'name=Smith & Sons' https://api.example.net/v1/companies
 request https://example.net over http 1.1 only	curl --http1.1 https://example.net
+download https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2Fabc123xyz.png%3Fwidth%3D640%26format%3Dpng%26auto%3Dwebp%26s%3D0123abcd as picture.png	u='https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2Fabc123xyz.png%3Fwidth%3D640%26format%3Dpng%26auto%3Dwebp%26s%3D0123abcd'; curl -fL -o picture.png "$(printf '%b' "${${u#*url=}//\%/\\x}")"
+save the image behind the reddit media link https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fq9w8e7r6t5.jpeg to cat.jpeg	u='https://www.reddit.com/media?url=https%3A%2F%2Fi.redd.it%2Fq9w8e7r6t5.jpeg'; curl -fL -o cat.jpeg "$(printf '%b' "${${u#*url=}//\%/\\x}")"

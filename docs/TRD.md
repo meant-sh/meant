@@ -505,6 +505,8 @@ The cookbook has 15 entries for questions about dates, such as "what year is it 
 
 The cookbook has 12 entries for `curl` requests the trained model got wrong on a blind set of 50 common ones. Examples are a cookie file that is read and written back, a referer, and HTTP 1.1 only. On a second blind set of 50, the trained model was right 40 times without them and 43 times with them. Harmful answers went from 1 to 0. It still gets a download that keeps the remote file name wrong, even when an example in the prompt shows `-O`.
 
+The cookbook has 2 entries for Reddit's media viewer links, such as `https://www.reddit.com/media?url=...`. That address returns a web page, and the picture is at the address inside `url=`, so the entries take that part out and decode it in the shell. Nobody scored them on a blind set. Tried by hand, `fm` copied the form for a request worded like an entry and not for a reworded one, and the trained model ignored the entries both times and downloaded the viewer page.
+
 Use a tool that comes with macOS when one can do the job. `sips`, `avconvert`, `afconvert` and `textutil` handle most file conversions. For the rest, use a tool from Homebrew:
 
 - `ffmpeg` to read AVI, MKV, WebM, WMV and FLV, and to write WebM, MP3 and video GIFs.
