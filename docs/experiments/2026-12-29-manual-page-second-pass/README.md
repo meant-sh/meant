@@ -128,7 +128,7 @@ none
 
 ## What we learned
 
-The second question fixed the three answers whose tool has a short manual: `pngquant`, `shellcheck` and `fd`. It fixed none of the eight for `ffmpeg`, `ffprobe`, `pandoc`, `exiftool`, `node`, `gawk`, `pdfinfo` and `gpg`. Their manuals run from 5,000 to 300,000 characters, and the part that fits rarely holds the answer. The model swapped one invented option for another, such as `-o` for `-output_file`.
+The second question fixed the three answers whose tool has a short manual: `pngquant`, `shellcheck` and `fd`. It fixed none of the other nine: three for `ffmpeg` and one each for `ffprobe`, `exiftool`, `node`, `gawk`, `pdfinfo` and `gpg`. Most of those manuals are far longer than the part that fits, up to 164,000 characters for `ffmpeg`, and that part rarely holds the answer. The model swapped one invented option for another, such as `-o` for `-output_file`.
 
 Asking again when nothing was flagged did not pay. The model rewrote right answers into wrong ones about as often as it fixed wrong ones. Asking with the manual of a tool that the request only names was worse, because words such as "rename" and "tree" are also tools.
 
