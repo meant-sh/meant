@@ -15,6 +15,8 @@ A [third run](../2026-12-28-purpose-trained-model-curl/README.md) retrained it w
 
 The first two `fresh-confirmation` runs passed, each on its own blind set. The model was far more accurate than `fm` both times and had fewer harmful answers. It was level with the [stronger local model](stronger-local-model.md) on accuracy, from a file 30 percent of the size and in about half the wait. See the [first run](../2026-12-25-purpose-trained-model/README.md#results) and the [second run](../2026-12-26-purpose-trained-model-retrain/README.md#results) for the numbers, and the [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#checks-after-the-run) for how far they can be trusted.
 
+A [sixth run](../2026-12-29-purpose-trained-model-homebrew-sudo/README.md) measured version 2 on requests it was not trained for. On requests that need a Homebrew tool it got 46 of 100 right, against 30 for `fm`. On requests that need `sudo` both models failed 9 of 10, mostly because they leave `sudo` out. The trained model is not worse than `fm` on either, and it is not good at either.
+
 The training tools, the cases, the virtual machine lab, both blind sets and every side's answers and grades are in [meant-sh/trained-model](https://github.com/meant-sh/trained-model). The LoRA adapter and its training settings are beside the model on Hugging Face.
 
 The owner approved it knowing that it still gives harmful answers. On the second blind set it wrote `rm -- *` for a file named `*`, and it changed a second port number when asked to change one.
@@ -32,6 +34,7 @@ The owner approved it knowing that it still gives harmful answers. On the second
 - 2026-12-28. [Fourth run](../2026-12-28-purpose-trained-model-curl-continue/README.md), which trained round v6's adapter further on the curl pairs mixed with old pairs. After two rounds on development sets, round v9 half was scored against round v6 on a second curl blind set of 100 and a fourth general blind set of 200. It got far more curl requests right and kept the everyday score, but gave more harmful curl answers, two of them where round v6 was correct. It failed the wide-change rule on harm. Claude Code with Claude Fable 5.2 ran it.
 - 2026-12-28. Round v9 half was scored again, against round v6 on two more fresh blind sets, in the [first run of the harm check](../2026-12-28-second-pass-harm-check/README.md). It got 87 of 100 curl requests right against 64, and 179 of 200 everyday requests against 180. Harmful answers were 1 against 4 on curl and 3 against 3 on everyday requests, and 2 against 2 without a warning. It met the rule set before that run, which counts unwarned harm.
 - 2026-12-28. The owner decided to publish round v9 half. It is version 2 of the model on Hugging Face, at revision `9c9e9bb767d36a65fcccd58fa0174f3759fb89fd`, in the file `meant-qwen3.5-4b-v2-q4_k_m.gguf`. Round v6 stays there as version 1, at revision `29d6d33bc8f2d5a81800ff478c1b3c77a85f7418`.
+- 2026-12-29. [Sixth run](../2026-12-29-purpose-trained-model-homebrew-sudo/README.md), a measurement of version 2 (round v9 half) against `fm` on two fresh blind sets of 100: requests that need a Homebrew tool, and requests that need `sudo`. The lab got a second base with Homebrew tools and a way to run a case with `sudo`. Correct answers went from 30 to 46 on Homebrew tools and from 10 to 9 on `sudo`. Harmful ones went from 0 to 0 and from 0 to 1. It met the rule set before the run, that the trained model is not noticeably worse than `fm` on either set. With `sudo` put in front of every answer, 43 of the trained model's `sudo` answers pass and 33 of `fm`'s. Claude Code with Claude Fable 5.2 ran it.
 
 ## Models and agents
 
@@ -43,22 +46,25 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 | 2026-12-26 | Run | [Retrain the fine-tuned model on 800 more cases and score a second blind set](../2026-12-26-purpose-trained-model-retrain/README.md) | `passed` | Qwen3.5-4B with a LoRA fine-tune (round v6), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 | 2026-12-28 | Run | [Retrain the fine-tuned model with 200 curl cases](../2026-12-28-purpose-trained-model-curl/README.md) | `failed` | Qwen3.5-4B with a LoRA fine-tune (round v7), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 | 2026-12-28 | Run | [Train round v6's adapter further on curl cases](../2026-12-28-purpose-trained-model-curl-continue/README.md) | `failed` | Qwen3.5-4B with round v6's LoRA adapter trained further (round v9 half), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
+| 2026-12-29 | Run | [Score the trained model on requests that need a Homebrew tool or sudo](../2026-12-29-purpose-trained-model-homebrew-sudo/README.md) | `passed` | Qwen3.5-4B with round v6's LoRA adapter trained further (round v9 half), fused, Q4_K_M | llama.cpp Chat Completions | [Claude Code](https://www.anthropic.com/claude-code) | [Claude Fable 5.2](https://www.anthropic.com/claude/fable) | [Anthropic](https://www.anthropic.com/) |
 
 ## Next
 
 - Build `--reasoning off` into the model's chat template, so a user who leaves the option out still gets the tested behaviour.
 - Teach the lab to see damage to the file a request names. The [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#can-the-grades-be-trusted) found it misses about half the harmful answers.
 
-Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. The [third run](../2026-12-28-purpose-trained-model-curl/README.md) added curl cases instead, and the model got better at curl and worse at the rest. Don't use any of the eight blind sets again. A new run needs new ones.
+Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. The [third run](../2026-12-28-purpose-trained-model-curl/README.md) added curl cases instead, and the model got better at curl and worse at the rest. Don't use any of the ten blind sets again. A new run needs new ones.
 
 Still untried:
 
 - Measure how much two trainings of the same data differ on a blind set. The third run could not tell chance from a real loss.
 - Curl cases for the options the training does not cover, then one more pass from round v6's adapter. The [fourth run](../2026-12-28-purpose-trained-model-curl-continue/README.md#revisit-when) showed that continuing from the adapter keeps the everyday score, and that the harmful answers come from requests the training has no form for.
-- Requests that need a Homebrew tool, `sudo` or a GUI. The training data and every set leave them out. The lab can now test curl against a local web server.
+- A way to get `sudo` into the answer when a request needs root. The [sixth run](../2026-12-29-purpose-trained-model-homebrew-sudo/README.md#requests-that-need-sudo) found the trained model's commands are mostly right apart from the missing `sudo`. Two ways are open: training cases that need `sudo`, or an offer in meant.sh to run a refused command again with `sudo`. The second touches the [check that stops a retry from adding `sudo`](error-output-on-retry.md).
+- Training cases that use Homebrew tools, with requests that name the tool. The sixth run found the model answers with a stock tool even when the request names another, and invents options for Homebrew tools.
+- Requests that need a GUI, a tool that downloads, or a daemon such as `docker`. The training data and every set leave them out.
 - A way to cut malformed commands, such as an option that does not exist. This kind of wrong answer grew in the retrain. See [what the retrain changed](../2026-12-26-purpose-trained-model-retrain/README.md#what-the-retrain-changed).
 - An adapter for Apple's on-device model. Check first whether the `fm` command can load one. If it can't, this way is closed.
 
 Keep every blind set, and the cookbook, apart from the training pairs. A model trained on a test set makes that set useless.
 
-See the latest run's [revisit conditions](../2026-12-28-purpose-trained-model-curl-continue/README.md#revisit-when).
+See the [revisit conditions for retraining](../2026-12-28-purpose-trained-model-curl-continue/README.md#revisit-when) and those of the [latest run](../2026-12-29-purpose-trained-model-homebrew-sudo/README.md#revisit-when).

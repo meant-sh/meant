@@ -319,7 +319,7 @@ The server has to speak the Chat Completions API, as `llama-server` from [llama.
 
 This is [a small open model](https://huggingface.co/tuxracer/meant-sh-qwen3.5-4b-gguf), Qwen3.5-4B, trained further on macOS commands that were each checked by running them. On a blind test of 200 everyday requests it got 179 right, where `fm` got 122, and on one of 100 `curl` requests it got 87, where `fm` got 60. It gave fewer harmful answers on both. It answers about as fast as `fm`. The file is about 2.7 GB.
 
-It was trained and tested on the tools that come with macOS, and `curl` was tested against a local web server only. Nothing is known about how it does with other requests that need the network, or with a Homebrew tool such as `docker` or `npm`.
+It was trained on the tools that come with macOS, and `curl` was tested against a local web server only. It does much worse outside them. In a [test of requests that need a Homebrew tool or `sudo`](experiments/2026-12-29-purpose-trained-model-homebrew-sudo/README.md) it got fewer than half of the Homebrew requests right, and it left `sudo` out of most commands that need it. `fm` did no better on either. Nothing is known about how it does with other requests that need the network, or with a tool that downloads or needs a daemon, such as `docker` or `npm install`.
 
 #### What your Mac needs
 
