@@ -266,6 +266,16 @@ The check gives every suggestion one of three results:
 | Detected as destructive | `rm`, `git reset --hard`, `dd`, `mkfs`, `find -delete`, `git push --force` | `y`, unless you change the setting below |
 | Not sure | `npm run clean`, `./deploy.sh`, anything meant.sh doesn't recognize | Enter, with a note such as "may change things". If your request seemed to ask for something to be deleted, `y`. |
 
+A command that replaces a file is detected as destructive. That includes `curl -O` when a file with the name from the URL is already in the folder, and a loop that renames files when one of the new names is taken.
+
+A command from a model that sends a request which can change something on a server also needs `y`, because a sent request can't be taken back. This covers `curl` with `-d`, `-F`, `-T`, `--json` or a method such as `POST`, `PUT` or `PATCH`. A `DELETE` request is detected as destructive. With `destructive = allow` in `[fm]`, Enter runs these too.
+
+```text
+$ curl -d status=done https://example.com/hook
+  🛑 Can't be undone: sends a request that can change something on a server. Type y to run, Esc to cancel
+  was: tell the build hook we are done
+```
+
 See [how the check works](TRD.md#checking-for-destructive-commands).
 
 Set `destructive` in the config file. It only affects commands that were detected, so even `block` can let a destructive command through.

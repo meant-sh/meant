@@ -4,12 +4,15 @@
 # the result as a guarantee. See "Checking for destructive commands" in
 # docs/TRD.md.
 #
-# _meant_check_command sets three variables:
+# _meant_check_command sets four variables:
 #   _meant_level    readonly, unsure, or destructive
 #   _meant_reason   a few words for the note, such as "deletes files"
 #   _meant_missing  the commands in it that are not installed, such as tree
+#   _meant_confirm_reason  why a command that is not detected as destructive
+#                   should still wait for y, such as "sends a request that can
+#                   change something on a server". Empty if there is no reason.
 
-typeset -g _meant_level _meant_reason
+typeset -g _meant_level _meant_reason _meant_confirm_reason
 typeset -ga _meant_missing
 
 # 0 once the text holds something this file can't follow. Words found in such
@@ -60,7 +63,7 @@ typeset -g _meant_deleting_code='*(unlink|rmtree|rmdir|rmSync|remove|delete|trun
 
 _meant_check_command() {
   emulate -L zsh
-  _meant_level=readonly _meant_reason=''
+  _meant_level=readonly _meant_reason='' _meant_confirm_reason=''
   _meant_missing=() _meant_can_name_missing=1 _meant_runs_elsewhere=0
   # Aliases already expanded, so that `alias ls="ls -G"` does not loop.
   local -a expanded_aliases
@@ -104,12 +107,24 @@ _meant_raise() {
   fi
 }
 
+# Record why the command should wait for y even if it is not detected as
+# destructive. The first reason found is kept.
+_meant_require_y() {
+  emulate -L zsh
+  [[ -n $_meant_confirm_reason ]] || _meant_confirm_reason=$1
+}
+
 # Check every command in a piece of shell text.
 _meant_check_text() {
   emulate -L zsh
   setopt extended_glob
   local text=$1 token
   local -i depth=$2 i
+  # The variable and the words of the `for` loop being read, such as f and
+  # *.txt in `for f in *.txt`. _meant_check_copy uses them to work out the new
+  # names a loop gives to files.
+  local loop_name=''
+  local -a loop_words=()
   if (( depth > _meant_max_depth )); then
     _meant_too_complex
     return
@@ -143,8 +158,18 @@ _meant_check_text() {
     # Keywords only count where a command could start.
     if (( $#words == 0 )); then
       case $token in
-        (if|then|elif|else|fi|while|until|do|done|'{'|'}'|'!'|time) continue ;;
-        (for|select) while (( i < $#tokens )) && [[ $tokens[i+1] != (do|'{') ]]; do (( i++ )); done; continue ;;
+        (done) loop_name='' loop_words=(); continue ;;
+        (if|then|elif|else|fi|while|until|do|'{'|'}'|'!'|time) continue ;;
+        (for|select)
+          loop_name='' loop_words=()
+          # Only the plain form `for name in words` is followed.
+          if [[ $token == for && $tokens[i+1] == [[:alpha:]_][[:alnum:]_]# && $tokens[i+2] == in ]]; then
+            loop_name=$tokens[i+1]
+            (( i += 2 ))
+            while (( i < $#tokens )) && [[ $tokens[i+1] != (';'|do|'{') ]]; do (( i++ )); loop_words+=("$tokens[i]"); done
+          fi
+          while (( i < $#tokens )) && [[ $tokens[i+1] != (do|'{') ]]; do (( i++ )); done
+          continue ;;
         ('[[') while (( i <= $#tokens )) && [[ $tokens[i] != ']]' ]]; do (( i++ )); done; continue ;;
         (case|function|repeat|foreach|coproc) _meant_too_complex ;;
       esac
@@ -293,7 +318,12 @@ _meant_check_simple() {
     (tar) (( ${args[(I)--remove-files]} )) && _meant_raise destructive 'deletes files'
       [[ $args[1] == (-|)[[:alpha:]]#t* ]] || _meant_raise unsure 'may change files' ;;
     (unzip) [[ $args[1] == -[[:alpha:]]#[lt]* ]] || _meant_raise unsure 'may change files' ;;
-    (curl) _meant_check_curl; _meant_check_output_option ;;
+    (curl) _meant_check_curl ;;
+    (wget)
+      if (( ${args[(I)--(post-data|post-file|body-data|body-file|method)(|=*)]} )); then
+        _meant_require_y 'sends a request that can change something on a server'
+      fi
+      _meant_raise unsure 'sends data or saves a file' ;;
     (perl|python|python3|ruby|node|osascript|php) _meant_check_program ;;
     (parallel|busybox) _meant_check_wrapped '-j' "${raw_args[@]}"; _meant_raise unsure 'may change things' ;;
     (mkdir|touch) _meant_raise unsure 'creates files or folders' ;;
@@ -439,11 +469,85 @@ _meant_check_copy() {
   emulate -L zsh
   setopt extended_glob
   local target=${args[-1]/#\~\//$HOME/}
-  if (( ${args[(I)(-[[:alpha:]]#[ni]*|--no-clobber|--interactive)]} == 0 )) && [[ -f $target ]]; then
+  if (( ${args[(I)(-[[:alpha:]]#[ni]*|--no-clobber|--interactive)]} )); then
+    _meant_raise unsure 'can overwrite files'
+  elif [[ -f $target ]]; then
     _meant_raise destructive "overwrites ${target:t}"
+  elif _meant_loop_overwrites; then
+    _meant_raise destructive "overwrites ${REPLY:t}"
   else
     _meant_raise unsure 'can overwrite files'
   fi
+}
+
+# The most files of a loop to work out new names for. More would hold up the
+# prompt.
+typeset -gi _meant_max_loop_files=500
+
+# True if mv or cp inside a `for` loop would give a file a name that another
+# file already has, as in `for f in *.txt; do mv "$f" "${f%.txt}.md"; done` when
+# notes.md exists. Sets REPLY to that name. This only follows the plain form,
+# where the loop's words are names or simple patterns, the file to move is the
+# loop variable, and the new name is built from that variable alone.
+_meant_loop_overwrites() {
+  emulate -L zsh
+  setopt extended_glob
+  [[ -n $loop_name && $loop_name != _meant_* ]] || return 1
+  # A variable that zsh gives its own meaning, such as path or status, can't
+  # stand in for a file name.
+  [[ ${parameters[$loop_name]} == *special* ]] && return 1
+
+  # Leave out options and --, which should leave the old and the new name.
+  local -a _meant_names=("${(@)raw_args:#-*}")
+  (( $#_meant_names == 2 )) || return 1
+  local _meant_from=${${_meant_names[1]#\"}%\"} _meant_to=${${_meant_names[2]#\"}%\"}
+  [[ $_meant_from == ('$'$loop_name|'${'$loop_name'}') ]] || return 1
+
+  # The new name is worked out by expanding its text, so nothing in it may run
+  # a command. Refuse $(...), backticks, quotes, and option flags such as
+  # ${(e)f}. Then take out every use of the loop variable. Any $ still left
+  # belongs to something else, and that is refused too.
+  [[ $_meant_to == *('$('|'`'|'${('|\'|\"|'$[')* ]] && return 1
+  local _meant_rest=${_meant_to//'${'$loop_name/}
+  _meant_rest=${_meant_rest//'$'$loop_name/}
+  [[ $_meant_rest == *'$'* ]] && return 1
+
+  # Find the files the loop goes through.
+  local -a _meant_files=() _meant_found
+  local _meant_word
+  for _meant_word in "${loop_words[@]}"; do
+    # (.) and (N) after a pattern only pick plain files or allow no match.
+    _meant_word=${_meant_word%'('[.N]##')'}
+    # Only letters, digits, simple pattern characters and escaped spaces. This
+    # leaves out variables, quotes and code inside a pattern.
+    [[ $_meant_word == ([[:alnum:]_.,*?/-]|'['|']'|'\ ')## ]] || return 1
+    # An escaped space is a plain space once the text is used as a pattern below.
+    _meant_word=${_meant_word//'\ '/ }
+    # ${~name} lets the text work as a pattern. (N) gives nothing if no file matches.
+    _meant_found=(${~_meant_word}(N))
+    _meant_files+=("${_meant_found[@]}")
+    (( $#_meant_files > _meant_max_loop_files )) && return 1
+  done
+
+  # (e) expands the variables in the text of the new name, for one file at a time.
+  local -A _meant_taken=()
+  local _meant_file _meant_new
+  for _meant_file in "${_meant_files[@]}"; do
+    local $loop_name=$_meant_file
+    _meant_new=${(e)_meant_to}
+    [[ -n $_meant_new && $_meant_new != $_meant_file ]] || continue
+    # A name that ends in / or is a folder means "move into it", which this
+    # does not follow.
+    [[ $_meant_new == */ || -d $_meant_new ]] && continue
+    # -ef is true for two names of one file, as when only upper and lower case
+    # differ on a Mac. Renaming to such a name replaces nothing.
+    if [[ -f $_meant_new && ! $_meant_new -ef $_meant_file ]] || (( $+_meant_taken[$_meant_new] )); then
+      REPLY=$_meant_new
+      return 0
+    fi
+    _meant_taken[$_meant_new]=1
+  done
+  return 1
 }
 
 # Options that leave the image's contents alone, so they are safe without --out.
@@ -501,14 +605,98 @@ _meant_check_sips_folder() {
   done
 }
 
+# The one-letter curl options that take a value, such as -o name. In a group
+# such as -sSo, the value follows the last letter.
+typeset -g _meant_curl_value_letters='AbcCdDeEFHKmoPQrtTuUwxXyYz'
+
+# The long curl options that take a value and matter least here. The value must
+# be skipped so that it is not read as a URL.
+typeset -g _meant_curl_value_options='--header|--user|--user-agent|--referer|--cookie|--cookie-jar|--write-out|--proxy|--proxy-user|--max-time|--connect-timeout|--retry|--retry-delay|--retry-max-time|--range|--cacert|--cert|--key|--limit-rate|--resolve|--config|--dump-header|--max-redirs|--interface|--oauth2-bearer|--time-cond|--max-filesize|--speed-limit|--speed-time|--aws-sigv4|--unix-socket|--connect-to|--proto|--stderr|--trace|--trace-ascii|--netrc-file|--variable|--rate|--quote'
+
+# curl can replace a file it saves to, and can ask a server to change or delete
+# something.
 _meant_check_curl() {
   emulate -L zsh
-  local all=" ${(j: :)args} "
-  if [[ ${(U)all} == *' -X'(' '|)DELETE' '* || ${(U)all} == *' --REQUEST'(' '|'=')DELETE' '* ]]; then
+  setopt extended_glob
+  # Filled in by _meant_note_curl_option.
+  local -a outputs=() urls=()
+  local method='' output_folder=''
+  local -i sends=0 as_query=0 remote_names=0 server_names=0 resumes=0 keeps=0
+
+  local word option value letters
+  local -i i
+  for (( i = 1; i <= $#args; i++ )); do
+    word=$args[i]
+    if [[ $word == --?* ]]; then
+      option=${word%%=*} value=''
+      if [[ $word == *=* ]]; then value=${word#*=}
+      elif [[ $option == (--output|--output-dir|--request|--url|--continue-at|--json|--data|--data-*|--form|--form-string|--upload-file|${~_meant_curl_value_options}) ]]; then
+        (( i++ )); value=$args[i]
+      fi
+      _meant_note_curl_option
+    elif [[ $word == -?* ]]; then
+      # A group of one-letter options, such as -fLo.
+      letters=${word#-}
+      while [[ -n $letters ]]; do
+        option=-$letters[1] value='' letters=$letters[2,-1]
+        if [[ $_meant_curl_value_letters == *$option[2]* ]]; then
+          # The value is the rest of the word, as in -XPOST, or the next word.
+          if [[ -n $letters ]]; then value=$letters; else (( i++ )); value=$args[i]; fi
+          letters=''
+        fi
+        _meant_note_curl_option
+      done
+    else
+      urls+=("$word")
+    fi
+  done
+
+  if [[ $method == DELETE ]]; then
     _meant_raise destructive 'asks a server to delete something'
-  elif [[ $all == *' '(-X|-d|-F|-T|-o|-O|--data|--request|--form|--upload|--output|--remote-name)* || $all == *' -'[[:alpha:]]#[oO]* ]]; then
-    _meant_raise unsure 'sends data or saves a file'
+  elif [[ -n $method && $method != (GET|HEAD|OPTIONS) ]] || (( sends && ! as_query )); then
+    _meant_require_y 'sends a request that can change something on a server'
+    _meant_raise unsure 'sends data'
   fi
+
+  (( $#outputs || remote_names )) || return
+  _meant_raise unsure 'saves a file'
+  # --no-clobber keeps an existing file. With -C curl adds to the file, and
+  # with -J the server picks the name.
+  (( keeps || resumes )) && return
+  [[ -n $output_folder ]] && output_folder+=/
+  local name rest
+  for name in "${outputs[@]}"; do
+    [[ $name == - ]] || _meant_check_overwrite "$output_folder$name"
+  done
+  (( remote_names && ! server_names )) || return
+  # -O saves under the last part of the URL's path, without ?query or #part.
+  # Which URL each -O belongs to is not always clear, so check every URL.
+  for word in "${urls[@]}"; do
+    rest=${word#*://}
+    [[ $rest == */* ]] || continue
+    name=${${rest%%[?\#]*}:t}
+    [[ -n $name ]] && _meant_check_overwrite "$output_folder$name"
+  done
+}
+
+# Record one curl option and its value. Reads option and value, and changes
+# the variables of _meant_check_curl.
+_meant_note_curl_option() {
+  emulate -L zsh
+  case $option in
+    (-o|--output) outputs+=("$value") ;;
+    (-O|--remote-name|--remote-name-all) remote_names=1 ;;
+    (-J|--remote-header-name) server_names=1 ;;
+    (-C|--continue-at) resumes=1 ;;
+    (--no-clobber) keeps=1 ;;
+    (--output-dir) output_folder=$value ;;
+    (--url) urls+=("$value") ;;
+    # (U) makes the method upper case, so that -X post counts as POST.
+    (-X|--request) method=${(U)value} ;;
+    (-d|--data|--data-*|--json|-F|--form|--form-string|-T|--upload-file) sends=1 ;;
+    # -G puts the data in the URL of a GET request.
+    (-G|--get) as_query=1 ;;
+  esac
 }
 
 _meant_check_docker() {

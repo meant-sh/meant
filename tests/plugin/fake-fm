@@ -46,6 +46,7 @@ case $request in
   (*wipe*logs*) print 'rm -f *.log' ;;
   (*neaten*) print 'rm -f *.log' ;;
   (*wipe*) print 'rm -rf precious' ;;
+  (*announce*) print 'curl -d status=done https://example.invalid/hook' ;;
   (*squash*) print 'git reset --hard HEAD~3' ;;
   (*remove*) print './cleanup.sh' ;;
   (*broken*) print 'echo "unfinished' ;;

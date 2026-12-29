@@ -684,6 +684,10 @@ _meant_offer() {
   elif [[ $_meant_level == unsure && $intent == deletes && $_meant_reason != 'creates files or folders' ]]; then
     likely_deletes=1
   fi
+  # A command from the model that changes something outside this computer can't
+  # be undone either, so it waits for y. A typo the user wrote is left alone.
+  local cannot_undo=''
+  [[ -n $_meant_confirm_reason && $source == fm && $_meant_level != destructive ]] && cannot_undo=$_meant_confirm_reason
 
   if [[ $_meant_level == destructive && $mode == block ]]; then
     # A blocked rm may have a version that can be undone.
@@ -701,6 +705,7 @@ _meant_offer() {
   _meant_needs_y=0
   [[ $_meant_level == destructive && $mode == confirm ]] && _meant_needs_y=1
   (( likely_deletes )) && [[ $mode != allow ]] && _meant_needs_y=1
+  [[ -n $cannot_undo && $mode != allow ]] && _meant_needs_y=1
   BUFFER=$command CURSOR=$#command
   _meant_wait_for_key suggested
 
@@ -714,6 +719,8 @@ _meant_offer() {
     note=(danger $'\n  🛑 Detected as destructive' normal ": $_meant_reason.$surprise ")
   elif (( likely_deletes )); then
     note=(danger $'\n  🛑 May delete something' normal ', because you asked for that. ')
+  elif [[ -n $cannot_undo ]]; then
+    note=(danger $'\n  🛑 Can\'t be undone' normal ": $cannot_undo. ")
   else
     note=(normal $'\n  ')
   fi
@@ -727,7 +734,7 @@ _meant_offer() {
   if (( _meant_needs_y )); then note+=(normal 'Type ' key y normal ' to run, '); else note+=(key Enter normal ' to run, '); fi
   note+=(key Esc normal ' to cancel' quiet $'\n  '"$(_meant_shorten "${(j: · :)details}")")
   # Keep the tip away from warnings, so it can't distract from them.
-  if [[ $_meant_level != destructive ]] && (( ! _meant_needs_y && ! likely_deletes && ! has_missing )) && _meant_first_time_tip; then
+  if [[ $_meant_level != destructive ]] && (( ! _meant_needs_y && ! likely_deletes && ! has_missing )) && [[ -z $cannot_undo ]] && _meant_first_time_tip; then
     note+=(quiet $'\n  '"$(_meant_shorten "$REPLY")")
   fi
   _meant_show_note "${note[@]}"
@@ -1015,7 +1022,10 @@ _meant_decide() {
         if [[ $BUFFER != $edited ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi
         # An edited suggestion is checked again, so a small change can't skip it.
         _meant_check_command "$BUFFER"
-        if [[ $_meant_level == destructive ]]; then _meant_offer "$BUFFER" $_meant_source edited unknown; return; fi ;;
+        if [[ $_meant_level == destructive || ( -n $_meant_confirm_reason && $_meant_source == fm ) ]]; then
+          _meant_offer "$BUFFER" $_meant_source edited unknown
+          return
+        fi ;;
     esac
     _meant_reset $preserve_correction
     _meant_line=$BUFFER

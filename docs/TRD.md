@@ -168,10 +168,18 @@ Check the text of every command meant.sh suggests, including typo fixes, before 
 3. Look inside everything that can hold another command, and check that command the same way. This covers `$(...)`, backticks, `<(...)`, `${x:-$(...)}`, wrappers such as `sudo`, `xargs`, and `find -exec`, and the text given to `sh -c`. The parser alone leaves these as single words.
 4. Check options as well as names. `git reset` is mild and `git reset --hard` is not. `sed` prints and `sed -i` changes files.
 5. Treat writing over an existing file, as in `sort a.txt > b.txt`, as destructive. Treat `sips` as destructive if it edits an image without `--out`, or if `--out` leads back to the original.
-6. Answer "not sure" at best when the command cannot be known from its text. Examples are a variable as the command name (`$cmd file`), `eval`, shell functions, code in a glob such as `*(e:...:)`, and anything that does not parse or is nested too deeply.
-7. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
+6. Treat `curl` as destructive when it saves over an existing file. Read its options one at a time, so that `-o` inside a group such as `-sSo` counts. With `-O` the name is the last part of the URL's path. Leave it at "not sure" with `--no-clobber`, with `-C`, which adds to the file, and with `-J`, where the server picks the name.
+7. Follow a plain `for name in words` loop around `mv` or `cp`. Find the files the words match, work out the new name of each, and treat the loop as destructive if a new name belongs to another file or two files get the same new name. Work out the new name only when its text uses nothing but the loop variable. Text with `$(...)`, backticks or expansion flags such as `${(e)f}` could run a command while it is expanded, so it is never expanded.
+8. Answer "not sure" at best when the command cannot be known from its text. Examples are a variable as the command name (`$cmd file`), `eval`, shell functions, code in a glob such as `*(e:...:)`, and anything that does not parse or is nested too deeply.
+9. Ask the model to say whether its command changes or deletes anything. Its answer can only add caution. If it says the command is safe, the rules above still apply.
 
 The most serious result for any part decides the result for the whole command.
+
+### Requests that change something on a server
+
+A request that a server has acted on can't be taken back, and no check here can tell whether the right data was sent. So a command from a model waits for `y` when it sends a request that can change something: `curl` with `-d`, `--data` and its variants, `--json`, `-F`, `-T`, or `-X` with a method other than `GET`, `HEAD` or `OPTIONS`, and `wget` with `--post-data`, `--post-file` or `--method`. `-G` turns the data into the query of a `GET`, so it doesn't count.
+
+This is separate from the three results. The command is still "not sure", it is never blocked, and `destructive = allow` lets Enter run it. A typo the user wrote is not held back, because the user chose the request.
 
 ### Comparing the command with the request
 

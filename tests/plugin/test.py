@@ -167,6 +167,13 @@ def main():
     check("an unclear command needs y if the request was to delete", ok and "Type y to run" in s.screen() and "cleanup.sh: " not in s.screen(), s)
     s.type("y"); check("y runs the unclear command", s.wait("no such file or directory: ./cleanup.sh"), s)
 
+    # Nothing presses y here, so no request is sent.
+    s = Shell()
+    s.enter("announce the build"); ok = s.wait("Can't be undone: sends a request"); s.key("Enter"); time.sleep(0.4)
+    check("a request that changes something on a server needs y", ok and "Type y to run" in s.screen() and "Could not resolve" not in s.screen(), s)
+    s.key("BSpace"); s.key("Enter"); time.sleep(0.4)
+    check("it still needs y after an edit", "Type y to run" in s.screen() and "Could not resolve" not in s.screen(), s)
+
     # None of these press y, so nothing is put in the real Trash.
     s = Shell()
     for name in "abcde": s.write(f"{name}.log", "x")

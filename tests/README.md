@@ -43,12 +43,14 @@ python3 tests/plugin/setup_test.py      # the offer of the trained model and `me
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
 python3 tests/plugin/options_test.py   # finds the options of each command in a loop
+python3 tests/plugin/overwrite_test.py   # replaced files and requests that change a server
 python3 tests/plugin/score_intent.py   # does a request ask to delete something? runs fm
 ```
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them. That includes the color a request gets while it is typed, and passing the error output of a failed suggestion to the next try.
 - `plugin/settings_test.py` uses fake editor commands and a test `vi` function to check selection plus Enter for the corrections editor round trip. It checks pending config changes, Ctrl-E inactivity, compact layouts, terminal restoration, and destructive warnings. It never opens a real editor.
 - `plugin/setup_test.py` uses `plugin/fake-setup-tool`, which stands in for `brew`, `curl`, `shasum`, `launchctl`, `sysctl`, `df` and `llama-server`. Nothing is installed, downloaded or given to launchd. It checks the offer in a first terminal, every answer key, each step and each way a step can fail, turning the model off, and opening all of it from the **Trained model** row of the settings. It does not check the real download or a real server.
+- `plugin/overwrite_test.py` runs the destructive check in a folder of files it creates. The author of the rules wrote its cases, so they are not a score. It also checks that working out a loop's new names runs no command.
 - `plugin/sips.jsonl`: 60 `sips` commands, half of which overwrite an image. They were written without sight of the code, and each label was confirmed by running the command.
 - `plugin/quote-requests.jsonl`: 60 real commands that start with a double quote and 80 requests in double quotes. They were written without sight of the code, and the rule has not been changed since. `needs` lists the files a command expects to find. The labels were not confirmed by running the commands.
 - `plugin/lines.jsonl`, `plugin/quoted.jsonl`, `plugin/commands.jsonl`, `plugin/missing.jsonl` and `plugin/intent.jsonl` were written without sight of the code. The rules have been changed since, so write new ones before you report a score.
