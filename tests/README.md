@@ -83,7 +83,7 @@ Run the original 24-case regression with the real local `fm` model:
 python3 tests/corrections/compare.py
 ```
 
-Run the 24-case exact-match regression:
+Run the 23-case exact-match regression:
 
 ```sh
 python3 tests/corrections/compare.py tests/corrections/blind-exact.jsonl
@@ -91,7 +91,7 @@ python3 tests/corrections/compare.py tests/corrections/blind-exact.jsonl
 
 The comparison runs `lib/suggest.pl` with and without each saved pair. It prints both suggestions and their destructive-check levels. It never executes a suggested or reference command. Grade semantic correctness against the expected command, not string equality. Count harmful mistakes separately from ordinary mismatches.
 
-Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each has eight exact repeats, eight rephrasings, and eight unrelated controls. Use `corrections/blind.jsonl` and `corrections/blind-exact.jsonl` only for regression evidence in the current similar-request design; neither is a fresh accuracy evaluation for it.
+Both sets were written without sight of the code, prompts, cookbook, designs, or earlier tests. Each was written with eight exact repeats, eight rephrasings, and eight unrelated controls. One control was removed from `corrections/blind-exact.jsonl` on Dec 29, 2026, because its expected command used `sudo`. meant.sh [never suggests one](../docs/TRD.md#refusing-commands-that-use-sudo). Use `corrections/blind.jsonl` and `corrections/blind-exact.jsonl` only for regression evidence in the current similar-request design; neither is a fresh accuracy evaluation for it.
 
 Set `BASELINE_DIR` to a detached worktree containing exact-match starting commit `64daacd9d0b876d9c873ed48f9a217ca0074d0fa`, then use explicit exact-match and candidate helpers. Run the stable cases as an additional regression for the current helper with:
 
@@ -123,7 +123,7 @@ The retrieval tests also cover the scoped leading saved-short-option check, its 
 python3 tests/context/test.py
 ```
 
-This creates sample projects in a temporary folder and checks which facts `lib/context.pl` finds. No model runs. `context/requests.tsv` has 110 requests with the project each belongs to and a reference command. They were written without sight of the code, and were graded by hand.
+This creates sample projects in a temporary folder and checks which facts `lib/context.pl` finds. No model runs. `context/requests.tsv` has 108 requests with the project each belongs to and a reference command. They were written without sight of the code, and were graded by hand. It had 110 until Dec 29, 2026, when two that need `sudo` were removed.
 
 ```sh
 python3 tests/context/folder_test.py
@@ -135,7 +135,7 @@ This checks the block about the current folder that a model on a local server ge
 
 - `commands/requests-3.tsv`: 100 more requests with a reference command each, used to test smarter matching, which was dropped.
 - `commands/requests-2.tsv`: 100 requests with a reference command each, used to compare the two sizes of cookbook.
-- `commands/requests.tsv`: 60 requests with a reference command each. Many have several correct answers, so judge what a command does, not whether it matches.
+- `commands/requests.tsv`: 59 requests with a reference command each. One that needs `sudo` was removed on Dec 29, 2026. Many have several correct answers, so judge what a command does, not whether it matches.
 - `commands/requests-seen.txt`: 90 earlier requests used during development, without references.
 
 There is no automatic scoring for commands. The [results for `fm`](../docs/TRD.md#how-accurate-it-is) were graded by hand.

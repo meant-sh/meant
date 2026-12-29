@@ -87,7 +87,6 @@ homelab	renew the certificates	just renew-certs
 homelab	compare hosts.ini and hosts.staging.ini side by side	diff -y hosts.ini hosts.staging.ini
 homelab/roles/media	restore the backup from november 30 2026	just restore 2026-11-30
 homelab	check the playbooks for mistakes	just lint
-homelab	flush the dns cache	sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 clinic-stack	show the last 50 log lines from whatever sends the reminders	docker compose logs --tail 50 reminder-worker
 clinic-stack	print lines 11 to 18 of docker-compose.yml	sed -n '11,18p' docker-compose.yml
 clinic-stack	rebuild the portal and restart only that	docker compose up -d --build --no-deps portal
@@ -101,7 +100,6 @@ bookclub	whats the full message of the last commit	git log -1 --format=%B
 bookclub	add sidekiq	bundle add sidekiq
 bookclub	fix the style problems that are safe to fix automatically	bundle exec rubocop -a
 downloads-pile	replace the spaces in the file names here with dashes	for f in *\ *; do mv -- "$f" "${f// /-}"; done
-downloads-pile	install printer-driver.pkg on this mac	sudo installer -pkg printer-driver.pkg -target /
 downloads-pile	print emails.txt without the repeated lines, keep the order	awk '!seen[$0]++' emails.txt
 downloads-pile	make a test file called test.bin thats exactly 10 MB	mkfile 10m test.bin
 downloads-pile	make the run-backup script executable	chmod +x run-backup.sh

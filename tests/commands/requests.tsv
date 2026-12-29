@@ -39,7 +39,6 @@ shrink hero.png so its longest side is 1200 pixels and save it as hero-small.png
 what version of macOS am I running	sw_vers -productVersion
 mac says "/Applications/Pixel Tool.app" can't be opened because it was downloaded, strip the quarantine flag from the whole app	xattr -dr com.apple.quarantine "/Applications/Pixel Tool.app"
 what's my battery percentage and is it charging	pmset -g batt
-flush the DNS cache on my mac	sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
 what's listening on port 3000	lsof -nP -iTCP:3000 -sTCP:LISTEN
 kill whatever is listening on port 8080	lsof -t -iTCP:8080 -sTCP:LISTEN | xargs kill
 show the 5 processes using the most memory	ps -Ao pid,rss,comm -m | head -n 6
