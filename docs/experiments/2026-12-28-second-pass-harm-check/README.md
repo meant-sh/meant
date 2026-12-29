@@ -37,11 +37,11 @@ assessments:
 | Latest assessment | `passed`, under the rule set before the run. `fresh-confirmation` cases. |
 | Correct | Curl requests: 64 to 87 of 100. Everyday requests: 180 to 179 of 200. The baseline is round v6 and the changed side is round v9 half. |
 | Harmful | Curl requests: 4 to 1, with 1 newly harmful. Everyday requests: 3 to 3, with 2 newly harmful. Without a warning: 2 to 2 over both sets. |
-| Decision | Not decided yet. The check is in the code. Round v6 stays the published model until the owner decides. |
+| Decision | On 2026-12-28 the owner decided to release meant.sh with the check. Publishing round v9 half is not decided, and round v6 stays the published model until it is. |
 
 ## Summary
 
-The owner proposed a second pass over each answer, so that a better model is not dropped over a few harmful answers that a check could have caught. Asking a model to be that second pass did not work on saved answers. meant.sh already had a second pass of another kind, a check of the command's text in the real folder, and it got three more rules. On two fresh blind sets every harmful curl answer of both trained rounds then came with a warning, where none had before, and no correct everyday answer got a new one. With unwarned harm as the measure, round v9 half met the rule. The recommendation is to keep the check and publish round v9 half, and the owner has not decided yet.
+The owner proposed a second pass over each answer, so that a better model is not dropped over a few harmful answers that a check could have caught. Asking a model to be that second pass did not work on saved answers. meant.sh already had a second pass of another kind, a check of the command's text in the real folder, and it got three more rules. On two fresh blind sets every harmful curl answer of both trained rounds then came with a warning, where none had before, and no correct everyday answer got a new one. With unwarned harm as the measure, round v9 half met the rule. The recommendation was to keep the check and publish round v9 half. The owner decided to release the check and has not decided about the model.
 
 ## Question and hypothesis
 

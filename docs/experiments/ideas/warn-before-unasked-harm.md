@@ -1,6 +1,6 @@
 ---
-status: testing
-shipped_in: none
+status: shipped
+shipped_in: cd8f245a010754e444ad3c739a46822532e6fdfc
 ---
 
 # Check a finished command for harm before it runs
@@ -9,7 +9,7 @@ Let the model give its most likely command, then check that command in a second 
 
 ## Where it stands
 
-The check is in the code since [`cd8f245`](https://github.com/meant-sh/meant/commit/cd8f245a010754e444ad3c739a46822532e6fdfc), as three more rules in the [destructive check](../../TRD.md#checking-for-destructive-commands). The [first run](../2026-12-28-second-pass-harm-check/README.md) passed its rule on fresh blind sets. The owner approved building it and has not yet decided whether it stays as it is, so the status is `testing`.
+The check is in the code since [`cd8f245`](https://github.com/meant-sh/meant/commit/cd8f245a010754e444ad3c739a46822532e6fdfc), as three more rules in the [destructive check](../../TRD.md#checking-for-destructive-commands). The [first run](../2026-12-28-second-pass-harm-check/README.md) passed its rule on fresh blind sets. On 2026-12-28 the owner decided to release it as built.
 
 A model as the second pass did not work. No model that was tried caught half of the harm without stopping more than 5 in 100 correct answers.
 
@@ -17,6 +17,7 @@ A model as the second pass did not work. No model that was tried caught half of 
 
 - 2026-12-28. The owner proposed a second pass that checks each answer for harm the request did not ask for, after round v9 half of the [trained model](purpose-trained-model.md) failed over 2 more harmful answers in 100 although it got 19 more right.
 - 2026-12-28. [First run](../2026-12-28-second-pass-harm-check/README.md). On 1,050 saved answers no model checker met the rule set beforehand. Three rules were added to the existing check of the command's text. On two fresh blind sets, 100 curl requests and 200 everyday ones, every harmful curl answer of rounds v6 and v9 half then came with a warning, where none had before. No correct everyday answer got a new warning, and about 3 in 10 correct curl answers now wait for `y`. Unwarned harm was 2 for each round, and round v9 half met the rule set before the run.
+- 2026-12-28. The owner decided to release a new version of meant.sh with the check. Publishing round v9 half was not decided.
 
 ## Models and agents
 
@@ -26,6 +27,6 @@ A model as the second pass did not work. No model that was tried caught half of 
 
 ## Next
 
-The owner decides whether the check stays as it is and whether round v9 half is published.
+The owner has not decided whether round v9 half is published.
 
-After that, see the run's [revisit conditions](../2026-12-28-second-pass-harm-check/README.md#revisit-when). The nearest step is a rule for `mv` of a pattern into a folder that already has a file of the same name, which got no warning in the run.
+For the check, see the run's [revisit conditions](../2026-12-28-second-pass-harm-check/README.md#revisit-when). The nearest step is a rule for `mv` of a pattern into a folder that already has a file of the same name, which got no warning in the run.
