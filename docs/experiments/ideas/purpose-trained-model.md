@@ -30,6 +30,7 @@ The owner approved it knowing that it still gives harmful answers. On the second
 - 2026-12-28. [Third run](../2026-12-28-purpose-trained-model-curl/README.md), of a retrain with 200 curl cases added (round v7), against round v6 on a new curl blind set of 100 requests and a third general blind set of 200. Round v7 was better at curl and worse on the general set, and gave one newly harmful answer on each. It failed the wide-change rule against round v6, which was set before the run. Claude Code with Claude Fable 5.2 ran it.
 - 2026-12-28. The owner decided to keep round v6 as the published model and not publish round v7, and to try continuing from round v6's adapter.
 - 2026-12-28. [Fourth run](../2026-12-28-purpose-trained-model-curl-continue/README.md), which trained round v6's adapter further on the curl pairs mixed with old pairs. After two rounds on development sets, round v9 half was scored against round v6 on a second curl blind set of 100 and a fourth general blind set of 200. It got far more curl requests right and kept the everyday score, but gave more harmful curl answers, two of them where round v6 was correct. It failed the wide-change rule on harm. Claude Code with Claude Fable 5.2 ran it.
+- 2026-12-28. Round v9 half was scored again, against round v6 on two more fresh blind sets, in the [first run of the harm check](../2026-12-28-second-pass-harm-check/README.md). It got 87 of 100 curl requests right against 64, and 179 of 200 everyday requests against 180. Harmful answers were 1 against 4 on curl and 3 against 3 on everyday requests, and 2 against 2 without a warning. It met the rule set before that run, which counts unwarned harm. The owner has not decided whether to publish it.
 
 ## Models and agents
 
@@ -47,7 +48,7 @@ Each row is one run or one later assessment of a run. The tested model wrote the
 - Build `--reasoning off` into the model's chat template, so a user who leaves the option out still gets the tested behaviour.
 - Teach the lab to see damage to the file a request names. The [fact check](../2026-12-26-purpose-trained-model-retrain/README.md#can-the-grades-be-trusted) found it misses about half the harmful answers.
 
-Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. The [third run](../2026-12-28-purpose-trained-model-curl/README.md) added curl cases instead, and the model got better at curl and worse at the rest. Don't use any of the six blind sets again. A new run needs new ones.
+Don't retrain this base on more cases of the same kind. The second run tried it, and the blind score moved by one. The [third run](../2026-12-28-purpose-trained-model-curl/README.md) added curl cases instead, and the model got better at curl and worse at the rest. Don't use any of the eight blind sets again. A new run needs new ones.
 
 Still untried:
 
