@@ -293,6 +293,21 @@ def main():
     s = Shell()
     s.enter("show the gadget version"); ok = s.wait("Enter to run")
     check("a suggestion says when its tool is not installed", ok and "nosuchgadget is not installed. Enter to run" in s.screen(), s)
+
+    # A folder named gnubin first on the PATH stands in for Homebrew's GNU
+    # tools. Its stat fails the way GNU stat fails on the macOS option -f.
+    gnubin = pathlib.Path(tempfile.mkdtemp(prefix="meant-gnu-")) / "gnubin"
+    gnubin.mkdir()
+    (gnubin / "stat").write_text("#!/bin/sh\necho this is GNU stat\nexit 1\n")
+    (gnubin / "stat").chmod(0o755)
+    s = Shell(environment=f"PATH={gnubin}:/usr/bin:/bin:/usr/sbin:/sbin")
+    s.enter("show the owner of this folder"); ok = s.wait("Enter to run")
+    check("a GNU tool on the PATH is replaced by the macOS one", ok and "% /usr/bin/stat -f %Su ." in s.screen() and "uses macOS stat, not the GNU one" in s.screen(), s)
+    s.key("Enter"); time.sleep(0.4)
+    check("and the macOS tool runs", "this is GNU stat" not in s.screen() and os.environ.get("USER", "") in s.screen().split("\n")[-2], s)
+    s = Shell()
+    s.enter("show the owner of this folder"); ok = s.wait("Enter to run")
+    check("a tool is left alone without GNU tools on the PATH", ok and "% stat -f %Su ." in s.screen() and "uses macOS" not in s.screen(), s)
     s = Shell()
     s.enter("show me the last 5 commits"); ok = s.wait("Enter to run")
     check("a suggestion with installed tools says nothing about it", ok and "not installed" not in s.screen(), s)

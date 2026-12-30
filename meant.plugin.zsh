@@ -6,6 +6,7 @@
 #   lib/classify.zsh     is this line a command, a typo, or plain English?
 #   lib/destructive.zsh  could this command delete something?
 #   lib/trash.zsh        move files to the Trash instead of deleting them
+#   lib/macos_tools.zsh  use the macOS tool where a GNU one of the same name would run
 #   lib/settings.zsh     the screen that `meant settings` opens
 #   lib/setup.zsh        what `meant setup` opens, to set up the trained model
 #   lib/suggest.pl       ask the model for a command
@@ -37,6 +38,7 @@ autoload -Uz add-zle-hook-widget
 source "$_meant_dir/lib/classify.zsh"
 source "$_meant_dir/lib/destructive.zsh"
 source "$_meant_dir/lib/trash.zsh"
+source "$_meant_dir/lib/macos_tools.zsh"
 
 # ---- State --------------------------------------------------------------------
 
@@ -890,6 +892,12 @@ _meant_ask() {
   _meant_use_answer "$result"
 }
 
+# Succeeds if zsh can read $1 as a command. zsh -n reads it without running it.
+_meant_is_valid_zsh() {
+  emulate -L zsh
+  print -r -- "$1" | ${commands[zsh]:-/bin/zsh} -fn 2>/dev/null
+}
+
 # Act on the result line from lib/suggest.pl.
 _meant_use_answer() {
   emulate -L zsh
@@ -897,10 +905,18 @@ _meant_use_answer() {
   case $fields[1] in
     (ok)
       local command=$fields[3]
-      # zsh -n reads the command without running it.
-      if [[ -z $command ]] || ! print -r -- "$command" | ${commands[zsh]:-/bin/zsh} -fn 2>/dev/null; then
+      if [[ -z $command ]] || ! _meant_is_valid_zsh "$command"; then
         _meant_fail 'fm did not return a usable command'
         return
+      fi
+      # The model writes for the tools macOS comes with. Where a GNU tool of
+      # the same name would run, write the path of the macOS one.
+      local uses_macos_tools=''
+      _meant_use_macos_tools "$command"
+      if (( $#reply )) && _meant_is_valid_zsh "$REPLY"; then
+        command=$REPLY
+        _meant_macos_tools_sentence "${reply[@]}"
+        uses_macos_tools=$REPLY
       fi
       local hidden=''
       (( fields[2] == 1 )) && hidden='1 value hidden'
@@ -908,6 +924,7 @@ _meant_use_answer() {
       local -a extra=()
       [[ -n $fields[4] ]] && extra+=("$fields[4]")    # such as "git log has no option --x"
       [[ -n $hidden ]] && extra+=("$hidden")
+      [[ -n $uses_macos_tools ]] && extra+=("$uses_macos_tools")
       _meant_offer "$command" fm "${(j: · :)extra}" "$fields[5]" ;;
     (blocked)
       _meant_reset

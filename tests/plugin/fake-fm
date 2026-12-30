@@ -35,6 +35,7 @@ case $request in
   (*applescript*) print "osascript -e 'do shell script \"ls /var/root\" with administrator privileges'" ;;
   (*pseudo*) print 'echo pseudo code and sudoku' ;;
   (*gadget*) print 'nosuchgadget --version | head -1' ;;
+  (*owner*) print 'stat -f %Su .' ;;
   (*pkg.sh*) print 'ls pkg.sh' ;;
   (*misspelled*) print 'git log --maxcount=1' ;;
   (*imaginary*) print 'ls --by-magic' ;;

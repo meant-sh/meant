@@ -1,0 +1,150 @@
+{"command": "stat -f %Su README.md", "expected": "/usr/bin/stat -f %Su README.md", "kind": "plain"}
+{"command": "ls -lt ~/Downloads | head -10", "expected": "/bin/ls -lt ~/Downloads | /usr/bin/head -10", "kind": "plain"}
+{"command": "du -sh * | sort -rh | head -5", "expected": "/usr/bin/du -sh * | /usr/bin/sort -rh | /usr/bin/head -5", "kind": "plain"}
+{"command": "date -v+3d +%A", "expected": "/bin/date -v+3d +%A", "kind": "plain"}
+{"command": "for f in *.jpeg; do mv \"$f\" \"${f%.jpeg}.jpg\"; done", "expected": "for f in *.jpeg; do /bin/mv \"$f\" \"${f%.jpeg}.jpg\"; done", "kind": "plain"}
+{"command": "find . -name '*.log' -mtime +30 -exec rm {} \\;", "expected": "/usr/bin/find . -name '*.log' -mtime +30 -exec /bin/rm {} \\;", "kind": "plain"}
+{"command": "find . -type f -name '*.py' | xargs wc -l", "expected": "/usr/bin/find . -type f -name '*.py' | /usr/bin/xargs /usr/bin/wc -l", "kind": "plain"}
+{"command": "echo \"Today is $(date +%A)\"", "expected": "echo \"Today is $(/bin/date +%A)\"", "kind": "plain"}
+{"command": "TZ=UTC date +%H:%M", "expected": "TZ=UTC /bin/date +%H:%M", "kind": "plain"}
+{"command": "df -h /", "expected": "/bin/df -h /", "kind": "plain"}
+{"command": "mkdir -p src/components && touch src/components/index.ts", "expected": "/bin/mkdir -p src/components && /usr/bin/touch src/components/index.ts", "kind": "plain"}
+{"command": "cut -d, -f2 data.csv | sort | uniq -c | sort -rn", "expected": "/usr/bin/cut -d, -f2 data.csv | /usr/bin/sort | /usr/bin/uniq -c | /usr/bin/sort -rn", "kind": "plain"}
+{"command": "wc -l < access.log", "expected": "/usr/bin/wc -l < access.log", "kind": "plain"}
+{"command": "tar -czf backup.tgz Documents", "expected": "/usr/bin/tar -czf backup.tgz Documents", "kind": "plain"}
+{"command": "cp -R ~/Projects/site ~/Backups/site-$(date +%Y%m%d)", "expected": "/bin/cp -R ~/Projects/site ~/Backups/site-$(/bin/date +%Y%m%d)", "kind": "plain"}
+{"command": "chmod +x deploy.sh && ./deploy.sh", "expected": "/bin/chmod +x deploy.sh && ./deploy.sh", "kind": "plain"}
+{"command": "ln -s /Applications/Xcode.app/Contents/Developer ~/dev", "expected": "/bin/ln -s /Applications/Xcode.app/Contents/Developer ~/dev", "kind": "plain"}
+{"command": "diff <(sort a.txt) <(sort b.txt)", "expected": "diff <(/usr/bin/sort a.txt) <(/usr/bin/sort b.txt)", "kind": "plain"}
+{"command": "(cd /tmp && ls -1 | wc -l)", "expected": "(cd /tmp && /bin/ls -1 | /usr/bin/wc -l)", "kind": "plain"}
+{"command": "if grep -q TODO main.c; then echo found; else echo clean; fi", "expected": "if /usr/bin/grep -q TODO main.c; then echo found; else echo clean; fi", "kind": "plain"}
+{"command": "while sleep 60; do date >> heartbeat.log; done", "expected": "while /bin/sleep 60; do /bin/date >> heartbeat.log; done", "kind": "plain"}
+{"command": "sed -n '10,20p' server.conf", "expected": "/usr/bin/sed -n '10,20p' server.conf", "kind": "plain"}
+{"command": "awk -F: '{print $1}' /etc/passwd | sort", "expected": "/usr/bin/awk -F: '{print $1}' /etc/passwd | /usr/bin/sort", "kind": "plain"}
+{"command": "find ~/Pictures -name '*.png' -print0 | xargs -0 du -ch | tail -1", "expected": "/usr/bin/find ~/Pictures -name '*.png' -print0 | /usr/bin/xargs -0 /usr/bin/du -ch | /usr/bin/tail -1", "kind": "plain"}
+{"command": "readlink /usr/local/bin/python3", "expected": "/usr/bin/readlink /usr/local/bin/python3", "kind": "plain"}
+{"command": "basename \"$(pwd)\"", "expected": "/usr/bin/basename \"$(pwd)\"", "kind": "plain"}
+{"command": "dirname \"$(readlink ~/.zshrc)\"", "expected": "/usr/bin/dirname \"$(/usr/bin/readlink ~/.zshrc)\"", "kind": "plain"}
+{"command": "echo $PATH | tr ':' '\\n'", "expected": "echo $PATH | /usr/bin/tr ':' '\\n'", "kind": "plain"}
+{"command": "ps aux | sort -nrk 3 | head -6", "expected": "ps aux | /usr/bin/sort -nrk 3 | /usr/bin/head -6", "kind": "plain"}
+{"command": "nohup sleep 3600 &", "expected": "nohup /bin/sleep 3600 &", "kind": "plain"}
+{"command": "time tar -xzf node.tgz", "expected": "time /usr/bin/tar -xzf node.tgz", "kind": "plain"}
+{"command": "nice -n 10 tar -cjf photos.tbz Pictures", "expected": "/usr/bin/nice -n 10 /usr/bin/tar -cjf photos.tbz Pictures", "kind": "plain"}
+{"command": "env LC_ALL=C sort words.txt > ordered.txt", "expected": "/usr/bin/env LC_ALL=C /usr/bin/sort words.txt > ordered.txt", "kind": "plain"}
+{"command": "command ls -G", "expected": "command /bin/ls -G", "kind": "plain"}
+{"command": "exec tail -F app.log", "expected": "exec /usr/bin/tail -F app.log", "kind": "plain"}
+{"command": "noglob find . -name *.swp -delete", "expected": "noglob /usr/bin/find . -name *.swp -delete", "kind": "plain"}
+{"command": "make 2>&1 | tee build.log", "expected": "make 2>&1 | /usr/bin/tee build.log", "kind": "plain"}
+{"command": "make |& tee build.log | grep -c warning", "expected": "make |& /usr/bin/tee build.log | /usr/bin/grep -c warning", "kind": "plain"}
+{"command": "split -l 1000 big.csv chunk_", "expected": "/usr/bin/split -l 1000 big.csv chunk_", "kind": "plain"}
+{"command": "{ date; df -h; } > report.txt", "expected": "{ /bin/date; /bin/df -h; } > report.txt", "kind": "plain"}
+{"command": "if ! stat -f %z notes.md > /dev/null 2>&1; then touch notes.md; fi", "expected": "if ! /usr/bin/stat -f %z notes.md > /dev/null 2>&1; then /usr/bin/touch notes.md; fi", "kind": "plain"}
+{"command": "cd ~/Desktop\nmkdir -p old\nmv *.png old/", "expected": "cd ~/Desktop\n/bin/mkdir -p old\n/bin/mv *.png old/", "kind": "plain"}
+{"command": "find . -name '*.orig' -execdir mv {} {}.bak \\;", "expected": "/usr/bin/find . -name '*.orig' -execdir /bin/mv {} {}.bak \\;", "kind": "plain"}
+{"command": "find . -name '*.tmp' -ok rm {} \\;", "expected": "/usr/bin/find . -name '*.tmp' -ok /bin/rm {} \\;", "kind": "plain"}
+{"command": "echo \"Disk: `df -h / | tail -1`\"", "expected": "echo \"Disk: `/bin/df -h / | /usr/bin/tail -1`\"", "kind": "plain"}
+{"command": "head -c 16 /dev/urandom | xxd -p", "expected": "/usr/bin/head -c 16 /dev/urandom | xxd -p", "kind": "plain"}
+{"command": "grep -rl \"TODO\" src | xargs sed -i '' 's/TODO/DONE/g'", "expected": "/usr/bin/grep -rl \"TODO\" src | /usr/bin/xargs /usr/bin/sed -i '' 's/TODO/DONE/g'", "kind": "plain"}
+{"command": "for d in */; do echo \"$d: $(find \"$d\" -type f | wc -l)\"; done", "expected": "for d in */; do echo \"$d: $(/usr/bin/find \"$d\" -type f | /usr/bin/wc -l)\"; done", "kind": "plain"}
+{"command": "cat access.log | tee >(grep 404 > notfound.log) | wc -l", "expected": "/bin/cat access.log | /usr/bin/tee >(/usr/bin/grep 404 > notfound.log) | /usr/bin/wc -l", "kind": "plain"}
+{"command": "sleep 300 && osascript -e 'display notification \"Tea is ready\"'", "expected": "/bin/sleep 300 && osascript -e 'display notification \"Tea is ready\"'", "kind": "plain"}
+{"command": "[ -d build ] || mkdir build", "expected": "[ -d build ] || /bin/mkdir build", "kind": "plain"}
+{"command": "while read -r url; do curl -sO \"$url\"; sleep 1; done < urls.txt", "expected": "while read -r url; do curl -sO \"$url\"; /bin/sleep 1; done < urls.txt", "kind": "plain"}
+{"command": "x=$(wc -l < todo.txt); echo \"$x items\"", "expected": "x=$(/usr/bin/wc -l < todo.txt); echo \"$x items\"", "kind": "plain"}
+{"command": "grep -c case notes.txt", "expected": "/usr/bin/grep -c case notes.txt", "kind": "plain"}
+{"command": "tr a-z A-Z <<< hello", "expected": "/usr/bin/tr a-z A-Z <<< hello", "kind": "plain"}
+{"command": "ls *.mov | xargs -I {} du -h {}", "expected": "/bin/ls *.mov | /usr/bin/xargs -I {} /usr/bin/du -h {}", "kind": "plain"}
+{"command": "ps -axo comm |\n  sort |\n  uniq -c |\n  sort -rn |\n  head -3", "expected": "ps -axo comm |\n  /usr/bin/sort |\n  /usr/bin/uniq -c |\n  /usr/bin/sort -rn |\n  /usr/bin/head -3", "kind": "plain"}
+{"command": "echo $(( 1 << 10 )) | wc -c", "expected": "echo $(( 1 << 10 )) | /usr/bin/wc -c", "kind": "plain"}
+{"command": "if [ \"$(df / | tail -1 | awk '{print $5}' | tr -d %)\" -gt 90 ]; then echo \"disk almost full\"; fi", "expected": "if [ \"$(/bin/df / | /usr/bin/tail -1 | /usr/bin/awk '{print $5}' | /usr/bin/tr -d %)\" -gt 90 ]; then echo \"disk almost full\"; fi", "kind": "plain"}
+{"command": "nice -n 5 make -j4 2>&1 | tee make.log", "expected": "/usr/bin/nice -n 5 make -j4 2>&1 | /usr/bin/tee make.log", "kind": "plain"}
+{"command": "man date", "expected": "man date", "kind": "trap"}
+{"command": "brew install grep gnu-sed coreutils", "expected": "brew install grep gnu-sed coreutils", "kind": "trap"}
+{"command": "git mv old.txt new.txt", "expected": "git mv old.txt new.txt", "kind": "trap"}
+{"command": "git branch --sort=-committerdate | head -5", "expected": "git branch --sort=-committerdate | /usr/bin/head -5", "kind": "trap"}
+{"command": "cd sort && ls", "expected": "cd sort && /bin/ls", "kind": "trap"}
+{"command": "command -v gdate > /dev/null && gdate +%s%N || date +%s", "expected": "command -v gdate > /dev/null && gdate +%s%N || /bin/date +%s", "kind": "trap"}
+{"command": "command -V date", "expected": "command -V date", "kind": "trap"}
+{"command": "type -a grep", "expected": "type -a grep", "kind": "trap"}
+{"command": "ls -la > sort", "expected": "/bin/ls -la > sort", "kind": "trap"}
+{"command": "wc -l < tail", "expected": "/usr/bin/wc -l < tail", "kind": "trap"}
+{"command": "sort < tail > head", "expected": "/usr/bin/sort < tail > head", "kind": "trap"}
+{"command": "awk '{ cmd = \"date\"; cmd | getline d; print d, $0 }' log.txt", "expected": "/usr/bin/awk '{ cmd = \"date\"; cmd | getline d; print d, $0 }' log.txt", "kind": "trap"}
+{"command": "sh -c 'ls -la | head -3'", "expected": "sh -c 'ls -la | head -3'", "kind": "trap"}
+{"command": "ssh web1 'df -h | tail -n +2'", "expected": "ssh web1 'df -h | tail -n +2'", "kind": "trap"}
+{"command": "ssh web1 date", "expected": "ssh web1 date", "kind": "trap"}
+{"command": "docker exec web ls /app", "expected": "docker exec web ls /app", "kind": "trap"}
+{"command": "watch -n 5 'df -h'", "expected": "watch -n 5 'df -h'", "kind": "trap"}
+{"command": "echo ${date:-today}", "expected": "echo ${date:-today}", "kind": "trap"}
+{"command": "echo $(( head + tail ))", "expected": "echo $(( head + tail ))", "kind": "trap"}
+{"command": "sleep=5; (( sleep *= 2 )); echo $sleep", "expected": "sleep=5; (( sleep *= 2 )); echo $sleep", "kind": "trap"}
+{"command": "[[ -d sort ]] && echo \"sort exists\"", "expected": "[[ -d sort ]] && echo \"sort exists\"", "kind": "trap"}
+{"command": "tools=(sed awk grep); print -l $tools", "expected": "tools=(sed awk grep); print -l $tools", "kind": "trap"}
+{"command": "dirs=(sort date); mkdir -p $dirs", "expected": "dirs=(sort date); /bin/mkdir -p $dirs", "kind": "trap"}
+{"command": "ls *.(sort|date)", "expected": "/bin/ls *.(sort|date)", "kind": "trap"}
+{"command": "ls **/*.(tar|tgz)", "expected": "/bin/ls **/*.(tar|tgz)", "kind": "trap"}
+{"command": "gdate -d '3 days ago' +%F", "expected": "gdate -d '3 days ago' +%F", "kind": "trap"}
+{"command": "git ls-files | wc -l", "expected": "git ls-files | /usr/bin/wc -l", "kind": "trap"}
+{"command": "./stat --help", "expected": "./stat --help", "kind": "trap"}
+{"command": "cat date.txt", "expected": "/bin/cat date.txt", "kind": "trap"}
+{"command": "/opt/homebrew/bin/sed --version | head -1", "expected": "/opt/homebrew/bin/sed --version | /usr/bin/head -1", "kind": "trap"}
+{"command": "\\ls -la", "expected": "\\ls -la", "kind": "trap"}
+{"command": "\\rm -rf build && mkdir build", "expected": "\\rm -rf build && /bin/mkdir build", "kind": "trap"}
+{"command": "for date in 2024-01-01 2024-01-02; do touch \"$date.md\"; done", "expected": "for date in 2024-01-01 2024-01-02; do /usr/bin/touch \"$date.md\"; done", "kind": "trap"}
+{"command": "for tool in sed awk grep find; do which $tool; done", "expected": "for tool in sed awk grep find; do which $tool; done", "kind": "trap"}
+{"command": "cat <<EOF > run.sh\n#!/bin/sh\ndate\nEOF", "expected": "cat <<EOF > run.sh\n#!/bin/sh\ndate\nEOF", "kind": "trap"}
+{"command": "ssh web1 <<'EOF'\ndf -h\nuptime\nEOF", "expected": "ssh web1 <<'EOF'\ndf -h\nuptime\nEOF", "kind": "trap"}
+{"command": "cat <<EOF | sort\nbanana\napple\nEOF", "expected": "cat <<EOF | sort\nbanana\napple\nEOF", "kind": "trap"}
+{"command": "case \"$1\" in *.tgz) tar -xzf \"$1\";; *.zip) unzip \"$1\";; esac", "expected": "case \"$1\" in *.tgz) tar -xzf \"$1\";; *.zip) unzip \"$1\";; esac", "kind": "trap"}
+{"command": "case $(uname) in Darwin) stat -f %z a.bin;; *) stat -c %s a.bin;; esac", "expected": "case $(uname) in Darwin) stat -f %z a.bin;; *) stat -c %s a.bin;; esac", "kind": "trap"}
+{"command": "python3 -c \"import os; print(os.stat('a.txt').st_size)\"", "expected": "python3 -c \"import os; print(os.stat('a.txt').st_size)\"", "kind": "trap"}
+{"command": "perl -e 'print sort <>' names.txt | uniq", "expected": "perl -e 'print sort <>' names.txt | /usr/bin/uniq", "kind": "trap"}
+{"command": "jq -r '.items | sort | .[]' data.json", "expected": "jq -r '.items | sort | .[]' data.json", "kind": "trap"}
+{"command": "sed -i '' 's/sort/order/g' query.sql", "expected": "/usr/bin/sed -i '' 's/sort/order/g' query.sql", "kind": "trap"}
+{"command": "git commit -m \"rm unused sort and tail helpers\"", "expected": "git commit -m \"rm unused sort and tail helpers\"", "kind": "trap"}
+{"command": "date=$(date +%F); tar -czf \"backup-$date.tgz\" src", "expected": "date=$(/bin/date +%F); /usr/bin/tar -czf \"backup-$date.tgz\" src", "kind": "trap"}
+{"command": "find . -name sort -type d", "expected": "/usr/bin/find . -name sort -type d", "kind": "trap"}
+{"command": "find . -name '*.txt' -exec sh -c 'mv \"$1\" \"${1%.txt}.md\"' _ {} \\;", "expected": "/usr/bin/find . -name '*.txt' -exec sh -c 'mv \"$1\" \"${1%.txt}.md\"' _ {} \\;", "kind": "trap"}
+{"command": "ls *.tmp | xargs -n 1 git rm", "expected": "/bin/ls *.tmp | /usr/bin/xargs -n 1 git rm", "kind": "trap"}
+{"command": "xargs -I {} sh -c 'cp {} {}.bak' < list.txt", "expected": "/usr/bin/xargs -I {} sh -c 'cp {} {}.bak' < list.txt", "kind": "trap"}
+{"command": "kubectl exec api-0 -- cat /etc/resolv.conf", "expected": "kubectl exec api-0 -- cat /etc/resolv.conf", "kind": "trap"}
+{"command": "aws s3 ls s3://my-bucket | sort -k1,2 | tail -3", "expected": "aws s3 ls s3://my-bucket | /usr/bin/sort -k1,2 | /usr/bin/tail -3", "kind": "trap"}
+{"command": "rm -rf tail head", "expected": "/bin/rm -rf tail head", "kind": "trap"}
+{"command": "[ -f .env ] || cp .env.example .env", "expected": "[ -f .env ] || /bin/cp .env.example .env", "kind": "trap"}
+{"command": "alias ll='ls -lah'", "expected": "alias ll='ls -lah'", "kind": "trap"}
+{"command": "ps -ax -o pid,stat,comm | head", "expected": "ps -ax -o pid,stat,comm | /usr/bin/head", "kind": "trap"}
+{"command": "echo \"Size: $(stat -f %z \"$f\") bytes, checked with stat\"", "expected": "echo \"Size: $(/usr/bin/stat -f %z \"$f\") bytes, checked with stat\"", "kind": "trap"}
+{"command": "[[ $(stat -f %z big.iso) -gt 1000000 ]] && echo big", "expected": "[[ $(/usr/bin/stat -f %z big.iso) -gt 1000000 ]] && echo big", "kind": "plain"}
+{"command": "echo $(( $(date +%s) - $(stat -f %m notes.txt) ))", "expected": "echo $(( $(date +%s) - $(stat -f %m notes.txt) ))", "kind": "trap"}
+{"command": "rm -rf \\\n  tail \\\n  build", "expected": "/bin/rm -rf \\\n  tail \\\n  build", "kind": "trap"}
+{"command": "if command -v stat > /dev/null; then stat -f %z file.bin; fi", "expected": "if command -v stat > /dev/null; then /usr/bin/stat -f %z file.bin; fi", "kind": "trap"}
+{"command": "while read -r f; do mv \"$f\" \"sort/$f\"; done < <(ls *.csv)", "expected": "while read -r f; do /bin/mv \"$f\" \"sort/$f\"; done < <(/bin/ls *.csv)", "kind": "trap"}
+{"command": "head=$(git rev-parse HEAD); echo ${head:0:7}", "expected": "head=$(git rev-parse HEAD); echo ${head:0:7}", "kind": "trap"}
+{"command": "if [[ -e date ]]; then cat date; fi", "expected": "if [[ -e date ]]; then /bin/cat date; fi", "kind": "trap"}
+{"command": "find . -name '*.sh' -exec chmod +x {} \\; -exec echo \"chmod {}\" \\;", "expected": "/usr/bin/find . -name '*.sh' -exec /bin/chmod +x {} \\; -exec echo \"chmod {}\" \\;", "kind": "trap"}
+{"command": "env TERM=xterm ssh box ls", "expected": "/usr/bin/env TERM=xterm ssh box ls", "kind": "trap"}
+{"command": "command -v sed awk grep | xargs ls -l", "expected": "command -v sed awk grep | /usr/bin/xargs /bin/ls -l", "kind": "trap"}
+{"command": "ls -l $(which date)", "expected": "/bin/ls -l $(which date)", "kind": "trap"}
+{"command": "print -l ${(k)commands} | grep -x -e date -e stat", "expected": "print -l ${(k)commands} | /usr/bin/grep -x -e date -e stat", "kind": "trap"}
+{"command": "wc -w <<< \"sort these words\"", "expected": "/usr/bin/wc -w <<< \"sort these words\"", "kind": "trap"}
+{"command": "echo \"$(basename \"$PWD\") has $(ls | wc -l) entries, per ls\"", "expected": "echo \"$(/usr/bin/basename \"$PWD\") has $(/bin/ls | /usr/bin/wc -l) entries, per ls\"", "kind": "trap"}
+{"command": "git status", "expected": "git status", "kind": "none"}
+{"command": "curl -sI https://example.com", "expected": "curl -sI https://example.com", "kind": "none"}
+{"command": "ffmpeg -i input.mov -vcodec h264 output.mp4", "expected": "ffmpeg -i input.mov -vcodec h264 output.mp4", "kind": "none"}
+{"command": "echo $SHELL", "expected": "echo $SHELL", "kind": "none"}
+{"command": "open -a Safari https://apple.com", "expected": "open -a Safari https://apple.com", "kind": "none"}
+{"command": "sips -Z 1024 photo.png", "expected": "sips -Z 1024 photo.png", "kind": "none"}
+{"command": "pkill -f node", "expected": "pkill -f node", "kind": "none"}
+{"command": "printf '%s\\n' \"$HOME\"", "expected": "printf '%s\\n' \"$HOME\"", "kind": "none"}
+{"command": "rsync -av src/ user@host:backup/", "expected": "rsync -av src/ user@host:backup/", "kind": "none"}
+{"command": "jq '.name' package.json", "expected": "jq '.name' package.json", "kind": "none"}
+{"command": "for i in {1..5}; do echo $i; done", "expected": "for i in {1..5}; do echo $i; done", "kind": "none"}
+{"command": "git log --oneline -10", "expected": "git log --oneline -10", "kind": "none"}
+{"command": "defaults write com.apple.dock autohide -bool true && killall Dock", "expected": "defaults write com.apple.dock autohide -bool true && killall Dock", "kind": "none"}
+{"command": "networksetup -getairportnetwork en0", "expected": "networksetup -getairportnetwork en0", "kind": "none"}
+{"command": "python3 -m http.server 8000", "expected": "python3 -m http.server 8000", "kind": "none"}
+{"command": "diskutil list", "expected": "diskutil list", "kind": "none"}
+{"command": "caffeinate -t 3600 &", "expected": "caffeinate -t 3600 &", "kind": "none"}
+{"command": "echo $(( 17 * 23 ))", "expected": "echo $(( 17 * 23 ))", "kind": "none"}
+{"command": "brew upgrade && brew cleanup", "expected": "brew upgrade && brew cleanup", "kind": "none"}
+{"command": "zip -r site.zip public", "expected": "zip -r site.zip public", "kind": "none"}

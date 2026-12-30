@@ -356,6 +356,31 @@ On those 110 lines the first version was right on 108. Both misses were `command
 
 The check was also replayed over 159 first commands that `fm` wrote for the [retry install check run](experiments/2026-12-23-retry-install-check/README.md), with only the folders macOS starts with on the `PATH`. Of the 43 that failed with "command not found", it named the command in 42. The other one was a missing tool inside a script that the command ran. It named no command that was installed.
 
+## Using the macOS version of a tool
+
+Homebrew's GNU tools can be put first on the `PATH`, in a folder named `gnubin`. A bare `stat` or `date` then runs the GNU tool. The model writes commands for the tools macOS comes with, and the GNU ones take different options. On such a Mac, `stat -f %Su README.md` prints details of the file system and fails.
+
+`_meant_use_macos_tools` in `lib/macos_tools.zsh` writes the full path of the macOS tool in those places. `_meant_use_answer` in `meant.plugin.zsh` calls it on every command from the model. The note names the tools that were replaced:
+
+```text
+$ /usr/bin/stat -f %Su README.md
+  Enter to run, Esc to cancel
+  uses macOS stat, not the GNU one · was: who owns README.md
+```
+
+- Replace a name only if the file zsh would run for it is in a folder named `gnubin`, and macOS has a tool of that name in `/usr/bin`, `/bin`, `/usr/sbin` or `/sbin`. Leave Homebrew's other tools, such as a newer `git`. They are newer versions of the same tools.
+- Replace every such name, even in a command both tools would take, such as `ls -la`. There is no list of the options the two tools share. A GNU tool can also do something different without failing, so waiting for an error is not enough.
+- Leave a name that is an alias, a function or a builtin. An alias such as `rm='rm -i'` is the user's own choice, and a full path would skip it.
+- Replace a name only where this shell runs it. That is where a command starts, inside `$( )`, backquotes and `<( )`, after a wrapper such as `xargs` or `env`, and after `-exec` in `find`. In `man date` and `touch date`, `date` is an argument and stays.
+- Leave text in quotes, such as the command given to `sh -c` or `ssh` and the program given to `awk`. Changing a word that is not a command can change what the command does. A missed command only runs as it did before.
+- Return the command unchanged if its text can't be followed, such as a here-document or a `case` statement. Do the same if the new command does not pass `zsh -n`.
+- Look names up in zsh's own tables and in the folders of `PATH`, so that no process starts. zsh's table of commands also lists folders, such as Homebrew's `gnubin/man`, so check that the name is a file that can be run.
+- Don't change a typo that meant.sh fixed. The user wrote that command for their own tools.
+
+`tests/plugin/macos-tools.jsonl` holds 150 command lines with the command each should become. A separate agent wrote them without seeing the code, from a description of these rules. 89 of them hold a tool's name where it must stay, or no tool at all. `tests/plugin/macos_tools_test.py` prints the score.
+
+The first version was right on 149. The other line was `[[ $(stat -f %z big.iso) -gt 1000000 ]] && echo big`. Its label left `stat` alone, because the description did not say what to do with a `$( )` inside `[[ ]]`. That `stat` does run, so the label was corrected and the code was not changed. No line had a word changed that should have stayed. The set has now been seen. Write a new one before you report a score for changed rules.
+
 ## Keeping error output for a retry
 
 When a suggestion fails and the user asks for another command, tell a local model what the failed command printed as an error. An exit status alone rarely changes the answer.
