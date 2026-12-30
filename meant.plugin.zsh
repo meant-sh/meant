@@ -12,6 +12,7 @@
 #   lib/suggest.pl       ask the model for a command
 #   lib/context.pl       find facts about the current project, such as "uses pnpm"
 #   lib/mask.pl          hide secrets from models that don't run on this computer
+#   lib/outcomes.pl      add a record to the outcome log, if the user turned it on
 #
 # fm, Apple's on-device model, writes the commands. Nothing is sent anywhere.
 # `meant setup` adds a model trained for meant.sh, which also runs on this Mac.
@@ -88,6 +89,103 @@ _meant_reset() {
 typeset -g _meant_ran='' _meant_ran_for=''
 typeset -gi _meant_ran_status=0
 typeset -g _meant_ran_errors=''       # the last error output of that suggestion, if it failed
+
+# ---- The outcome log ----------------------------------------------------------
+
+# With `outcome_log = on`, each suggestion from the model gets one record in
+# ~/.local/share/meant/outcomes.jsonl that says what happened to it. The log is
+# off by default, because it puts the user's requests and commands on disk.
+# Nothing in it leaves the computer. lib/outcomes.pl writes the file.
+#
+# A record is open from the model's answer until its outcome is known:
+#   offered  the suggestion is in the prompt
+#   running  zsh is running a command in its place
+# Empty means no record is open.
+typeset -g _meant_log_state=''
+typeset -g _meant_log_request=''      # what the user asked for, without a prefix
+typeset -g _meant_log_provider=''     # who answered
+typeset -gi _meant_log_retry=0        # 1 if this is another try after a failed suggestion
+typeset -g _meant_log_suggestion=''   # the command the model wrote
+typeset -g _meant_log_offered=''      # the command put in the prompt, which can differ: a move to the Trash, or a macOS tool's path
+typeset -g _meant_log_ran=''          # the command zsh ran
+
+# True if the user turned the outcome log on.
+_meant_keeps_outcome_log() { _meant_setting meant outcome_log; [[ $REPLY == on ]] }
+
+# Open a record for the answer to a request, or write it at once if there is
+# nothing for the user to decide. $1 is the request, $2 the provider, $3 is 1
+# for another try, and $4 the result line from lib/suggest.pl. Call this after
+# _meant_use_answer, because it reads what that did with the answer.
+_meant_log_answer() {
+  emulate -L zsh
+  local REPLY
+  _meant_keeps_outcome_log || return 0
+  # (ps:\t:) splits the result line at tabs.
+  local -a fields=("${(@ps:\t:)4}")
+  _meant_log_request=$1 _meant_log_provider=$2 _meant_log_retry=$3
+  _meant_log_suggestion='' _meant_log_offered='' _meant_log_ran=''
+  case $fields[1] in
+    (ok)
+      _meant_log_suggestion=$fields[3]
+      case $_meant_state in
+        (suggested) _meant_log_offered=$_meant_suggestion _meant_log_state=offered ;;
+        (failed) _meant_log_write no_answer '' '' '' 'not a usable command' ;;
+        (*) _meant_log_write blocked ;;
+      esac ;;
+    # The request holds a credential, so nothing about it is written.
+    (blocked) ;;
+    (fail) _meant_log_write no_answer '' '' '' "$fields[2]" ;;
+    (*) _meant_log_write no_answer '' '' '' 'unreadable answer' ;;
+  esac
+}
+
+# Run from preexec. Note which command runs in place of an offered suggestion.
+_meant_log_preexec() {
+  emulate -L zsh
+  [[ $_meant_log_state == offered ]] || return 0
+  # _meant_prepare_run has already filled this in if the suggestion runs as it
+  # was shown. Otherwise the user changed it. $1 is the line as typed, which is
+  # empty when the shell keeps no history, and $3 is the command zsh will run.
+  [[ -n $_meant_log_ran ]] || _meant_log_ran=${1:-$3}
+  _meant_log_state=running
+}
+
+# Run before each prompt with the exit status of the last command, and its
+# error output if a failed suggestion's was kept.
+_meant_log_finish() {
+  emulate -L zsh
+  local -i exit_status=$1
+  local errors=$2 outcome=edited
+  local -i failed=0
+  case $_meant_log_state in
+    (running)
+      [[ $_meant_log_ran == $_meant_log_offered ]] && outcome=ran
+      _meant_is_failure "$_meant_log_ran" $exit_status && failed=1
+      _meant_log_write $outcome $exit_status $failed "$errors" ;;
+    # A new prompt with nothing run: Ctrl-C, or Enter on an emptied line.
+    (offered) _meant_log_write cancelled ;;
+  esac
+}
+
+# Hand the open record to lib/outcomes.pl and close it. $1 is the outcome. The
+# rest are the exit status, 1 if that is a failure, the error output, and the
+# reason no command was offered, each empty when it does not apply.
+_meant_log_write() {
+  emulate -L zsh
+  local -a pairs=(
+    outcome "$1" retry "$_meant_log_retry" provider "$_meant_log_provider" version "$MEANT_VERSION"
+    request "$_meant_log_request" suggestion "$_meant_log_suggestion" ran "$_meant_log_ran"
+    exit_status "${2:-}" failed "${3:-}" errors "${4:-}" reason "${5:-}"
+  )
+  _meant_log_state='' _meant_log_request='' _meant_log_provider='' _meant_log_retry=0
+  _meant_log_suggestion='' _meant_log_offered='' _meant_log_ran=''
+  [[ -x /usr/bin/perl ]] || return 0
+  # The text goes through a pipe, never an argument, so `ps` can't show it.
+  # (pj:\0:) joins the names and values with NUL, and one more ends the last.
+  # The command runs in the background so the prompt does not wait for it. The
+  # subshell around it keeps zsh from printing a job number.
+  ( print -rn -- "${(pj:\0:)pairs}"$'\0' | /usr/bin/perl "$_meant_dir/lib/outcomes.pl" &>/dev/null & )
+}
 
 # ---- Keeping error output -----------------------------------------------------
 
@@ -168,6 +266,7 @@ _meant_precmd() {
   [[ -n $_meant_ran ]] && _meant_is_failure "$_meant_ran" $exit_status && failed=1
   _meant_stop_keeping_errors $failed
   local errors=$REPLY
+  _meant_log_finish $exit_status "$errors"
   _meant_clear_correction
   (( exit_status == 0 )) || _meant_pending_request='' _meant_pending_command=''
   # Ctrl-C at a suggestion starts a new prompt without going through our keys.
@@ -835,9 +934,17 @@ _meant_ask() {
 
   local request=$_meant_line
   _meant_asked_request "$_meant_line" && request=$REPLY
+  # A suggestion that is still in the prompt was changed into this request.
+  [[ $_meant_log_state == offered ]] && _meant_log_write cancelled
+  # For the outcome log, before the request gets longer below.
+  local asked=$request
+  local -i is_retry=0
   # Say what went wrong if this is another try.
   # The error output comes last, because it can have several lines.
-  [[ -n $1 ]] && request+=$'\n'"$1"$'\n'"$2"$'\n'"${3:-}"
+  if [[ -n $1 ]]; then
+    is_retry=1
+    request+=$'\n'"$1"$'\n'"$2"$'\n'"${3:-}"
+  fi
 
   _meant_setting meant project_context
   local project_context=$REPLY
@@ -890,6 +997,7 @@ _meant_ask() {
   while read -s -t 0 -k 1 key; do :; done
   _meant_hide_note
   _meant_use_answer "$result"
+  _meant_log_answer "$asked" "$provider" $is_retry "$result"
 }
 
 # Succeeds if zsh can read $1 as a command. zsh -n reads it without running it.
@@ -1094,6 +1202,7 @@ _meant_decide() {
 # it was in case it fails.
 _meant_prepare_run() {
   _meant_stop_history_expansion
+  [[ $_meant_log_state == offered ]] && _meant_log_ran=$_meant_suggestion
   if [[ $_meant_source == fm ]]; then
     _meant_ran=$_meant_suggestion _meant_ran_for=$_meant_line _meant_ran_errors=''
     _meant_keep_errors=1
@@ -1157,6 +1266,7 @@ _meant_no() {
 
 _meant_cancel() {
   if [[ $_meant_state == suggested ]]; then
+    [[ $_meant_log_state == offered ]] && _meant_log_write cancelled
     BUFFER=$_meant_line
     CURSOR=$#BUFFER
   fi
@@ -1180,7 +1290,7 @@ add-zle-hook-widget line-pre-redraw _meant_highlight_request
 add-zle-hook-widget line-init _meant_line_init
 # Finalize a correction only when zsh is about to run the complete command.
 # ${preexec_functions[@]-} also works with nounset when no other hooks exist.
-preexec_functions=(_meant_finish_correction ${preexec_functions[@]-})
+preexec_functions=(_meant_finish_correction _meant_log_preexec ${preexec_functions[@]-})
 # Last, so that the other hooks still write their errors to the terminal.
 preexec_functions+=(_meant_start_keeping_errors)
 # First, because other hooks would change the exit status it needs.

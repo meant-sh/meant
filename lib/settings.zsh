@@ -15,6 +15,7 @@ _meant_rows=(
   'action setup' 'fm timeout'
   'meant error_output'
   'meant highlight'
+  'meant outcome_log'
   'action corrections'
 )
 
@@ -26,7 +27,7 @@ _meant_row_headings=(
   'action setup'      'Model'
   'meant error_output' 'When a suggestion fails'
   'meant highlight'   'While you type'
-  'action corrections' 'Personal corrections'
+  'meant outcome_log' 'Kept on this Mac'
 )
 
 typeset -gA _meant_row_labels
@@ -40,6 +41,7 @@ _meant_row_labels=(
   'fm timeout'            'Wait for an answer'
   'meant error_output'    'Use its error output'
   'meant highlight'       'Color requests'
+  'meant outcome_log'     'Log of each suggestion'
   'action corrections'    'Personal corrections'
 )
 
@@ -54,6 +56,7 @@ _meant_row_defaults=(
   'fm timeout'            10
   'meant error_output'    on
   'meant highlight'       on
+  'meant outcome_log'     off
   'action corrections'    open
 )
 
@@ -81,6 +84,8 @@ _meant_current_value() {
   _meant_setting ${=row}    # = splits the name into its section and key
   case $row in
     ('meant automatic'|'meant project_context'|'meant highlight'|'meant error_output') [[ $REPLY == off ]] || REPLY=on ;;
+    # Off unless it says on, the same as _meant_keeps_outcome_log.
+    ('meant outcome_log') [[ $REPLY == on ]] || REPLY=off ;;
     ('meant prefix') _meant_is_valid_prefix "$REPLY" || REPLY='' ;;
     (*' destructive') [[ $REPLY == (block|confirm|allow) ]] || REPLY=$_meant_row_defaults[$row] ;;
     # One to four digits that don't start with 0, the same as lib/suggest.pl.
@@ -94,6 +99,7 @@ _meant_row_choices() {
   emulate -L zsh
   case $1 in
     ('meant automatic'|'meant project_context'|'meant highlight'|'meant error_output') reply=(on off) ;;
+    ('meant outcome_log') reply=(off on) ;;
     (*' destructive') reply=(block confirm allow) ;;
     ('fm timeout') reply=(5 10 20 30 60 $2); reply=(${(nu)reply}) ;;    # n sorts by number, u drops repeats
     (*) reply=() ;;
@@ -139,6 +145,8 @@ _meant_value_help() {
     ('meant error_output=off') REPLY='If you ask for another command, the model is only told the exit status of the failed one.' ;;
     ('meant highlight=on') REPLY='A line that Enter will send to the model turns cyan while you type it.' ;;
     ('meant highlight=off') REPLY='Lines keep the colors of your syntax highlighter, which may mark the first word of a request as a mistake.' ;;
+    ('meant outcome_log=on') REPLY='Each request is saved in ~/.local/share/meant/outcomes.jsonl with the command the model wrote, what you ran, and whether it worked. The file is plain text and stays on this Mac.' ;;
+    ('meant outcome_log=off') REPLY='Nothing about your requests or suggestions is saved. A log that is already there stays until you delete it.' ;;
     ('action setup=off') REPLY='Press Enter to set up a model trained only for meant.sh. It gets more commands right than the one built into macOS, and also runs on your Mac.' ;;
     ('action setup=on') REPLY='The model trained for meant.sh writes your commands. Press Enter to turn it off or remove it.' ;;
     ('action corrections=open') REPLY='Open ~/.local/share/meant/corrections.jsonl in ${EDITOR:-vi}. Unsaved settings stay here and are not saved.' ;;
@@ -481,7 +489,7 @@ _meant_draw_settings() {
   local -i roomy=$(( LINES >= 24 ))
   local -i focused_confirmation=0
   (( ! roomy )) && [[ $mode == confirming ]] && focused_confirmation=1
-  local -i omit_title=$(( LINES <= 14 || COLUMNS <= 20 ))
+  local -i omit_title=$(( LINES <= 15 || COLUMNS <= 20 ))
   local -i omit_destructive_heading=$(( LINES <= 12 && COLUMNS < 40 ))
   local -a output=() personal_lines=() blocks=() block_kinds=() block=() selected_lines=()
   (( omit_title )) || output+=("  ${bold}meant.sh settings$normal")
@@ -625,7 +633,11 @@ _meant_draw_settings() {
     confirmation_fits=$(( mandatory_text_fits && $#message_lines + $#key_lines <= LINES ))
     output=("${message_lines[@]}" "${key_lines[@]}" "${output[@]}" "${personal_lines[@]}")
   elif (( roomy )); then
-    output+=("${personal_lines[@]}" '' "${message_lines[@]}" '' "${key_lines[@]}")
+    # Leave out the two empty lines if the window is too short for them, so
+    # that the keys on the last line stay on the screen.
+    local -a gap=('')
+    (( $#output + $#personal_lines + $#message_lines + $#key_lines + 2 > LINES )) && gap=()
+    output+=("${personal_lines[@]}" "${gap[@]}" "${message_lines[@]}" "${gap[@]}" "${key_lines[@]}")
   else
     # General help is optional. Include the whole block only when it fits after
     # the action, path, and any warning or error are reserved.

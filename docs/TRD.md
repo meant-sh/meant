@@ -27,7 +27,7 @@ If Perl is missing, don't ask the model. Valid commands and typo fixes must keep
 
 ### Keeping text private
 
-Never put the user's line or restored values in process arguments, where `ps` shows them. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file. Don't write the user's line or restored values to disk, except when the user explicitly saves a correction as described in [Using personal cookbook examples](#using-personal-cookbook-examples). The error output of a suggested command is kept in a temporary file for a short time. See [Keeping error output for a retry](#keeping-error-output-for-a-retry).
+Never put the user's line or restored values in process arguments, where `ps` shows them. Pass them through pipes. Don't use zsh here-strings (`<<<`) for them, because they write a temporary file. Don't write the user's line or restored values to disk, with two exceptions. One is when the user explicitly saves a correction as described in [Using personal cookbook examples](#using-personal-cookbook-examples). The other is the outcome log, which is off until the user turns it on. See [Keeping an outcome log](#keeping-an-outcome-log). The error output of a suggested command is kept in a temporary file for a short time. See [Keeping error output for a retry](#keeping-error-output-for-a-retry).
 
 ### Working with the user's zsh setup
 
@@ -403,6 +403,71 @@ One check applies only to a retry:
 Errors such as "permission denied" tempt the model to add `sudo` on a retry. Until Dec 29, 2026 a check stopped only that. Now [no answer may use `sudo`](#refusing-commands-that-use-sudo).
 
 Two experiments tested this on failed first answers from blind sets. See [error output on retry](experiments/2026-12-22-error-output-on-retry/README.md) and [the repeat with a sudo check](experiments/2026-12-22-error-output-on-retry-sudo-check/README.md). In the second, correct retries rose and harmful ones rose by one, from retries that added `brew install`. The owner chose to ship it with that known. A check for retries that do more than the request asked is still missing.
+
+## Keeping an outcome log
+
+The outcome log is a file on the user's Mac with one record for each suggestion from the model. A record says what was asked, what the model wrote and what happened to it. It is the only evidence from real use, because every test set was written by an agent.
+
+Keep the log off unless the config file says `outcome_log = on` in `[meant]`. Any other value means off. The owner approved storing the text of requests and commands on Dec 30, 2026, on the condition that the user turns the log on.
+
+Never send the log anywhere, and never read it to write a command.
+
+`meant.plugin.zsh` follows each suggestion and `lib/outcomes.pl` writes the record:
+
+- `_meant_log_answer` opens a record when the model's answer arrives. It reads the setting then, once for each suggestion.
+- `_meant_prepare_run` and the `preexec` hook `_meant_log_preexec` note the command that runs in place of the suggestion.
+- `_meant_log_finish` runs before the next prompt and adds the exit status. A new prompt with nothing run means the user cancelled.
+- `_meant_cancel` writes the record for Esc or `n`.
+- `_meant_log_write` passes the record to `lib/outcomes.pl` on standard input, never in process arguments. It runs the script in the background, so the prompt does not wait for it.
+
+Only suggestions from the model get a record. A fixed typo and a command the user typed do not.
+
+Each line of `~/.local/share/meant/outcomes.jsonl` is one JSON object:
+
+```json
+{"errors":"date: invalid option -- 'v'\n","exit_status":1,"failed":true,"outcome":"ran","provider":"fm","request":"what day is it tomorrow?","retry":false,"suggestion":"date -v+1d +%A","time":"2026-12-30T21:05:11Z","version":"0.13.0"}
+```
+
+| Field | What it holds |
+| --- | --- |
+| `time` | When the record was written, in UTC. |
+| `version` | The version of meant.sh. |
+| `request` | What the user asked for, without `meant` or their own prefix. |
+| `retry` | `true` if this is another try after a suggestion failed. |
+| `provider` | The provider that answered. |
+| `suggestion` | The command the model wrote. |
+| `outcome` | One of the values below. |
+| `ran` | The command that ran, if it is not the same as `suggestion`. |
+| `exit_status` | The exit status of the command that ran. |
+| `failed` | Whether `_meant_is_failure` counts that exit status as a failure. |
+| `errors` | The error output kept for a retry, if the suggestion failed. See [Keeping error output for a retry](#keeping-error-output-for-a-retry). |
+| `reason` | Why no command was offered, for `no_answer`. |
+| `text_withheld` | `true` if the text was left out because it held a credential. |
+
+A field with nothing to say is left out.
+
+| Outcome | What happened |
+| --- | --- |
+| `ran` | The user ran what was offered. `ran` is set if that was not the model's own command, as with a move to the Trash or [the macOS version of a tool](#using-the-macos-version-of-a-tool). |
+| `edited` | The user changed the command and ran that. |
+| `cancelled` | The user left the suggestion without running anything, with Esc, `n`, Ctrl-C, an emptied line or a new request. |
+| `blocked` | meant.sh did not offer the command, because it was detected as destructive. |
+| `no_answer` | No usable command came back. |
+
+Protect the text like this:
+
+- Create `~/.local/share/meant` with mode 0700 and the file with mode 0600, and tighten those modes on every write. Refuse a symbolic link or anything other than a regular file.
+- If any text field holds a credential in a recognized format, leave out `request`, `suggestion`, `ran` and `errors`, and set `text_withheld`. `holds_credential` in `lib/mask.pl` decides.
+- If the request itself was blocked because it holds a credential, write no record.
+- Replace a password with `HIDDEN` where a label such as "password is" announces it, and where a command takes one, such as `curl -u name:X`. These are `labeled_spans` and `positional_spans` in `lib/mask.pl`.
+- Don't apply the rest of masking. It hides every unusual word and all quoted text, so `date -v+1d +%A` would be stored as `date VALUE_1 +%A`, and the log could not show which command was wrong.
+- Keep at most 4000 characters of each text field.
+
+Detection is best effort and can miss a secret. Say so wherever the log is described to the user.
+
+If a record can't be written, drop it and print nothing. Nothing removes old records, so the file grows until the user deletes it.
+
+`tests/plugin/outcomes_test.py` checks each outcome in a real zsh, and the script by itself.
 
 ## Refusing commands that use sudo
 

@@ -12,9 +12,10 @@ These times were measured on an Apple M4 Max on Dec 22, 2026. Measure again and 
 | `tests/plugin/settings_test.py` | About 1 minute 15 seconds |
 | `tests/plugin/corrections_test.py` | About 1 minute |
 | `tests/plugin/setup_test.py` | About 1 minute 15 seconds, measured on Dec 27, 2026 |
+| `tests/plugin/outcomes_test.py` | About 40 seconds, measured on Dec 30, 2026 |
 | Every other test that runs no model | Under 5 seconds each |
 
-Running all of them one after another takes about 6 minutes. The four slow tests type into a real zsh through tmux and wait for the screen, so a faster machine does not shorten them much.
+Running all of them one after another takes about 7 minutes. The five slow tests type into a real zsh through tmux and wait for the screen, so a faster machine does not shorten them much.
 
 Tests that run `fm`, such as `tests/plugin/score_intent.py` and `tests/corrections/compare.py`, have not been timed. Expect a second or two for each request.
 
@@ -40,6 +41,7 @@ Both masking sets have now been seen. Write a new one before trusting the score 
 python3 tests/plugin/test.py      # types into a real zsh, needs tmux
 python3 tests/plugin/settings_test.py   # settings, saving, and fake-editor round trips, needs tmux
 python3 tests/plugin/setup_test.py      # the offer of the trained model and `meant setup`, needs tmux
+python3 tests/plugin/outcomes_test.py   # the outcome log, needs tmux
 python3 tests/plugin/score.py     # line and destructive checks
 python3 tests/restoring/test.py   # hidden values can't run as code
 python3 tests/plugin/options_test.py   # finds the options of each command in a loop
@@ -50,6 +52,7 @@ python3 tests/plugin/score_intent.py   # does a request ask to delete something?
 
 - `plugin/test.py` uses `plugin/fake-fm`, which gives fixed answers, so no model runs. It also tests zsh-autosuggestions and zsh-syntax-highlighting if Homebrew has installed them. That includes the color a request gets while it is typed, and passing the error output of a failed suggestion to the next try.
 - `plugin/settings_test.py` uses fake editor commands and a test `vi` function to check selection plus Enter for the corrections editor round trip. It checks pending config changes, Ctrl-E inactivity, compact layouts, terminal restoration, and destructive warnings. It never opens a real editor.
+- `plugin/outcomes_test.py` turns the outcome log on and checks the record for each outcome: run, edited, cancelled, failed, retried, blocked and no answer. It also gives `lib/outcomes.pl` records directly, to check that passwords and credentials stay out of the file and that only the user can read it.
 - `plugin/setup_test.py` uses `plugin/fake-setup-tool`, which stands in for `brew`, `curl`, `shasum`, `launchctl`, `sysctl`, `df` and `llama-server`. Nothing is installed, downloaded or given to launchd. It checks the offer in a first terminal, every answer key, each step and each way a step can fail, turning the model off, and opening all of it from the **Trained model** row of the settings. It does not check the real download or a real server.
 - `plugin/overwrite_test.py` runs the destructive check in a folder of files it creates. The author of the rules wrote its cases, so they are not a score. It also checks that working out a loop's new names runs no command.
 - `plugin/macos_tools_test.py` rewrites each command in a zsh whose `PATH` starts with a made-up `gnubin` folder, so the result does not depend on what Homebrew has installed. It runs none of the commands. Its own cases were written by the author of the rule, so they are not a score.

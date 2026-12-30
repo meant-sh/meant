@@ -16,7 +16,8 @@ meant.sh works without a config file. To change something, run `meant settings`.
     Trained model                    Not set up
     Wait for an answer               ‹ 10 seconds ›
 
-  Personal corrections
+  Kept on this Mac
+    Log of each suggestion           ‹ off ›
     Personal corrections             Open in editor
 
   ~/.local/share/meant/corrections.jsonl
@@ -43,6 +44,7 @@ project_context = on
 destructive = confirm
 error_output = on
 highlight = on
+outcome_log = off
 providers = fm
 ; prefix: not set
 
@@ -59,6 +61,7 @@ destructive = block
 | `destructive` in `[meant]` | What happens when a fixed typo is detected as destructive. See [Changing what happens to destructive commands](#changing-what-happens-to-destructive-commands). |
 | `error_output` in `[meant]` | Whether the model is told what a failed suggestion printed. See [Trying again after a suggestion fails](#trying-again-after-a-suggestion-fails). |
 | `highlight` in `[meant]` | Whether a request turns cyan while you type it. See [Seeing what Enter will do](#seeing-what-enter-will-do). |
+| `outcome_log` in `[meant]` | Whether meant.sh keeps a file that says what happened to each suggestion. See [Keeping a log of what happened to each suggestion](#keeping-a-log-of-what-happened-to-each-suggestion). |
 | `providers` in `[meant]` | Which models write commands, in the order to try them. See [Using a model on a local server](#using-a-model-on-a-local-server). |
 | `timeout` in `[fm]` | How many seconds to wait for `fm`. You can always press Ctrl-C to stop waiting. |
 | `destructive` in `[fm]` | What happens when a command from `fm` is detected as destructive. |
@@ -269,6 +272,38 @@ To delete all saved personal examples, run:
 ```sh
 rm ~/.local/share/meant/corrections.jsonl
 ```
+
+## Keeping a log of what happened to each suggestion
+
+meant.sh can keep an outcome log, a file with one line for each suggestion from the model. It is off by default. The log never leaves your Mac, and meant.sh never reads it to write a command. Its purpose is to show you, or whoever you choose to share it with, which suggestions were wrong.
+
+To turn it on, set **Log of each suggestion** to `on` in `meant settings`, or set `outcome_log` in the config file:
+
+```ini
+[meant]
+outcome_log = on
+```
+
+Each line of `~/.local/share/meant/outcomes.jsonl` then holds:
+
+- your request, and the command the model wrote for it
+- whether you ran the command, changed it first, or cancelled it, and the command you ran if you changed it
+- the exit status, and the error output of a suggestion that failed
+- which provider answered, the time and the version of meant.sh
+
+Fixed typos and commands you type yourself are not logged.
+
+This is a plaintext file. Anyone or any process that can read it can read your requests and commands. The directory has mode 0700 and the file has mode 0600.
+
+meant.sh tries to keep secrets out of it. A password after a word such as "password", or in a place where a command takes one, is replaced by `HIDDEN`. If a request, a command or its error output holds a credential in a recognized format, such as an API key, the line is written without any of that text. Detection is best effort and can miss a secret, so read the file before you share it.
+
+Turning the log off stops new lines. Nothing removes old ones, so the file grows until you delete it:
+
+```sh
+rm ~/.local/share/meant/outcomes.jsonl
+```
+
+The [technical requirements](TRD.md#keeping-an-outcome-log) list every field.
 
 ## Changing what happens to destructive commands
 

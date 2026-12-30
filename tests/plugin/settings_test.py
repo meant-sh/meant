@@ -8,7 +8,7 @@ from test import ROOT, Shell, check, failures, ran, tmux
 
 ROWS = [("meant", "automatic", "off"), ("meant", "prefix", "m"), ("meant", "project_context", "off"),
         ("fm", "destructive", "confirm"), ("meant", "destructive", "block"), ("fm", "timeout", "20"),
-        ("meant", "error_output", "off"), ("meant", "highlight", "off")]
+        ("meant", "error_output", "off"), ("meant", "highlight", "off"), ("meant", "outcome_log", "on")]
 
 
 def passes(name, passed, details=""):
@@ -164,13 +164,18 @@ def test_screen():
     s = Shell(config="[fm]\ntimeout = 45\n"); open_screen(s)
     s.key("Up"); check("Up from the top selects the corrections action", s.wait("❯ Personal corrections") and
                       "Open in editor" in s.screen(), s)
-    s.key("Up"); check("Up from the action reaches the request color", s.wait("❯ Color requests") and "‹ on ›" in s.screen(), s)
+    s.key("Up"); check("Up from the action reaches the outcome log, which is off", s.wait("❯ Log of each suggestion") and
+                      "Nothing about your requests or suggestions is saved" in s.screen(), s)
+    s.key("Right"); check("turning it on says what is saved and where", s.wait("‹ on ›  changed") and
+                      "~/.local/share/meant/outcomes.jsonl" in s.screen(), s)
+    s.key("Left")
+    s.key("Up"); check("Up again reaches the request color", s.wait("❯ Color requests") and "‹ on ›" in s.screen(), s)
     s.key("Up"); check("Up again reaches the error output setting", s.wait("❯ Use its error output") and "‹ on ›" in s.screen(), s)
     s.key("Up"); check("Up again reaches your own timeout", s.wait("❯ Wait for an answer") and
                       "‹ 45 seconds ›" in s.screen(), s)
     s.key("Right"); check("the next choice is in order", s.wait("‹ 60 seconds ›"), s)
     s.key("Left"); check("and yours stays on offer", s.wait("‹ 45 seconds ›") and "changed" not in s.screen(), s)
-    tmux("resize-window", "-x", "50", "-y", "14"); time.sleep(1.2)
+    tmux("resize-window", "-x", "50", "-y", "15"); time.sleep(1.2)
     check("a small window still shows every row", all(t in s.screen() for t in ("Mode", "detected as destructive", "Wait for an answer", "↑↓ choose")), s)
     s.key("Up", "Up", "Up", "Left", "Enter"); s.wait("y save"); tmux("resize-window", "-x", "90", "-y", "30"); time.sleep(1.2)
     check("a new window size doesn't answer the question", "y save" in s.screen(), s)

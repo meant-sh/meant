@@ -197,6 +197,8 @@ P0 items are the v1 release bar. P1 items ship in v1 if they are ready. P2 items
 
 21. Offer the model trained for meant.sh once, and set it up when the user says yes. `meant setup` makes the same offer, and turns the model off or removes it once it is set up. A **Trained model** row in the settings says whether it is set up, and Enter on it opens the same thing without saving or losing unsaved settings. See [Offering the trained model](#offering-the-trained-model).
 
+22. Keep a log of what happened to each suggestion from the model only if the user turns it on in the settings. It holds the request, the command, whether the user ran, changed or cancelled it, and whether it worked. Never send it anywhere. See [Keeping an outcome log](TRD.md#keeping-an-outcome-log).
+
 **P1**
 
 1. After a command the user typed fails, offer a one-key fix on the next prompt.
